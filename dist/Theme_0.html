@@ -1,0 +1,4855 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeX One â€” Theme 0</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Reference coordinate system: 1024 x 640 (1u = 1px on 1024x640, scales proportionally) */
+      --u: min(calc(100vw / 1024), calc(100vh / 640));
+      --font-sans: 'Google Sans', 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --tb-bg: #FEF7FE;
+      --tb-g-pill: #68567E;
+      --tb-g-pill-hover: #5D4C73;
+      --tb-overview-bg: #E9E1F0;
+      --tb-overview-hover: #DFD5E8;
+      --tb-divider: #ACA5AC;
+      --tb-indicator: #B2A5B5;
+      --tb-indicator-focus: #68567E;
+      --tb-badge-dot: #C999B3;
+      --t0-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 22 22'%3E%3Cpath d='M4.5 3.5C4.5 2.7 5.3 2.2 6.0 2.6L16.5 9.2C17.3 9.7 17.1 10.9 16.2 11.2L10.8 12.6L8.2 17.5C7.7 18.4 6.4 18.1 6.2 17.1L4.5 3.5Z' fill='%23111114' stroke='%23FFFFFF' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") 4 2;
+    }
+
+    /* Text cursor (the "I" pointer) for editable fields */
+    :root {
+      --t0-cursor-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='22' viewBox='0 0 16 22'%3E%3Cpath d='M4.5 2.8h7M8 2.8v16.4M4.5 19.2h7' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M4.5 2.8h7M8 2.8v16.4M4.5 19.2h7' fill='none' stroke='%23111114' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") 8 3, text;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: #2E324B;
+      cursor: var(--t0-cursor), default;
+    }
+
+    button, a, input, [role="button"], .t0-win-titlebar, .t0-win-titlebar:active,
+    .t0-app-btn, .t0-drawer-item, .t0-desk-item, .t0-tb-nav-btn,
+    .t0-win-ctrl, .t0-qs-tile, .t0-ctx-item, .t0-overview-btn,
+    .t0-launcher-pill, .t0-status-right, .vd-canvas {
+      cursor: var(--t0-cursor), pointer !important;
+    }
+
+    /* Taskbar Right-Side Android Nav Controls */
+    .t0-tb-nav {
+      position: absolute;
+      right: calc(18 * var(--u));
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: calc(18 * var(--u));
+    }
+
+    .t0-tb-nav-btn {
+      width: calc(20 * var(--u));
+      height: calc(20 * var(--u));
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #1D1B20;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: inherit;
+      padding: 0;
+      transition: background-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .t0-tb-nav-btn:hover {
+      background: rgba(29, 27, 32, 0.08);
+    }
+
+    .t0-tb-nav-btn:active {
+      transform: scale(0.9);
+    }
+
+    .t0-tb-nav-btn svg {
+      width: calc(9.5 * var(--u));
+      height: calc(9.5 * var(--u));
+      display: block;
+    }
+
+    .desktop-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #3B3B5A;
+    }
+
+    /* Windows-style marquee selection rectangle drawn on the empty desktop */
+    .t0-desk-marquee {
+      position: absolute;
+      z-index: 30;
+      border: 1px solid rgba(74, 144, 226, 0.92);
+      background: rgba(74, 144, 226, 0.20);
+      border-radius: calc(2 * var(--u));
+      pointer-events: none;
+    }
+
+    #t0-wallpaper {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Job 3: Top Status Bar */
+    .t0-status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: calc(24 * var(--u));
+      padding: calc(4 * var(--u)) calc(14 * var(--u)) 0 calc(16 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 90;
+      color: #FFFFFF;
+      background: transparent;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease,
+        background-color 0.18s ease;
+    }
+
+    .t0-status-left {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(7 * var(--u));
+      font-size: calc(8.6 * var(--u));
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: inherit;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30);
+      pointer-events: auto;
+    }
+
+    .t0-status-right {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(8.5 * var(--u));
+      pointer-events: auto;
+      cursor: pointer;
+      padding: calc(2 * var(--u)) calc(4 * var(--u));
+      border-radius: 9999px;
+      transition: background-color 0.15s ease;
+    }
+
+    .t0-status-right:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .t0-sys-ico {
+      width: calc(11 * var(--u));
+      height: calc(11 * var(--u));
+      display: block;
+      filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));
+    }
+
+    /* Cellular: tower, generation and the real signal level */
+    .t0-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(2 * var(--u));
+      filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));
+      transition: opacity 0.16s ease;
+    }
+
+    .t0-cell[hidden] { display: none; }
+    .t0-cell.off { opacity: 0.42; }
+
+    .t0-cell-tower {
+      width: calc(10.5 * var(--u));
+      height: calc(10.5 * var(--u));
+      display: block;
+    }
+
+    .t0-cell-gen {
+      font-size: calc(7 * var(--u));
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+
+    .t0-cell-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: calc(1 * var(--u));
+      height: calc(9.5 * var(--u));
+    }
+
+    .t0-cell-bars i {
+      width: calc(1.7 * var(--u));
+      border-radius: calc(0.8 * var(--u));
+      background: rgba(255, 255, 255, 0.32);
+      transition: background 0.18s ease;
+    }
+
+    .t0-cell-bars i:nth-child(1) { height: 34%; }
+    .t0-cell-bars i:nth-child(2) { height: 55%; }
+    .t0-cell-bars i:nth-child(3) { height: 78%; }
+    .t0-cell-bars i:nth-child(4) { height: 100%; }
+    .t0-cell-bars i.on { background: currentColor; }
+
+    .t0-bat-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(1.5 * var(--u));
+      filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));
+    }
+
+    .t0-bat-pill {
+      height: calc(9.5 * var(--u));
+      min-width: calc(16.5 * var(--u));
+      padding: 0 calc(2.8 * var(--u));
+      border-radius: calc(2.4 * var(--u));
+      background: #22C55E;
+      color: #052E16;
+      font-size: calc(6.8 * var(--u));
+      font-weight: 800;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: -0.02em;
+    }
+
+    .t0-bat-cap {
+      width: calc(4 * var(--u));
+      height: calc(6 * var(--u));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: currentColor;
+    }
+
+    .t0-bat-cap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Quick Settings â€” Android 16 Pixel Desktop panel clone.
+       Authored at 372 reference pixels wide and scaled into the 1024x640
+       DeX One coordinate system through --qs. */
+    .t0-qs-pop {
+      --qs: calc(var(--u) * 0.6);
+      /* DeX One surface tokens: the panel uses the same near-white surface as the
+         taskbar, tiles reuse the lavender window chrome, and the accent is the
+         shell purple, so Quick Settings reads as part of the same UI. */
+      --qs-panel: var(--tb-bg);
+      --qs-tile: #F1E9F4;
+      --qs-tile-strong: #E3D9EC;
+      --qs-active: var(--tb-g-pill);
+      --qs-ink: #1D1B20;
+      --qs-ink-soft: #49454F;
+      position: absolute;
+      top: calc(28 * var(--u));
+      right: calc(14 * var(--u));
+      width: calc(372 * var(--qs));
+      padding: calc(16 * var(--qs)) calc(16 * var(--qs)) calc(14 * var(--qs));
+      border-radius: calc(34 * var(--qs));
+      background: var(--qs-panel);
+      box-shadow:
+        0 calc(24 * var(--qs)) calc(48 * var(--qs)) rgba(24, 14, 38, 0.26),
+        0 calc(3 * var(--qs)) calc(10 * var(--qs)) rgba(24, 14, 38, 0.12),
+        0 0 0 1px rgba(104, 86, 126, 0.10);
+      z-index: 96;
+      display: none;
+      flex-direction: column;
+      color: var(--qs-ink);
+      font-family: var(--font-sans);
+      transform-origin: top right;
+    }
+
+    .t0-qs-pop.open {
+      display: flex;
+      animation: t0QsIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes t0QsIn {
+      from { opacity: 0; transform: translateY(calc(-6 * var(--qs))) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .t0-qs-pop svg { display: block; }
+
+    /* Header */
+    .t0-qs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: calc(26 * var(--qs));
+      color: var(--qs-ink);
+    }
+
+    .t0-qs-head-group {
+      display: flex;
+      align-items: center;
+      gap: calc(16 * var(--qs));
+    }
+
+    .t0-qs-head-group.right { gap: calc(13 * var(--qs)); }
+
+    .t0-qs-iconbtn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .t0-qs-ic-edit svg { width: calc(19 * var(--qs)); height: calc(19 * var(--qs)); }
+    .t0-qs-ic-settings svg { width: calc(16 * var(--qs)); height: calc(16 * var(--qs)); }
+    .t0-qs-ic-power svg { width: calc(18 * var(--qs)); height: calc(18 * var(--qs)); }
+    .t0-qs-ic-collapse svg { width: calc(14 * var(--qs)); height: calc(14 * var(--qs)); }
+
+    .t0-qs-sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    /* Slider rows */
+    .t0-qs-toprow {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--qs));
+      margin-top: calc(20 * var(--qs));
+    }
+
+    .t0-qs-slider {
+      position: relative;
+      flex: 1 1 auto;
+      height: calc(30 * var(--qs));
+      border-radius: calc(15 * var(--qs));
+      display: flex;
+      align-items: center;
+    }
+
+    /* Remaining track: starts just after the floating handle. */
+    .t0-qs-slider::before {
+      content: "";
+      position: absolute;
+      left: max(calc(15 * var(--qs)), calc(var(--pct, 0%) + calc(9 * var(--qs))));
+      right: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: calc(15 * var(--qs));
+      background: var(--qs-tile);
+    }
+
+    .t0-qs-slider .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: max(0px, calc(var(--pct, 0%) - calc(9 * var(--qs))));
+      border-radius: calc(15 * var(--qs)) 0 0 calc(15 * var(--qs));
+      background: var(--qs-active);
+    }
+
+    .t0-qs-slider .handle {
+      position: absolute;
+      left: clamp(calc(1.5 * var(--qs)), var(--pct, 0%), calc(100% - calc(1.5 * var(--qs))));
+      top: 50%;
+      width: calc(5.2 * var(--qs));
+      height: calc(37 * var(--qs));
+      border-radius: calc(2.6 * var(--qs));
+      background: var(--qs-active);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .t0-qs-slider .end-icon {
+      position: absolute;
+      right: calc(7 * var(--qs));
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--qs-ink);
+      display: inline-flex;
+      z-index: 2;
+    }
+
+    .t0-qs-slider .end-icon svg {
+      width: calc(16 * var(--qs));
+      height: calc(16 * var(--qs));
+    }
+
+    .t0-qs-slider-row {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--qs));
+      margin-top: calc(18 * var(--qs));
+    }
+
+    .t0-qs-vol-slider,
+    .t0-qs-dpi-slider {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Circular side controls (dark theme + audio output) */
+    .t0-qs-round {
+      position: relative;
+      flex: 0 0 auto;
+      width: calc(35 * var(--qs));
+      height: calc(35 * var(--qs));
+      border-radius: 50%;
+      border: 0;
+      background: var(--qs-tile);
+      color: var(--qs-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .t0-qs-round svg { width: calc(15 * var(--qs)); height: calc(15 * var(--qs)); }
+
+    .t0-qs-round.active {
+      background: var(--qs-active);
+      color: #ffffff;
+    }
+
+    /* DPI pill value + reset affordance */
+    .t0-dpi-end {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(5 * var(--qs));
+      z-index: 3;
+    }
+
+    .t0-dpi-end svg {
+      width: calc(15 * var(--qs));
+      height: calc(15 * var(--qs));
+      flex: 0 0 auto;
+    }
+
+    .t0-qs-dpi-val {
+      font-family: var(--font-sans);
+      font-size: calc(10.5 * var(--qs));
+      font-weight: 600;
+      color: var(--qs-ink);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    /* Tiles */
+    .t0-qs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(9 * var(--qs));
+      margin-top: calc(24 * var(--qs));
+    }
+
+    .t0-qs-tile {
+      border: 0;
+      height: calc(55 * var(--qs));
+      border-radius: calc(27.5 * var(--qs));
+      background: var(--qs-tile);
+      color: var(--qs-ink);
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--qs));
+      padding: 0 calc(15 * var(--qs));
+      font-family: var(--font-sans);
+      font-size: calc(15.5 * var(--qs));
+      font-weight: 600;
+      text-align: left;
+      line-height: 1.1;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .t0-qs-tile:active { transform: scale(0.975); }
+
+    .t0-qs-tile.has-badge {
+      gap: calc(10 * var(--qs));
+      padding-left: calc(6.5 * var(--qs));
+    }
+
+    .t0-qs-badge {
+      flex: 0 0 auto;
+      width: calc(42 * var(--qs));
+      height: calc(42 * var(--qs));
+      border-radius: calc(13 * var(--qs));
+      background: var(--qs-active);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease;
+    }
+
+    .t0-qs-badge svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
+    .t0-qs-badge.bt svg { width: calc(20 * var(--qs)); height: calc(20 * var(--qs)); }
+    .t0-qs-badge.data svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+    .t0-qs-badge.hotspot svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+
+    .t0-qs-tile[aria-pressed="false"] .t0-qs-badge { background: var(--qs-tile-strong); }
+
+    /* On state matches the Quick Share button: one filled accent tile, white ink. */
+    .t0-qs-tile[aria-pressed="true"] {
+      background: var(--qs-active);
+      color: #FFFFFF;
+    }
+
+    .t0-qs-tile[aria-pressed="true"].has-badge {
+      padding-left: calc(15 * var(--qs));
+    }
+
+    .t0-qs-tile[aria-pressed="true"] .t0-qs-badge {
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .t0-qs-tile[aria-pressed="true"] .sub { color: rgba(255, 255, 255, 0.82); }
+
+    .t0-qs-tile .glyph {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .t0-qs-grid > .t0-qs-tile:nth-child(3) .glyph svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+    .t0-qs-grid > .t0-qs-tile:nth-child(4) .glyph svg { width: calc(21 * var(--qs)); height: calc(21 * var(--qs)); }
+    .t0-qs-grid > .t0-qs-tile:nth-child(5) .glyph svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
+    .t0-qs-grid > .t0-qs-tile:nth-child(6) .glyph svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+
+    .t0-qs-tile .label {
+      display: flex;
+      flex-direction: column;
+      gap: calc(1 * var(--qs));
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .t0-qs-tile .label > span {
+      overflow: hidden;
+      text-overflow: clip;
+    }
+
+    .t0-qs-tile .sub {
+      font-size: calc(13 * var(--qs));
+      font-weight: 400;
+      color: var(--qs-ink-soft);
+    }
+
+    .t0-qs-tile.active {
+      background: var(--qs-active);
+      color: #ffffff;
+    }
+
+    .t0-qs-tile.active .sub { color: rgba(255, 255, 255, 0.82); }
+
+    /* Media / bottom controls */
+    .t0-qs-media {
+      display: flex;
+      align-items: stretch;
+      gap: calc(9 * var(--qs));
+      margin-top: calc(10 * var(--qs));
+    }
+
+    .t0-qs-media-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: calc(52 * var(--qs));
+      border: 0;
+      border-radius: calc(20 * var(--qs));
+      background: var(--qs-tile);
+      color: var(--qs-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+
+    .t0-qs-media-btn.pill { border-radius: calc(26 * var(--qs)); }
+
+    .t0-qs-media-btn.purple,
+    .t0-qs-media-btn.active {
+      background: var(--qs-active);
+      color: #ffffff;
+    }
+
+    .t0-qs-media-btn:active { transform: scale(0.96); }
+
+    .t0-qs-media > .t0-qs-media-btn:nth-child(1) svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+    .t0-qs-media > .t0-qs-media-btn:nth-child(2) svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
+    .t0-qs-media > .t0-qs-media-btn:nth-child(3) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
+    .t0-qs-media > .t0-qs-media-btn:nth-child(4) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
+
+    /* Mirrored notifications â€” the bell shade (never inside Quick Settings). */
+    .t0-sys-btn {
+      position: relative;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .t0-notif-badge {
+      position: absolute;
+      top: calc(-4 * var(--u));
+      right: calc(-6 * var(--u));
+      min-width: calc(9.5 * var(--u));
+      height: calc(9.5 * var(--u));
+      padding: 0 calc(2.2 * var(--u));
+      border-radius: calc(5 * var(--u));
+      background: var(--tb-g-pill);
+      color: #FFFFFF;
+      font-size: calc(6.2 * var(--u));
+      font-weight: 700;
+      line-height: calc(9.5 * var(--u));
+      text-align: center;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+    }
+
+    .t0-notif-badge[hidden] { display: none; }
+
+    .t0-notif-pop {
+      position: absolute;
+      top: calc(28 * var(--u));
+      right: calc(14 * var(--u));
+      width: calc(286 * var(--u));
+      max-height: calc(392 * var(--u));
+      padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(11 * var(--u));
+      border-radius: calc(19 * var(--u));
+      background: var(--tb-bg);
+      color: #1D1B20;
+      box-shadow:
+        0 calc(20 * var(--u)) calc(42 * var(--u)) rgba(24, 14, 38, 0.28),
+        0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(24, 14, 38, 0.12),
+        0 0 0 1px rgba(104, 86, 126, 0.10);
+      z-index: 95;
+      display: none;
+      flex-direction: column;
+      gap: calc(7 * var(--u));
+      font-family: var(--font-sans);
+    }
+
+    .t0-notif-pop.open { display: flex; }
+
+    /* Windows 11-style notification pop-ups (top-right, auto-dismiss) */
+    .t0-toast-stack {
+      position: absolute;
+      top: calc(30 * var(--u));
+      right: calc(12 * var(--u));
+      width: calc(300 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(8 * var(--u));
+      z-index: 240;
+      pointer-events: none;
+    }
+
+    .t0-toast {
+      position: relative;
+      display: flex;
+      gap: calc(9 * var(--u));
+      padding: calc(11 * var(--u)) calc(24 * var(--u)) calc(11 * var(--u)) calc(11 * var(--u));
+      border-radius: calc(12 * var(--u));
+      background: rgba(243, 239, 247, 0.97);
+      color: #1D1B20;
+      box-shadow:
+        0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(18, 12, 30, 0.26),
+        0 0 0 1px rgba(104, 86, 126, 0.14);
+      backdrop-filter: blur(18px) saturate(1.2);
+      pointer-events: auto;
+      cursor: pointer;
+      animation: t0-toast-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t0-toast.closing { animation: t0-toast-out 0.18s ease forwards; }
+
+    @keyframes t0-toast-in {
+      from { opacity: 0; transform: translateX(28px) scale(0.97); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes t0-toast-out {
+      from { opacity: 1; transform: translateX(0) scale(1); }
+      to { opacity: 0; transform: translateX(28px) scale(0.97); }
+    }
+
+    .t0-toast-icon,
+    .t0-toast-fallback {
+      flex: 0 0 auto;
+      width: calc(26 * var(--u));
+      height: calc(26 * var(--u));
+      border-radius: calc(7 * var(--u));
+    }
+
+    .t0-toast-icon {
+      object-fit: cover;
+      background: #E4DBEF;
+      display: block;
+    }
+
+    .t0-toast-fallback {
+      background: #68567E;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(10 * var(--u));
+      font-weight: 700;
+    }
+
+    .t0-toast-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.5 * var(--u));
+      overflow: hidden;
+    }
+
+    .t0-toast-app {
+      font-size: calc(7.4 * var(--u));
+      font-weight: 600;
+      color: #68567E;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .t0-toast-title {
+      font-size: calc(9.2 * var(--u));
+      font-weight: 600;
+      color: #1D1B20;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .t0-toast-text {
+      font-size: calc(8.2 * var(--u));
+      color: #49454F;
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .t0-toast-close {
+      position: absolute;
+      top: calc(5 * var(--u));
+      right: calc(5 * var(--u));
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #49454F;
+      font-size: calc(7.6 * var(--u));
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .t0-toast-close:hover { background: rgba(104, 86, 126, 0.14); }
+
+    .t0-notif-head {
+      display: flex;
+      align-items: center;
+      gap: calc(6 * var(--u));
+      padding: 0 calc(2 * var(--u));
+    }
+
+    .t0-notif-heading {
+      font-size: calc(9 * var(--u));
+      font-weight: 600;
+      flex: 1 1 auto;
+    }
+
+    .t0-notif-count {
+      font-size: calc(7.6 * var(--u));
+      font-weight: 600;
+      color: #FFFFFF;
+      background: var(--tb-g-pill);
+      border-radius: 9999px;
+      min-width: calc(14 * var(--u));
+      height: calc(13 * var(--u));
+      padding: 0 calc(4 * var(--u));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .t0-notif-close {
+      border: 0;
+      background: transparent;
+      color: #49454F;
+      width: calc(18 * var(--u));
+      height: calc(18 * var(--u));
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: calc(8 * var(--u));
+      line-height: 1;
+      padding: 0;
+    }
+
+    .t0-notif-close:hover { background: rgba(104, 86, 126, 0.12); }
+
+    .t0-notif-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(6 * var(--u));
+      overflow-y: auto;
+      min-height: 0;
+      padding-right: calc(1 * var(--u));
+    }
+
+    .t0-notif-item {
+      background: #F1E9F4;
+      border-radius: calc(11 * var(--u));
+      padding: calc(8 * var(--u)) calc(10 * var(--u));
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.5 * var(--u));
+    }
+
+    .t0-notif-meta {
+      font-size: calc(7.2 * var(--u));
+      font-weight: 600;
+      color: #68567E;
+      letter-spacing: 0.01em;
+    }
+
+    .t0-notif-title {
+      font-size: calc(8.8 * var(--u));
+      font-weight: 600;
+      color: #1D1B20;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .t0-notif-text {
+      font-size: calc(8.2 * var(--u));
+      color: #49454F;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .t0-notif-empty {
+      font-size: calc(8.4 * var(--u));
+      color: #49454F;
+      padding: calc(10 * var(--u)) calc(4 * var(--u));
+      text-align: center;
+    }
+
+    /* Desktop Icons (Markdown + Right-Side Column) */
+    .t0-desk-item {
+      position: absolute;
+      width: calc(64 * var(--u));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+      padding: 0;
+      z-index: 20;
+    }
+
+    .t0-desk-markdown {
+      left: calc(328 * var(--u));
+      top: calc(44 * var(--u));
+    }
+
+    .t0-desk-right-col {
+      position: absolute;
+      right: calc(17 * var(--u));
+      top: calc(44 * var(--u));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(13 * var(--u));
+      z-index: 20;
+    }
+
+    .t0-desk-right-col .t0-desk-item {
+      position: relative;
+      left: auto;
+      top: auto;
+    }
+
+    .t0-desk-circle {
+      width: calc(33 * var(--u));
+      height: calc(33 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(12, 8, 22, 0.22);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+      overflow: hidden;
+    }
+
+    .t0-desk-circle.crimson {
+      background: #C62828;
+    }
+
+    .t0-desk-circle.folder {
+      background: rgba(206, 194, 218, 0.44);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: calc(4.5 * var(--u));
+    }
+
+    .t0-desk-item:hover .t0-desk-circle {
+      transform: translateY(calc(-2 * var(--u))) scale(1.07);
+      box-shadow: 0 calc(5 * var(--u)) calc(14 * var(--u)) rgba(12, 8, 22, 0.32);
+    }
+
+    .t0-desk-circle svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .t0-folder-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: calc(2.2 * var(--u));
+      width: 100%;
+      height: 100%;
+      place-items: center;
+    }
+
+    .t0-folder-tri {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .t0-folder-mini {
+      width: calc(10.5 * var(--u));
+      height: calc(10.5 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .t0-folder-mini svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .t0-desk-label {
+      margin-top: calc(4.5 * var(--u));
+      font-size: calc(8.4 * var(--u));
+      font-weight: 500;
+      line-height: 1.18;
+      color: rgba(248, 245, 252, 0.94);
+      text-align: center;
+      text-shadow: 0 1px 3px rgba(10, 6, 18, 0.55);
+      max-width: calc(62 * var(--u));
+    }
+
+    .t0-desk-markdown .t0-desk-label {
+      color: rgba(220, 214, 226, 0.72);
+    }
+
+    /* Desktop icons picked with the marquee */
+    .t0-desk-item.selected::before {
+      content: '';
+      position: absolute;
+      inset: calc(-4 * var(--u)) calc(-5 * var(--u));
+      border-radius: calc(6 * var(--u));
+      background: rgba(74, 144, 226, 0.26);
+      border: 1px solid rgba(74, 144, 226, 0.55);
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    .t0-desk-item.selected .t0-desk-label {
+      color: #FFFFFF;
+    }
+
+    /* Desktop Folder Popup */
+    .t0-folder-pop {
+      position: absolute;
+      right: calc(88 * var(--u));
+      top: calc(60 * var(--u));
+      padding: calc(12 * var(--u));
+      border-radius: calc(16 * var(--u));
+      background: rgba(206, 194, 218, 0.92);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 calc(8 * var(--u)) calc(26 * var(--u)) rgba(16, 10, 30, 0.30);
+      z-index: 94;
+      display: none;
+      flex-direction: column;
+      gap: calc(8 * var(--u));
+      min-width: calc(160 * var(--u));
+    }
+
+    .t0-folder-pop.open {
+      display: flex;
+    }
+
+    .t0-folder-pop-title {
+      font-size: calc(9.5 * var(--u));
+      font-weight: 600;
+      color: #1D1B20;
+      text-align: center;
+    }
+
+    .t0-folder-pop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: calc(10 * var(--u));
+    }
+
+    /* Pixel-Perfect Android Desktop Taskbar */
+    .t0-taskbar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(34 * var(--u));
+      background: var(--tb-bg);
+      box-shadow:
+        0 -1px 0 rgba(205, 192, 212, 0.45),
+        0 -3px 14px rgba(14, 10, 26, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .t0-taskbar-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+    }
+
+    /* 1. Google Search / Launcher Pill */
+    .t0-launcher-pill {
+      position: relative;
+      width: calc(44 * var(--u));
+      height: calc(25.5 * var(--u));
+      border-radius: 9999px;
+      border: none;
+      background: var(--tb-g-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      margin-right: calc(9 * var(--u));
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .t0-launcher-pill:hover {
+      background: var(--tb-g-pill-hover);
+      transform: translateY(calc(-1 * var(--u)));
+      box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(66, 48, 92, 0.28);
+    }
+
+    .t0-launcher-pill:active {
+      transform: scale(0.95);
+    }
+
+    .t0-launcher-pill svg {
+      width: calc(13.5 * var(--u));
+      height: calc(13.5 * var(--u));
+      display: block;
+    }
+
+    /* 2. All Apps / Phone Overview Pill */
+    .t0-overview-btn {
+      position: relative;
+      width: calc(31.5 * var(--u));
+      height: calc(25.5 * var(--u));
+      border-radius: 9999px;
+      border: none;
+      background: var(--tb-overview-bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      margin-right: calc(4.5 * var(--u));
+      flex-shrink: 0;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+    }
+
+    .t0-overview-btn:hover {
+      background: var(--tb-overview-hover);
+      transform: translateY(calc(-1 * var(--u)));
+    }
+
+    .t0-overview-btn:active {
+      transform: scale(0.94);
+    }
+
+    .t0-overview-btn svg {
+      width: calc(11 * var(--u));
+      height: calc(15 * var(--u));
+      display: block;
+    }
+
+    /* App Slot (uniform 40u pitch matching reference) */
+    .t0-tb-group {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    .t0-app-btn {
+      position: relative;
+      width: calc(40 * var(--u));
+      height: 100%;
+      border: none;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .t0-app-circle {
+      position: relative;
+      width: calc(28.5 * var(--u));
+      height: calc(28.5 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 calc(0.3 * var(--u)) calc(1 * var(--u)) rgba(40, 24, 56, 0.03);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+
+    .t0-app-circle.full-bleed {
+      width: calc(29 * var(--u));
+      height: calc(29 * var(--u));
+      background: transparent;
+      box-shadow: none;
+      overflow: hidden;
+    }
+
+    .t0-app-circle.dropbox-bleed {
+      width: calc(28.5 * var(--u));
+      height: calc(28.5 * var(--u));
+      background: #0061FF;
+      box-shadow: 0 calc(0.5 * var(--u)) calc(1.5 * var(--u)) rgba(0, 97, 255, 0.22);
+    }
+
+    /* Hovering a taskbar icon must not look like a selection: no lift, no ring. */
+    .t0-app-btn:hover .t0-app-circle {
+      transform: none;
+      box-shadow: 0 calc(0.3 * var(--u)) calc(1 * var(--u)) rgba(40, 24, 56, 0.03);
+    }
+
+    .t0-app-btn:active .t0-app-circle {
+      transform: scale(0.94);
+    }
+
+    .t0-app-circle svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Notification / Update Badge Dot */
+    .t0-badge-dot {
+      position: absolute;
+      top: calc(1 * var(--u));
+      right: calc(0.5 * var(--u));
+      width: calc(5.2 * var(--u));
+      height: calc(5.2 * var(--u));
+      border-radius: 50%;
+      background: var(--tb-badge-dot);
+      box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--tb-bg);
+      pointer-events: none;
+    }
+
+    /* Running / Open App Bottom Indicator Pill */
+    .t0-app-btn::after {
+      content: '';
+      position: absolute;
+      bottom: calc(1.8 * var(--u));
+      left: 50%;
+      transform: translateX(-50%) scaleX(0);
+      width: calc(5.5 * var(--u));
+      height: calc(2.1 * var(--u));
+      border-radius: 9999px;
+      background: var(--tb-indicator);
+      opacity: 0;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease, width 0.18s ease, background-color 0.18s ease;
+    }
+
+    .t0-app-btn.running::after {
+      transform: translateX(-50%) scaleX(1);
+      opacity: 1;
+    }
+
+    .t0-app-btn.focused::after {
+      width: calc(10 * var(--u));
+      background: var(--tb-indicator-focus);
+      opacity: 1;
+    }
+
+    /* Divider between Pinned Apps and Running/Recent Apps */
+    .t0-tb-divider {
+      width: calc(2 * var(--u));
+      height: calc(14 * var(--u));
+      border-radius: 9999px;
+      background: var(--tb-divider);
+      margin: 0 calc(9 * var(--u));
+      flex-shrink: 0;
+    }
+
+    /* Hover Tooltip */
+    .t0-tooltip {
+      position: absolute;
+      bottom: calc(39 * var(--u));
+      left: 50%;
+      transform: translateX(-50%) translateY(calc(3 * var(--u)));
+      padding: calc(3 * var(--u)) calc(7 * var(--u));
+      border-radius: calc(6 * var(--u));
+      background: rgba(45, 36, 58, 0.92);
+      color: #FEF7FE;
+      font-size: calc(9.5 * var(--u));
+      font-weight: 500;
+      line-height: 1.25;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.24);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+
+    .t0-launcher-pill:hover .t0-tooltip,
+    .t0-overview-btn:hover .t0-tooltip,
+    .t0-app-btn:hover .t0-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Job 2: Pixel-Perfect App Drawer */
+    .t0-app-drawer {
+      position: absolute;
+      left: 50%;
+      bottom: calc(41 * var(--u));
+      width: calc(418 * var(--u));
+      height: calc(424 * var(--u));
+      border-radius: calc(16 * var(--u));
+      background: #CEC2DA;
+      box-shadow:
+        0 calc(10 * var(--u)) calc(32 * var(--u)) rgba(18, 10, 34, 0.28),
+        0 0 0 1px rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      z-index: 95;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(-50%) translateY(calc(14 * var(--u))) scale(0.97);
+      transform-origin: bottom center;
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t0-app-drawer.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .t0-drawer-search-wrap {
+      margin: calc(25 * var(--u)) calc(18 * var(--u)) 0;
+      height: calc(31 * var(--u));
+      border-radius: 9999px;
+      background: #E7DFEC;
+      padding: 0 calc(11.5 * var(--u));
+      display: flex;
+      align-items: center;
+      gap: calc(9.5 * var(--u));
+      flex-shrink: 0;
+      box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(36, 22, 56, 0.05);
+    }
+
+    .t0-drawer-search-g {
+      width: calc(14 * var(--u));
+      height: calc(14 * var(--u));
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .t0-drawer-search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+      font-family: var(--font-sans);
+      font-size: calc(11.2 * var(--u));
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      color: #1D1B20;
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: var(--t0-cursor-text), text !important;
+    }
+
+    .t0-drawer-search-input::placeholder {
+      color: #1D1B20;
+      font-weight: 600;
+      opacity: 0.94;
+    }
+
+    .t0-drawer-mic-btn {
+      width: calc(15 * var(--u));
+      height: calc(15 * var(--u));
+      border: none;
+      background: transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      color: #49454F;
+    }
+
+    .t0-drawer-mic-btn svg {
+      width: calc(13 * var(--u));
+      height: calc(13 * var(--u));
+      display: block;
+    }
+
+    .t0-drawer-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u));
+      scrollbar-width: none;
+    }
+
+    .t0-drawer-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .t0-drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      row-gap: calc(22.5 * var(--u));
+      column-gap: 0;
+      align-items: start;
+    }
+
+    .t0-drawer-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+      padding: 0;
+      width: 100%;
+    }
+
+    .t0-drawer-icon {
+      position: relative;
+      width: calc(29 * var(--u));
+      height: calc(29 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+
+    .t0-drawer-icon.full-bleed {
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .t0-drawer-icon.dropbox-bleed {
+      background: #0061FF;
+    }
+
+    .t0-drawer-icon.crimson-bleed {
+      background: #C62828;
+    }
+
+    .t0-drawer-icon.black-bleed {
+      background: #141218;
+    }
+
+    .t0-drawer-icon.navy-bleed {
+      background: #141B33;
+    }
+
+    .t0-drawer-item:hover .t0-drawer-icon {
+      transform: translateY(calc(-2 * var(--u))) scale(1.07);
+      box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(36, 20, 56, 0.18);
+    }
+
+    .t0-drawer-item:active .t0-drawer-icon {
+      transform: scale(0.95);
+    }
+
+    .t0-drawer-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .t0-drawer-icon .t0-badge-dot {
+      box-shadow: 0 0 0 calc(0.8 * var(--u)) #CEC2DA;
+    }
+
+    .t0-drawer-label {
+      margin-top: calc(4.5 * var(--u));
+      height: calc(11 * var(--u));
+      line-height: calc(11 * var(--u));
+      max-width: calc(58 * var(--u));
+      font-size: calc(8.6 * var(--u));
+      font-weight: 500;
+      color: #26222B;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .t0-drawer-scrollbar-thumb {
+      position: absolute;
+      right: calc(1.2 * var(--u));
+      top: calc(74 * var(--u));
+      width: calc(3.2 * var(--u));
+      height: calc(31 * var(--u));
+      border-radius: 9999px;
+      background: #685680;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .t0-drawer-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: calc(40 * var(--u)) 0;
+      font-size: calc(10 * var(--u));
+      color: #49454F;
+    }
+
+    /* Context Menu & Pinning Controls */
+    .t0-ctx-menu {
+      position: absolute;
+      min-width: calc(140 * var(--u));
+      padding: calc(4 * var(--u));
+      border-radius: calc(10 * var(--u));
+      background: rgba(232, 223, 244, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(14, 8, 28, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      gap: calc(2 * var(--u));
+    }
+
+    .t0-ctx-menu.open {
+      display: flex;
+    }
+
+    .t0-ctx-item {
+      border: none;
+      background: transparent;
+      color: #1D1B20;
+      font-family: var(--font-sans);
+      font-size: calc(8.4 * var(--u));
+      font-weight: 500;
+      text-align: left;
+      padding: calc(6 * var(--u)) calc(9 * var(--u));
+      border-radius: calc(7 * var(--u));
+      cursor: inherit;
+    }
+
+    .t0-ctx-item:hover {
+      background: rgba(104, 86, 126, 0.16);
+    }
+
+    .t0-drawer-item {
+      position: relative;
+    }
+
+    .t0-drawer-pin-btn {
+      position: absolute;
+      top: calc(-2 * var(--u));
+      right: calc(8 * var(--u));
+      width: calc(13 * var(--u));
+      height: calc(13 * var(--u));
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      background: #68567E;
+      color: #FFFFFF;
+      font-size: calc(8 * var(--u));
+      line-height: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: inherit;
+      z-index: 2;
+    }
+
+    .t0-drawer-item:hover .t0-drawer-pin-btn {
+      display: flex;
+    }
+
+    .t0-desk-custom-col {
+      position: absolute;
+      left: calc(18 * var(--u));
+      top: calc(44 * var(--u));
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      max-height: calc(100vh - 96 * var(--u));
+      gap: calc(13 * var(--u));
+      z-index: 20;
+    }
+
+    .t0-desk-custom-col .t0-desk-item {
+      position: relative;
+      left: auto;
+      top: auto;
+    }
+
+    /* Taskbar Auto-Hide for Maximized Windows */
+    .t0-taskbar {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .t0-taskbar.autohide {
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .t0-taskbar.autohide.revealed {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .t0-tb-hover-zone {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(480 * var(--u));
+      height: calc(12 * var(--u));
+      z-index: 99;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: calc(2 * var(--u));
+    }
+
+    .t0-tb-hover-zone.active {
+      display: flex;
+    }
+
+    .t0-tb-hover-pill {
+      width: calc(80 * var(--u));
+      height: calc(2.8 * var(--u));
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    /* Top Status Bar slides away while an app window is maximized */
+    .t0-status-bar.hidden {
+      transform: translateY(-100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .t0-status-bar.hidden * {
+      pointer-events: none;
+    }
+
+    /* ...and drops back in when the pointer reaches the top edge */
+    .t0-status-bar.hidden.revealed {
+      transform: translateY(0);
+      opacity: 1;
+      color: #1D1B20;
+      background: rgba(252, 249, 255, 0.88);
+      border-bottom: 1px solid rgba(104, 86, 126, 0.10);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+    }
+
+    .t0-status-bar.hidden.revealed .t0-status-left {
+      text-shadow: none;
+    }
+
+    .t0-status-bar.hidden.revealed .t0-sys-ico,
+    .t0-status-bar.hidden.revealed .t0-bat-wrap {
+      filter: none;
+    }
+
+    .t0-status-bar.hidden.revealed .t0-status-right:hover {
+      background: rgba(29, 27, 32, 0.07);
+    }
+
+    .t0-status-bar.hidden.revealed * {
+      pointer-events: auto;
+    }
+
+    /* Display size (DPI) tip â€” shown once when a streamed app is maximized */
+    .t0-dpi-tip {
+      position: absolute;
+      left: 50%;
+      bottom: calc(46 * var(--u));
+      width: calc(310 * var(--u));
+      padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
+      border-radius: calc(18 * var(--u));
+      background: #F7F2FA;
+      color: #1D1B20;
+      box-shadow:
+        0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(24, 14, 38, 0.26),
+        0 0 0 1px rgba(104, 86, 126, 0.10);
+      z-index: 97;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, calc(10 * var(--u)));
+      transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t0-dpi-tip.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+
+    .t0-dpi-tip-title {
+      font-size: calc(10.5 * var(--u));
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      padding-right: calc(18 * var(--u));
+    }
+
+    .t0-dpi-tip-body {
+      margin-top: calc(3 * var(--u));
+      font-size: calc(8.6 * var(--u));
+      line-height: 1.45;
+      color: #49454F;
+    }
+
+    .t0-dpi-tip-actions {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      margin-top: calc(10 * var(--u));
+    }
+
+    .t0-dpi-tip-open {
+      border: none;
+      border-radius: 9999px;
+      padding: calc(6.5 * var(--u)) calc(13 * var(--u));
+      background: #68567E;
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: calc(8.6 * var(--u));
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .t0-dpi-tip-open:hover {
+      background: #5D4C73;
+    }
+
+    .t0-dpi-tip-skip {
+      border: none;
+      background: transparent;
+      color: #49454F;
+      font-family: var(--font-sans);
+      font-size: calc(8.2 * var(--u));
+      font-weight: 600;
+      padding: calc(6.5 * var(--u)) calc(6 * var(--u));
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+
+    .t0-dpi-tip-skip:hover {
+      background: rgba(104, 86, 126, 0.10);
+    }
+
+    .t0-dpi-tip-close {
+      position: absolute;
+      top: calc(8 * var(--u));
+      right: calc(8 * var(--u));
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #49454F;
+      font-size: calc(8 * var(--u));
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .t0-dpi-tip-close:hover {
+      background: rgba(104, 86, 126, 0.12);
+    }
+
+    /* Freeform Multi-Window Manager (Material 3 Expressive Android Desktop Shell) */
+    .t0-windows-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+    }
+
+    .t0-app-window {
+      position: absolute;
+      min-width: calc(280 * var(--u));
+      min-height: calc(200 * var(--u));
+      border-radius: calc(11 * var(--u));
+      padding: 0 calc(5 * var(--u)) calc(5 * var(--u));
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #E8DFF4;
+      box-shadow:
+        0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(14, 8, 28, 0.30),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
+        0 0 0 1px rgba(255, 255, 255, 0.42);
+      outline: none;
+      animation: t0WinOpen 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes t0WinOpen {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .t0-app-window.maximized {
+      left: 0 !important;
+      top: 0 !important;
+      width: 100vw !important;
+      height: calc(100vh - 34 * var(--u)) !important;
+      border-radius: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+    }
+
+    .t0-app-window.maximized.autohide-tb {
+      top: 0 !important;
+      height: 100vh !important;
+    }
+
+    /* The active window: its z-order is managed in JS, this just sets it apart. */
+    .t0-app-window.focused {
+      box-shadow:
+        0 calc(18 * var(--u)) calc(46 * var(--u)) rgba(14, 8, 28, 0.38),
+        0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(14, 8, 28, 0.18),
+        0 0 0 calc(1 * var(--u)) rgba(103, 80, 164, 0.5);
+    }
+
+    .t0-app-window:not(.focused) .t0-win-title-left {
+      color: rgba(29, 27, 32, 0.68);
+    }
+
+    .t0-win-titlebar {
+      height: calc(24 * var(--u));
+      padding: 0 calc(6 * var(--u)) 0 calc(8 * var(--u));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #E8DFF4;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .t0-app-window.maximized .t0-win-titlebar {
+      padding: 0 calc(12 * var(--u)) 0 calc(12 * var(--u));
+    }
+
+    .t0-win-titlebar:active {
+      cursor: grabbing;
+    }
+
+    .t0-win-title-left {
+      display: flex;
+      align-items: center;
+      gap: calc(5.5 * var(--u));
+      color: #1D1B20;
+      font-size: calc(8.4 * var(--u));
+      font-weight: 500;
+      min-width: 0;
+    }
+
+    .t0-win-title-ico {
+      width: calc(13.5 * var(--u));
+      height: calc(13.5 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .t0-win-title-ico svg,
+    .t0-win-title-ico img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .t0-win-chevron {
+      width: calc(7.5 * var(--u));
+      height: calc(7.5 * var(--u));
+      color: #49454F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .t0-win-controls {
+      display: flex;
+      align-items: center;
+      gap: calc(6 * var(--u));
+    }
+
+    .t0-win-ctrl {
+      width: calc(18 * var(--u));
+      height: calc(18 * var(--u));
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #49454F;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .t0-win-ctrl svg {
+      width: calc(8.5 * var(--u));
+      height: calc(8.5 * var(--u));
+      display: block;
+    }
+
+    .t0-win-ctrl:hover {
+      background: rgba(73, 69, 79, 0.12);
+      color: #1D1B20;
+    }
+
+    .t0-win-ctrl.close:hover {
+      background: rgba(220, 38, 38, 0.14);
+      color: #B91C1C;
+    }
+
+    .t0-win-body {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(8 * var(--u));
+      background: #F5EFF8;
+      color: #1D1B20;
+      border-radius: calc(7 * var(--u));
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+    }
+
+    .t0-app-window.maximized .t0-win-body {
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .t0-win-resize {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: calc(14 * var(--u));
+      height: calc(14 * var(--u));
+      cursor: nwse-resize;
+      z-index: 6;
+    }
+
+    .t0-win-resize-r {
+      position: absolute;
+      top: calc(24 * var(--u));
+      right: 0;
+      bottom: calc(14 * var(--u));
+      width: calc(5 * var(--u));
+      cursor: ew-resize;
+      z-index: 5;
+    }
+
+    .t0-win-resize-b {
+      position: absolute;
+      left: calc(14 * var(--u));
+      right: calc(14 * var(--u));
+      bottom: 0;
+      height: calc(5 * var(--u));
+      cursor: ns-resize;
+      z-index: 5;
+    }
+
+    .t0-app-window.maximized .t0-win-resize,
+    .t0-app-window.maximized .t0-win-resize-r,
+    .t0-app-window.maximized .t0-win-resize-b {
+      display: none;
+    }
+
+    .t0-drawer-icon img,
+    .t0-app-circle img,
+    .t0-desk-circle img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="desktop-stage" id="desktop-stage">
+    <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-tsushima-live.mp4) -->
+    <canvas id="t0-wallpaper" aria-hidden="true"></canvas>
+    <div class="t0-desk-marquee" id="t0-desk-marquee" hidden></div>
+    <video id="t0-live-wallpaper" src="/wallpapers/ghost-of-tsushima-live.mp4" autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:block; pointer-events:none;" onerror="this.style.display='none'"></video>
+    <img id="t0-custom-wallpaper" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:none; pointer-events:none; -webkit-user-drag:none;" />
+
+    <!-- Top Status Bar -->
+    <header class="t0-status-bar" id="t0-status-bar">
+      <div class="t0-status-left">
+        <span id="t0-status-time">3:06</span>
+        <span id="t0-status-date">Mon, Oct 5</span>
+      </div>
+      <div class="t0-status-right" id="t0-status-right" role="button" tabindex="0" aria-label="Quick Settings">
+        <!-- Notification Bell: opens the mirrored notification shade -->
+        <button class="t0-sys-btn" id="t0-notif-btn" type="button" aria-label="Notifications" title="Notifications">
+          <svg class="t0-sys-ico" id="t0-notif-bell" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 2.2C5.8 2.2 4.2 3.9 4.2 6.1V9.5L2.9 11.2C2.7 11.5 2.9 12 3.3 12H12.7C13.1 12 13.3 11.5 13.1 11.2L11.8 9.5V6.1C11.8 3.9 10.2 2.2 8 2.2Z" fill="currentColor"/>
+            <path d="M6.6 12.6C6.8 13.4 7.4 13.9 8 13.9C8.6 13.9 9.2 13.4 9.4 12.6H6.6Z" fill="currentColor"/>
+          </svg>
+          <span class="t0-notif-badge" id="t0-notif-badge" hidden>0</span>
+        </button>
+        <!-- Mobile data: tower, 4G/5G and live signal bars -->
+        <span class="t0-cell" id="t0-cell" hidden title="Mobile data">
+          <svg class="t0-cell-tower" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="2.3" r="1.05" fill="currentColor"/>
+            <path d="M8 4.3v6.9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M6.1 5.6a3.9 3.9 0 0 0 0 4.4M9.9 5.6a3.9 3.9 0 0 1 0 4.4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+            <path d="M8 11.9 6.3 14M8 11.9 9.7 14" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"/>
+          </svg>
+          <span class="t0-cell-gen" id="t0-cell-gen"></span>
+          <span class="t0-cell-bars" id="t0-cell-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </span>
+        <!-- Wi-Fi -->
+        <svg class="t0-sys-ico" id="t0-wifi-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M1.6 5.6C5.1 2.4 10.9 2.4 14.4 5.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M3.9 8.2C6.2 6.1 9.8 6.1 12.1 8.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M6.2 10.8C7.2 9.9 8.8 9.9 9.8 10.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="8" cy="13.1" r="1.15" fill="currentColor"/>
+        </svg>
+        <!-- Battery Pill -->
+        <div class="t0-bat-wrap" title="Battery">
+          <span class="t0-bat-pill" id="t0-bat-pct">100</span>
+          <span class="t0-bat-cap">
+            <svg viewBox="0 0 8 12" fill="none" aria-hidden="true">
+              <path d="M4.5 1L1.2 6.5H4L3.5 11L6.8 5.5H4L4.5 1Z" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Quick Settings â€” Android 16 Pixel Desktop clone -->
+    <section class="t0-qs-pop" id="t0-qs-pop" aria-label="Quick Settings">
+      <span id="t0-qs-device" class="t0-qs-sr">No Android device</span>
+
+      <div class="t0-qs-head">
+        <div class="t0-qs-head-group">
+          <button class="t0-qs-iconbtn t0-qs-ic-edit" type="button" aria-label="Edit tiles">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <rect x="3" y="3" width="8" height="8" rx="2"/>
+              <rect x="13" y="3" width="8" height="8" rx="2"/>
+              <rect x="3" y="13" width="8" height="8" rx="2"/>
+              <path d="M13.4 20.9l1-3.2 5.1-5.1 2.2 2.2-5.1 5.1-3.2 1z"/>
+            </svg>
+          </button>
+          <button class="t0-qs-iconbtn t0-qs-ic-settings" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.7 3.5c0 .4 0 .8-.1 1.2l2 1.6-1.9 3.3-2.4-1a8.6 8.6 0 0 1-2 1.2l-.4 2.6h-3.8l-.4-2.6a8.6 8.6 0 0 1-2-1.2l-2.4 1-1.9-3.3 2-1.6a9.7 9.7 0 0 1 0-2.4l-2-1.6 1.9-3.3 2.4 1a8.6 8.6 0 0 1 2-1.2l.4-2.6h3.8l.4 2.6a8.6 8.6 0 0 1 2 1.2l2.4-1 1.9 3.3-2 1.6c.1.4.1.8.1 1.2z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="t0-qs-head-group right">
+          <button class="t0-qs-iconbtn t0-qs-ic-power" id="t0-qs-quit" type="button" aria-label="Quit DeX One">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+              <path d="M12 3v8"/>
+              <path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
+            </svg>
+          </button>
+          <button class="t0-qs-iconbtn t0-qs-ic-collapse" id="t0-qs-collapse" type="button" aria-label="Collapse">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Display size / DPI replaces the reference brightness pill -->
+      <div class="t0-qs-toprow">
+        <div class="t0-qs-slider bright t0-qs-dpi" id="t0-qs-dpi" style="--pct: 20%;">
+          <span class="fill" id="t0-dpi-fill"></span>
+          <span class="handle" id="t0-dpi-handle"></span>
+          <span class="end-icon t0-dpi-end">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="12" rx="2.2"/>
+              <path d="M9 20h6"/>
+              <path d="M12 16v4"/>
+            </svg>
+            <span class="t0-qs-dpi-val" id="t0-dpi-val">Auto Â· 190</span>
+          </span>
+          <input class="t0-qs-dpi-slider" id="t0-dpi-slider" type="range" min="120" max="320" step="1" value="190" aria-label="Display size" />
+        </div>
+        <button class="t0-qs-round" id="t0-qs-moon" type="button" aria-label="Dark theme">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.6 14.2A8.7 8.7 0 0 1 9.8 3.4a8.7 8.7 0 1 0 10.8 10.8z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Volume + audio output -->
+      <div class="t0-qs-slider-row">
+        <div class="t0-qs-slider vol" id="t0-qs-vol" style="--pct: 34%;">
+          <span class="fill" id="t0-qs-vol-fill"></span>
+          <span class="handle" id="t0-qs-vol-handle"></span>
+          <span class="end-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l7 1.6v3.6"/>
+              <ellipse cx="6.7" cy="18" rx="2.7" ry="2.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <input class="t0-qs-vol-slider" id="t0-qs-vol-slider" type="range" min="0" max="15" value="5" aria-label="Volume" />
+          <span id="t0-qs-vol-val" class="t0-qs-sr">5</span>
+        </div>
+        <button class="t0-qs-round" id="t0-qs-mute" type="button" aria-label="Mute">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+            <circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/>
+            <circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/>
+            <circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Tiles -->
+      <div class="t0-qs-grid">
+        <button class="t0-qs-tile has-badge" id="t0-qs-wifi" type="button" aria-pressed="true">
+          <span class="t0-qs-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2.2 9.2C4.4 6.9 7.5 5.5 12 5.5s7.6 1.4 9.8 3.7l-1.5 1.5C18.6 9 15.6 7.8 12 7.8S5.4 9 3.7 10.7L2.2 9.2z"/>
+              <path d="M5.6 12.6C7.2 11 9.3 10 12 10s4.8 1 6.4 2.6l-1.5 1.5C15.8 13 14 12.3 12 12.3s-3.8.7-4.9 1.8l-1.5-1.5z"/>
+              <path d="M9 16c.8-.8 1.8-1.2 3-1.2s2.2.4 3 1.2l-1.5 1.5c-.4-.4-.9-.6-1.5-.6s-1.1.2-1.5.6L9 16z"/>
+              <circle cx="12" cy="20" r="1.5"/>
+            </svg>
+          </span>
+          <span class="label"><span>Wi-Fi</span><span class="sub" id="t0-qs-wifi-sub">thurott</span></span>
+        </button>
+
+        <button class="t0-qs-tile has-badge" id="t0-qs-bt" type="button" aria-pressed="false">
+          <span class="t0-qs-badge bt">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20"/>
+              <path d="M12 2l6 5-12 10"/>
+              <path d="M12 22l6-5-12-10"/>
+            </svg>
+          </span>
+          <span class="label"><span>Bluetooth</span></span>
+        </button>
+
+        <button class="t0-qs-tile has-badge" id="t0-qs-data" type="button" aria-pressed="false">
+          <span class="t0-qs-badge data">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 21V4"/>
+              <path d="M3.4 7.6 7 4l3.6 3.6"/>
+              <path d="M17 3v17"/>
+              <path d="M13.4 16.4 17 20l3.6-3.6"/>
+            </svg>
+          </span>
+          <span class="label"><span>Mobile data</span><span class="sub" id="t0-qs-data-sub">Off</span></span>
+        </button>
+
+        <button class="t0-qs-tile has-badge" id="t0-qs-hotspot" type="button" aria-pressed="false">
+          <span class="t0-qs-badge hotspot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5.4 11.4a9.3 9.3 0 0 1 13.2 0"/>
+              <path d="M8.4 14.6a5 5 0 0 1 7.2 0"/>
+              <circle cx="12" cy="18.4" r="1.6" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="label"><span>Hotspot</span><span class="sub" id="t0-qs-hotspot-sub">Off</span></span>
+        </button>
+
+        <button class="t0-qs-tile" id="t0-qs-theme" type="button" aria-pressed="false">
+          <span class="glyph">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" fill="#1e1b24"/>
+              <rect x="7.4" y="10.5" width="9.2" height="3" rx="1.5" fill="#e7dfec"/>
+            </svg>
+          </span>
+          <span class="label"><span>Modes</span></span>
+        </button>
+
+        <button class="t0-qs-tile active" type="button">
+          <span class="glyph">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.5 12a8.5 8.5 0 0 1-14.5 6"/>
+              <path d="M3.5 12A8.5 8.5 0 0 1 18 6"/>
+              <path d="M18 2.5V6h-3.5"/>
+              <path d="M6 21.5V18h3.5"/>
+            </svg>
+          </span>
+          <span class="label"><span>Quick Share</span></span>
+        </button>
+      </div>
+
+      <!-- Media controls -->
+      <div class="t0-qs-media">
+        <button class="t0-qs-media-btn pill" type="button" aria-label="Screen record" style="color:#7A6A8E;">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="7" width="13" height="10" rx="2.5" fill="currentColor"/>
+            <path d="M16 10.6 21 8v8l-5-2.6z" fill="currentColor"/>
+            <path d="M9.5 9.6v4.8M7.1 12h4.8" stroke="#F1E9F4" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="t0-qs-media-btn purple" type="button" aria-label="Microphone">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+            <path d="M6 11a6 6 0 0 0 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M12 17v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="t0-qs-media-btn purple" type="button" aria-label="Camera">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2.5" y="6.5" width="13" height="11" rx="2.5" fill="currentColor"/>
+            <path d="M15.5 10.5 21.5 7v10l-6-3.5z" fill="currentColor"/>
+          </svg>
+        </button>
+        <button class="t0-qs-media-btn pill" id="t0-qs-dark" type="button" aria-label="Dark theme">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- Desktop Icon: Markdown -->
+    <button class="t0-desk-item t0-desk-markdown" id="t0-desk-markdown" type="button" aria-label="Markdown">
+      <span class="t0-desk-circle crimson">
+        <svg viewBox="0 0 36 36" fill="none">
+          <path d="M18 9.5V26.5M10.6 13.8L25.4 22.2M25.4 13.8L10.6 22.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="t0-desk-label">Markdown</span>
+    </button>
+
+    <!-- Mirrored notifications from the companion (kept out of Quick Settings) -->
+    <section class="t0-notif-pop" id="t0-notif-pop" aria-label="Notifications">
+      <div class="t0-notif-head">
+        <span class="t0-notif-heading">Notifications</span>
+        <span class="t0-notif-count" id="t0-notif-count">0</span>
+        <button class="t0-notif-close" id="t0-notif-close" type="button" aria-label="Close notifications">&#10005;</button>
+      </div>
+      <div class="t0-notif-list" id="t0-notif-list"></div>
+      <div class="t0-notif-empty" id="t0-notif-empty">No notifications</div>
+    </section>
+
+    <!-- Windows 11-style notification pop-ups -->
+    <div class="t0-toast-stack" id="t0-toast-stack" aria-live="polite" aria-label="Notification pop-ups"></div>
+
+    <!-- Notification access consent (asked once per device) -->
+    <div id="t0-notif-modal" style="position:absolute; inset:0; z-index:250; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
+      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:#E8DFF4; color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
+        <div style="font-size:calc(11 * var(--u)); font-weight:600;">Show phone notifications?</div>
+        <div style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is installed. Allow it to read notifications from your phone so they appear in the desktop notification shade? Nothing is uploaded anywhere.</div>
+        <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
+          <button id="t0-notif-decline" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
+          <button id="t0-notif-allow" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#68567E; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Allow</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Companion Install Consent Modal (Hidden unless DeX One Companion is missing) -->
+    <div id="t0-companion-modal" style="position:absolute; inset:0; z-index:250; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
+      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:#E8DFF4; color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
+        <div style="font-size:calc(11 * var(--u)); font-weight:600;">Install DeX One App?</div>
+        <div id="t0-companion-msg" style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is not installed on your connected device. Install it now via ADB to fetch all installed apps, names, icons, and settings?</div>
+        <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
+          <button id="t0-comp-skip" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
+          <button id="t0-comp-install" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#68567E; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Install</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Left-Side Custom Desktop Icons (added from App Drawer) -->
+    <nav class="t0-desk-custom-col" id="t0-desk-custom-col" aria-label="Pinned desktop apps"></nav>
+
+    <!-- Context Menu -->
+    <div class="t0-ctx-menu" id="t0-ctx-menu" role="menu"></div>
+
+    <!-- Right-Side Desktop Column -->
+    <nav class="t0-desk-right-col" id="t0-desk-right-col" aria-label="Desktop folders and apps"></nav>
+
+    <!-- Desktop Folder Popup -->
+    <section class="t0-folder-pop" id="t0-folder-pop" aria-label="Folder contents">
+      <div class="t0-folder-pop-title" id="t0-folder-pop-title"></div>
+      <div class="t0-folder-pop-grid" id="t0-folder-pop-grid"></div>
+    </section>
+
+    <!-- Freeform Windows Layer -->
+    <!-- Display size (DPI) guidance -->
+    <section class="t0-dpi-tip" id="t0-dpi-tip" role="dialog" aria-label="Display size tip">
+      <button class="t0-dpi-tip-close" id="t0-dpi-tip-close" type="button" aria-label="Dismiss tip">&#10005;</button>
+      <div class="t0-dpi-tip-title">Adjust Display size for a better view</div>
+      <div class="t0-dpi-tip-body">If this app looks too small or too zoomed in, open Quick Settings and drag <strong>Display size</strong> to find a density that suits your monitor.</div>
+      <div class="t0-dpi-tip-actions">
+        <button class="t0-dpi-tip-open" id="t0-dpi-tip-open" type="button">Open Display size</button>
+        <button class="t0-dpi-tip-skip" id="t0-dpi-tip-skip" type="button">Don't show again</button>
+      </div>
+    </section>
+
+    <section class="t0-windows-layer" id="t0-windows-layer" aria-label="Open application windows"></section>
+
+    <!-- Bottom Hover Zone to reveal maximized auto-hidden Taskbar -->
+    <div class="t0-tb-hover-zone" id="t0-tb-hover-zone" aria-hidden="true">
+      <div class="t0-tb-hover-pill"></div>
+    </div>
+
+    <!-- Job 2: Pixel-Perfect App Drawer -->
+    <section class="t0-app-drawer" id="t0-app-drawer" aria-label="App Drawer" aria-hidden="true">
+      <div class="t0-drawer-search-wrap">
+        <svg class="t0-drawer-search-g" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        <input class="t0-drawer-search-input" id="t0-drawer-search" type="text" placeholder="Search web and more" autocomplete="off" />
+        <button class="t0-drawer-mic-btn" type="button" aria-label="Voice Search">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+          </svg>
+        </button>
+      </div>
+      <div class="t0-drawer-scroll" id="t0-drawer-scroll">
+        <div class="t0-drawer-grid" id="t0-drawer-grid"></div>
+      </div>
+      <div class="t0-drawer-scrollbar-thumb" id="t0-drawer-sb-thumb" aria-hidden="true"></div>
+    </section>
+
+    <!-- Job 1: Pixel-Perfect Android Desktop Taskbar -->
+    <footer class="t0-taskbar" id="t0-taskbar" role="navigation" aria-label="Taskbar">
+      <div class="t0-taskbar-track">
+        <!-- 1. App Drawer Opener (3 dots + magnifying glass) -->
+        <button class="t0-overview-btn" id="t0-btn-search" type="button" aria-label="Search & App Launcher" style="background:transparent; width:calc(28 * var(--u)); margin-right:calc(4 * var(--u));">
+          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" style="width:calc(13.5 * var(--u)); height:calc(13.5 * var(--u));">
+            <circle cx="5.2" cy="5.2" r="2.2" fill="#1D1B20" />
+            <circle cx="12.6" cy="5.2" r="2.2" fill="#1D1B20" />
+            <circle cx="5.2" cy="12.6" r="2.2" fill="#1D1B20" />
+            <circle cx="12.1" cy="12.1" r="2.0" stroke="#1D1B20" stroke-width="1.45" />
+            <line x1="13.6" y1="13.6" x2="15.7" y2="15.7" stroke="#1D1B20" stroke-width="1.55" stroke-linecap="round" />
+          </svg>
+          <span class="t0-tooltip">All Apps</span>
+        </button>
+
+        <!-- Pinned Apps (Left of Divider) -->
+        <div class="t0-tb-group" id="t0-tb-pinned"></div>
+
+        <!-- Divider -->
+        <div class="t0-tb-divider" aria-hidden="true"></div>
+
+        <!-- Open / Recent Apps (Right of Divider) -->
+        <div class="t0-tb-group" id="t0-tb-recent"></div>
+      </div>
+
+      <!-- Right-Side Android Navigation Controls -->
+      <div class="t0-tb-nav" aria-label="Navigation controls">
+        <button class="t0-tb-nav-btn" id="t0-nav-back" type="button" title="Back" aria-label="Back">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M11.5 2.8L4.2 8l7.3 5.2V2.8z"/></svg>
+        </button>
+        <button class="t0-tb-nav-btn" id="t0-nav-home" type="button" title="Home" aria-label="Home">
+          <svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="4.5"/></svg>
+        </button>
+        <button class="t0-tb-nav-btn" id="t0-nav-recents" type="button" title="Recents" aria-label="Recents">
+          <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.6"/></svg>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/theme-display.js"></script>
+  <script>
+    (() => {
+      const SVG_ICONS = {
+        gemini: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <radialGradient id="t0-gem-r" cx="0.5" cy="0.1" r="0.65">
+                <stop offset="0%" stop-color="#EA4335"/>
+                <stop offset="100%" stop-color="#EA4335" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="t0-gem-y" cx="0.1" cy="0.5" r="0.65">
+                <stop offset="0%" stop-color="#FBBC04"/>
+                <stop offset="100%" stop-color="#FBBC04" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="t0-gem-g" cx="0.5" cy="0.92" r="0.65">
+                <stop offset="0%" stop-color="#34A853"/>
+                <stop offset="100%" stop-color="#34A853" stop-opacity="0"/>
+              </radialGradient>
+              <radialGradient id="t0-gem-b" cx="0.78" cy="0.52" r="0.82">
+                <stop offset="0%" stop-color="#4285F4"/>
+                <stop offset="70%" stop-color="#387EF5"/>
+                <stop offset="100%" stop-color="#4285F4" stop-opacity="0.1"/>
+              </radialGradient>
+              <clipPath id="t0-gem-clip">
+                <path d="M18 6.8C19.1 13.6 22.4 16.9 29.2 18C22.4 19.1 19.1 22.4 18 29.2C16.9 22.4 13.6 19.1 6.8 18C13.6 16.9 16.9 13.6 18 6.8Z"/>
+              </clipPath>
+            </defs>
+            <g clip-path="url(#t0-gem-clip)">
+              <rect x="6" y="6" width="24" height="24" fill="#4285F4"/>
+              <rect x="6" y="6" width="24" height="24" fill="url(#t0-gem-b)"/>
+              <rect x="6" y="6" width="24" height="24" fill="url(#t0-gem-r)"/>
+              <rect x="6" y="6" width="24" height="24" fill="url(#t0-gem-y)"/>
+              <rect x="6" y="6" width="24" height="24" fill="url(#t0-gem-g)"/>
+            </g>
+          </svg>`,
+
+        chrome: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <clipPath id="t0-chr-clip"><circle cx="18" cy="18" r="17.5"/></clipPath>
+            </defs>
+            <g clip-path="url(#t0-chr-clip)">
+              <!-- Red top -->
+              <path d="M18 0.5C24.9 0.5 30.8 4.4 33.8 10.2H18C13.7 10.2 10.2 13.7 10.2 18C10.2 19.4 10.6 20.8 11.2 21.9L3.6 8.8C6.7 3.8 12 0.5 18 0.5Z" fill="#EA4335"/>
+              <!-- Green left -->
+              <path d="M3.6 8.8L11.2 21.9C12.6 24.3 15.1 25.8 18 25.8C19.4 25.8 20.8 25.4 21.9 24.8L14.3 37.9C6.4 36.1 0.5 29.1 0.5 20.6C0.5 16.2 1.6 12.2 3.6 8.8Z" fill="#34A853"/>
+              <!-- Yellow right -->
+              <path d="M18 10.2H33.8C34.9 12.5 35.5 15.2 35.5 18C35.5 27.7 27.7 35.5 18 35.5C16.7 35.5 15.5 35.4 14.3 35.1L21.9 24.8C24.2 23.4 25.8 20.9 25.8 18C25.8 13.7 22.3 10.2 18 10.2Z" fill="#FBBC04"/>
+              <!-- White ring + blue core -->
+              <circle cx="18" cy="18" r="7.8" fill="#FFFFFF"/>
+              <circle cx="18" cy="18" r="6.2" fill="#1A73E8"/>
+            </g>
+          </svg>`,
+
+        gmail: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M8.5 25.2H11.6V17.4L7.2 14.1V23.9C7.2 24.6 7.8 25.2 8.5 25.2Z" fill="#4285F4"/>
+            <path d="M24.4 25.2H27.5C28.2 25.2 28.8 24.6 28.8 23.9V14.1L24.4 17.4V25.2Z" fill="#34A853"/>
+            <path d="M24.4 11.4V17.4L28.8 14.1V12.2C28.8 10.5 26.8 9.5 25.5 10.5L24.4 11.4Z" fill="#FBBC04"/>
+            <path d="M11.6 17.4V11.4L18 16.2L24.4 11.4V17.4L18 22.2L11.6 17.4Z" fill="#EA4335"/>
+            <path d="M7.2 12.2V14.1L11.6 17.4V11.4L10.5 10.5C9.2 9.5 7.2 10.5 7.2 12.2Z" fill="#C5221F"/>
+          </svg>`,
+
+        calendar: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-cal-grad" x1="8" y1="7" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#5B9BFF"/>
+                <stop offset="55%" stop-color="#3B82F6"/>
+                <stop offset="100%" stop-color="#2563EB"/>
+              </linearGradient>
+            </defs>
+            <path d="M18 7.6C23.6 7.6 25.2 7.8 26.8 9.2C28.2 10.8 28.4 12.4 28.4 18C28.4 23.6 28.2 25.2 26.8 26.8C25.2 28.2 23.6 28.4 18 28.4C12.4 28.4 10.8 28.2 9.2 26.8C7.8 25.2 7.6 23.6 7.6 18C7.6 12.4 7.8 10.8 9.2 9.2C10.8 7.8 12.4 7.6 18 7.6Z" fill="url(#t0-cal-grad)"/>
+            <text x="18" y="22.1" text-anchor="middle" fill="#FFFFFF" font-family="Google Sans, Inter, Roboto, sans-serif" font-size="11.8" font-weight="700">5</text>
+          </svg>`,
+
+        messages: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M19.8 8.8H14.5C11.1 8.8 8.4 11.4 8.4 14.7C8.4 15.8 8.7 16.8 9.2 17.7L8.2 21.3L12.1 20.1C12.8 20.4 13.6 20.6 14.5 20.6H19.8C23.2 20.6 25.9 18 25.9 14.7C25.9 11.4 23.2 8.8 19.8 8.8Z" fill="#508FF7"/>
+            <path d="M21.2 10.6H15.2C11.5 10.6 8.5 13.5 8.5 17.1C8.5 18.7 9.1 20.1 10.1 21.3L9.5 25.6L13.6 23.4C14.1 23.5 14.6 23.6 15.2 23.6H21.2C24.9 23.6 27.9 20.7 27.9 17.1C27.9 13.5 24.9 10.6 21.2 10.6Z" fill="#0E56D8"/>
+            <path d="M12.3 14.6H24.1" stroke="#4D8AF5" stroke-width="1.3" stroke-linecap="round" stroke-opacity="0.35"/>
+          </svg>`,
+
+        youtube: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M28.6 13.1C28.3 12 27.5 11.2 26.4 10.9C24.5 10.4 18 10.4 18 10.4C18 10.4 11.5 10.4 9.6 10.9C8.5 11.2 7.7 12 7.4 13.1C6.9 15 6.9 18 6.9 18C6.9 18 6.9 21 7.4 22.9C7.7 24 8.5 24.8 9.6 25.1C11.5 25.6 18 25.6 18 25.6C18 25.6 24.5 25.6 26.4 25.1C27.5 24.8 28.3 24 28.6 22.9C29.1 21 29.1 18 29.1 18C29.1 18 29.1 15 28.6 13.1Z" fill="#FF0033"/>
+            <polygon points="15.8,14.8 21.7,18 15.8,21.2" fill="#FFFFFF"/>
+          </svg>`,
+
+        photos: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <!-- Authentic 4 half-disk Google Photos pinwheel -->
+            <path d="M18 18H7A5.5 5.5 0 0 1 18 18Z" fill="#FBBC04"/>
+            <path d="M18 18V7A5.5 5.5 0 0 1 18 18Z" fill="#EA4335"/>
+            <path d="M18 18H29A5.5 5.5 0 0 1 18 18Z" fill="#4285F4"/>
+            <path d="M18 18V29A5.5 5.5 0 0 1 18 18Z" fill="#34A853"/>
+          </svg>`,
+
+        files: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-files-flap" x1="8" y1="14" x2="28" y2="26" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#A8C7FA"/>
+                <stop offset="100%" stop-color="#6FA2F8"/>
+              </linearGradient>
+            </defs>
+            <path d="M9.6 10.6H15L17 12.8H26.4C27.5 12.8 28.4 13.7 28.4 14.8V23.4C28.4 24.5 27.5 25.4 26.4 25.4H9.6C8.5 25.4 7.6 24.5 7.6 23.4V12.6C7.6 11.5 8.5 10.6 9.6 10.6Z" fill="#3B82F6"/>
+            <path d="M7.6 15.5H15.2C16.1 15.5 16.9 15.1 17.5 14.4L18.4 13.5H26.4C27.5 13.5 28.4 14.4 28.4 15.5V23.4C28.4 24.5 27.5 25.4 26.4 25.4H9.6C8.5 25.4 7.6 24.5 7.6 23.4V15.5Z" fill="url(#t0-files-flap)"/>
+          </svg>`,
+
+        playstore: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M10.4 8.3C9.9 8.7 9.6 9.4 9.6 10.3V25.7C9.6 26.6 9.9 27.3 10.4 27.7L10.6 27.8L19.6 18.8V18.1V17.9L10.6 8.9L10.4 8.3Z" fill="#4285F4"/>
+            <path d="M22.7 21.9L19.6 18.8V18.1V17.9L22.7 14.8L22.9 14.9L26.7 17.1C27.8 17.7 27.8 18.7 26.7 19.3L22.9 21.5L22.7 21.9Z" fill="#FBBC04"/>
+            <path d="M22.9 21.5L19.6 18.2L10.4 27.4C10.8 27.8 11.4 27.9 12.2 27.4L22.9 21.5Z" fill="#EA4335"/>
+            <path d="M22.9 14.9L12.2 9C11.4 8.5 10.8 8.6 10.4 9L19.6 18.2L22.9 14.9Z" fill="#34A853"/>
+          </svg>`,
+
+        dropbox: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <polygon points="18,13.6 12.6,10.2 7.2,13.6 12.6,17" fill="#FFFFFF"/>
+            <polygon points="28.8,13.6 23.4,10.2 18,13.6 23.4,17" fill="#FFFFFF"/>
+            <polygon points="7.2,20.4 12.6,23.8 18,20.4 12.6,17" fill="#FFFFFF"/>
+            <polygon points="28.8,20.4 23.4,17 18,20.4 23.4,23.8" fill="#FFFFFF"/>
+            <polygon points="18,21.4 12.6,24.8 18,28.1 23.4,24.8" fill="#FFFFFF"/>
+          </svg>`,
+
+        lenovo: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="8.8" y="8.8" width="18.4" height="18.4" rx="2.6" fill="#DC2626"/>
+            <path d="M14.8 12.8H16.8V21.2H21.6V23.1H14.8V12.8Z" fill="#FFFFFF"/>
+          </svg>`,
+
+        googlebook: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-gb-scr" x1="11" y1="11" x2="25" y2="21" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6BA5FF"/>
+                <stop offset="100%" stop-color="#2563EB"/>
+              </linearGradient>
+            </defs>
+            <rect x="10.2" y="10.6" width="15.6" height="10.8" rx="1.6" fill="url(#t0-gb-scr)"/>
+            <rect x="11.4" y="11.8" width="13.2" height="8.4" rx="0.8" fill="#4285F4"/>
+            <path d="M11.4 11.8H24.6V14.4H11.4V11.8Z" fill="#8AB4F8" fill-opacity="0.45"/>
+            <path d="M8.4 22.1H27.6C28.1 22.1 28.4 22.5 28.2 23L27.7 24.1C27.5 24.4 27.2 24.6 26.8 24.6H9.2C8.8 24.6 8.5 24.4 8.3 24.1L7.8 23C7.6 22.5 7.9 22.1 8.4 22.1Z" fill="#60A5FA"/>
+            <rect x="15.4" y="22.1" width="5.2" height="0.9" rx="0.45" fill="#1D4ED8" fill-opacity="0.45"/>
+          </svg>`,
+
+        settings: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-set-g" x1="9" y1="8" x2="27" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7695FF"/>
+                <stop offset="100%" stop-color="#4F6DF5"/>
+              </linearGradient>
+            </defs>
+            <path d="M18 7.5C19.5 7.5 20.1 8.9 21.4 9.4C22.7 9.9 24.1 9.2 25.2 10.3C26.3 11.4 25.6 12.8 26.1 14.1C26.6 15.4 28 16 28 17.5C28 19 26.6 19.6 26.1 20.9C25.6 22.2 26.3 23.6 25.2 24.7C24.1 25.8 22.7 25.1 21.4 25.6C20.1 26.1 19.5 27.5 18 27.5C16.5 27.5 15.9 26.1 14.6 25.6C13.3 25.1 11.9 25.8 10.8 24.7C9.7 23.6 10.4 22.2 9.9 20.9C9.4 19.6 8 19 8 17.5C8 16 9.4 15.4 9.9 14.1C10.4 12.8 9.7 11.4 10.8 10.3C11.9 9.2 13.3 9.9 14.6 9.4C15.9 8.9 16.5 7.5 18 7.5Z" fill="url(#t0-set-g)"/>
+            <circle cx="18" cy="17.5" r="5" fill="#A5BBFF"/>
+            <circle cx="18" cy="17.5" r="2.7" fill="#1E3A8A"/>
+          </svg>`,
+
+        terminal: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-term-bg" x1="8" y1="9" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1E7B54"/>
+                <stop offset="52%" stop-color="#0B4730"/>
+                <stop offset="100%" stop-color="#032116"/>
+              </linearGradient>
+            </defs>
+            <rect x="8.2" y="9.4" width="19.6" height="17.2" rx="3.4" fill="url(#t0-term-bg)"/>
+            <path d="M11.6 14.2L15.1 16.8L11.6 19.4" stroke="#E2FFF2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="16.4" y1="20.2" x2="20.4" y2="20.2" stroke="#E2FFF2" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+
+        antigravity: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-ag-grad" x1="10" y1="26" x2="26" y2="10" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#3B82F6"/>
+                <stop offset="38%" stop-color="#22C55E"/>
+                <stop offset="68%" stop-color="#FACC15"/>
+                <stop offset="100%" stop-color="#EF4444"/>
+              </linearGradient>
+            </defs>
+            <path d="M11.5 26.2C14.2 21.5 16 14.5 18 9.2C20 14.5 21.8 21.5 24.5 26.2C22.4 23.8 20.1 21.6 18 21.6C15.9 21.6 13.6 23.8 11.5 26.2Z" stroke="url(#t0-ag-grad)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>`,
+
+        calculator: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="13.5" cy="13.5" r="4.8" fill="#1E4620"/>
+            <path d="M11.6 13.5H15.4M13.5 11.6V15.4" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="22.5" cy="13.5" r="4.8" fill="#1E4620"/>
+            <path d="M20.6 13.5H24.4" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="13.5" cy="22.5" r="4.8" fill="#1E4620"/>
+            <path d="M12.1 21.1L14.9 23.9M14.9 21.1L12.1 23.9" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+            <circle cx="22.5" cy="22.5" r="4.8" fill="#2E7D32"/>
+            <path d="M20.6 21.6H24.4M20.6 23.6H24.4" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>`,
+
+        camera: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="8.2" y="11.5" width="19.6" height="13.6" rx="4.2" fill="#3B69D6"/>
+            <circle cx="18" cy="18.3" r="4.3" fill="#1E3A8A"/>
+            <circle cx="18" cy="18.3" r="2.2" fill="#93C5FD"/>
+            <circle cx="24.3" cy="14.5" r="1.1" fill="#DBEAFE"/>
+          </svg>`,
+
+        capcut: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M11.5 11.2L24.5 18.8L22.2 20.1L11.5 13.8V11.2ZM24.5 11.2L11.5 18.8L13.8 20.1L24.5 13.8V11.2Z" fill="#18181B"/>
+            <rect x="9.8" y="16.5" width="16.4" height="2" rx="1" fill="#18181B"/>
+            <path d="M11.5 22.8H24.5V24.6H11.5V22.8Z" fill="#18181B"/>
+          </svg>`,
+
+        clock: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-clk-g" x1="9" y1="9" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8FA8FF"/>
+                <stop offset="100%" stop-color="#2554D9"/>
+              </linearGradient>
+            </defs>
+            <circle cx="18" cy="18" r="10.2" fill="url(#t0-clk-g)"/>
+            <circle cx="18" cy="18" r="2" fill="#1E293B"/>
+            <path d="M18 18L18 12.2" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+            <path d="M18 18L22.4 20.4" stroke="#1E293B" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>`,
+
+        contacts: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="13.5" r="3.8" fill="#1A73E8"/>
+            <path d="M11 25.2C11 21.4 14.1 19 18 19C21.9 19 25 21.4 25 25.2V26.2H11V25.2Z" fill="#1A73E8"/>
+          </svg>`,
+
+        diagnostics: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M8.5 22.5C8.5 16.4 12.8 11.5 18 11.5C23.2 11.5 27.5 16.4 27.5 22.5C27.5 24 26.3 25 24.8 25H11.2C9.7 25 8.5 24 8.5 22.5Z" fill="#16A34A"/>
+            <path d="M12 21.5C12 17.8 14.7 15 18 15C21.3 15 24 17.8 24 21.5" stroke="#86EFAC" stroke-width="2" stroke-linecap="round"/>
+            <path d="M18 22L20.8 15.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+
+        docs: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M11.5 8.5H20.2L25.5 13.8V26.2C25.5 27.2 24.7 28 23.7 28H11.5C10.5 28 9.7 27.2 9.7 26.2V10.3C9.7 9.3 10.5 8.5 11.5 8.5Z" fill="#4285F4"/>
+            <path d="M20.2 8.5V13.8H25.5L20.2 8.5Z" fill="#A1C2FA"/>
+            <rect x="13" y="16.8" width="9.5" height="1.6" rx="0.8" fill="#FFFFFF"/>
+            <rect x="13" y="20" width="9.5" height="1.6" rx="0.8" fill="#FFFFFF"/>
+            <rect x="13" y="23.2" width="6.5" height="1.6" rx="0.8" fill="#FFFFFF"/>
+          </svg>`,
+
+        drive: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M14.8 9.5H21.2L27.8 21H21.4L14.8 9.5Z" fill="#FBBC04"/>
+            <path d="M14.8 9.5L8.2 21L11.4 26.5L18 15L14.8 9.5Z" fill="#0F9D58"/>
+            <path d="M11.4 26.5H24.6L27.8 21H14.6L11.4 26.5Z" fill="#4285F4"/>
+          </svg>`,
+
+        feedback: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M9.5 10.5H26.5C27.6 10.5 28.5 11.4 28.5 12.5V22.5C28.5 23.6 27.6 24.5 26.5 24.5H14.5L9.5 28.2V12.5C9.5 11.4 10.4 10.5 9.5 10.5Z" fill="#5B7CFA"/>
+            <rect x="18.1" y="13.8" width="1.8" height="4.8" rx="0.9" fill="#FFFFFF"/>
+            <circle cx="19" cy="20.8" r="1.05" fill="#FFFFFF"/>
+          </svg>`,
+
+        findhub: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 8.5A9.5 9.5 0 0 1 27.5 18H23.2A5.2 5.2 0 0 0 18 12.8V8.5Z" fill="#EA4335"/>
+            <path d="M27.5 18A9.5 9.5 0 0 1 18 27.5V23.2A5.2 5.2 0 0 0 23.2 18H27.5Z" fill="#34A853"/>
+            <path d="M18 27.5A9.5 9.5 0 0 1 8.5 18H12.8A5.2 5.2 0 0 0 18 23.2V27.5Z" fill="#FBBC04"/>
+            <path d="M8.5 18A9.5 9.5 0 0 1 18 8.5V12.8A5.2 5.2 0 0 0 12.8 18H8.5Z" fill="#4285F4"/>
+            <circle cx="18" cy="18" r="3.4" fill="#1A73E8"/>
+          </svg>`,
+
+        google: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M27.6 18.2c0-.7-.06-1.4-.18-2.05H18v3.9h5.38c-.23 1.25-.94 2.3-2 3.01v2.52h3.24c1.9-1.75 2.98-4.32 2.98-7.38z" fill="#4285F4"/>
+            <path d="M18 28c2.7 0 4.96-.9 6.62-2.42l-3.24-2.52c-.9.6-2.04.96-3.38.96-2.6 0-4.8-1.75-5.59-4.12H9.07v2.58C10.72 25.75 14.1 28 18 28z" fill="#34A853"/>
+            <path d="M12.41 19.9c-.2-.6-.31-1.24-.31-1.9s.11-1.3.31-1.9v-2.58H9.07A9.97 9.97 0 0 0 8 18c0 1.61.39 3.14 1.07 4.48l3.34-2.58z" fill="#FBBC05"/>
+            <path d="M18 11.98c1.47 0 2.79.5 3.83 1.5l2.87-2.87C22.95 8.98 20.7 8 18 8c-3.9 0-7.28 2.25-8.93 5.52l3.34 2.58c.79-2.37 2.99-4.12 5.59-4.12z" fill="#EA4335"/>
+          </svg>`,
+
+        instagram: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <radialGradient id="t0-ig-g" cx="0.28" cy="0.95" r="1.2">
+                <stop offset="0%" stop-color="#FEDA75"/>
+                <stop offset="28%" stop-color="#FA7E1E"/>
+                <stop offset="56%" stop-color="#D62976"/>
+                <stop offset="82%" stop-color="#962FBF"/>
+                <stop offset="100%" stop-color="#4F5BD5"/>
+              </radialGradient>
+            </defs>
+            <circle cx="18" cy="18" r="18" fill="url(#t0-ig-g)"/>
+            <rect x="9.5" y="9.5" width="17" height="17" rx="5" stroke="#FFFFFF" stroke-width="1.9"/>
+            <circle cx="18" cy="18" r="4.1" stroke="#FFFFFF" stroke-width="1.9"/>
+            <circle cx="23.2" cy="12.8" r="1.2" fill="#FFFFFF"/>
+          </svg>`,
+
+        keep: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M18 8.5C13.8 8.5 10.5 11.8 10.5 15.8C10.5 18.6 12.1 21 14.5 22.2V24.6C14.5 25.4 15.2 26 16 26H20C20.8 26 21.5 25.4 21.5 24.6V22.2C23.9 21 25.5 18.6 25.5 15.8C25.5 11.8 22.2 8.5 18 8.5Z" fill="#FBBC04"/>
+            <rect x="15" y="26.5" width="6" height="1.8" rx="0.9" fill="#E37400"/>
+            <circle cx="16.2" cy="14" r="2.2" fill="#FFF3CD" fill-opacity="0.7"/>
+          </svg>`,
+
+        lenovogoog: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="18" fill="#141B33"/>
+            <path d="M18 8.5L26 13.1V22.9L18 27.5L10 22.9V13.1L18 8.5Z" fill="#1D4ED8" stroke="#38BDF8" stroke-width="1.6"/>
+            <path d="M20.5 17.5H17.5V19.2H19.6C19.3 20.3 18.4 21 17.2 21C15.6 21 14.5 19.8 14.5 18C14.5 16.2 15.6 15 17.2 15C18.2 15 19 15.5 19.4 16.1L20.8 14.9C19.9 13.9 18.6 13.3 17.2 13.3C14.6 13.3 12.6 15.3 12.6 18C12.6 20.7 14.6 22.7 17.2 22.7C19.9 22.7 21.6 20.8 21.6 18.1C21.6 17.9 21.6 17.7 21.5 17.5Z" fill="#FFFFFF"/>
+          </svg>`,
+
+        linkios: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="9.5" y="10.5" width="13" height="8" rx="4" stroke="#2563EB" stroke-width="2.6"/>
+            <rect x="13.5" y="17.5" width="13" height="8" rx="4" stroke="#60A5FA" stroke-width="2.6"/>
+          </svg>`,
+
+        luminar: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="18" fill="#141218"/>
+            <path d="M18 8V28M8 18H28M10.9 10.9L25.1 25.1M25.1 10.9L10.9 25.1" stroke="#FBBF24" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>`,
+
+        markdown: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="18" cy="18" r="18" fill="#C62828"/>
+            <path d="M18 9.5V26.5M10.6 13.8L25.4 22.2M25.4 13.8L10.6 22.2" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>`,
+
+        meet: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="8.5" y="10.5" width="15" height="15" rx="3.2" fill="#FACC15"/>
+            <path d="M23.5 15.2L28.5 12V24L23.5 20.8V15.2Z" fill="#F59E0B"/>
+            <circle cx="16" cy="18" r="2.6" fill="#FFFFFF"/>
+          </svg>`,
+
+        notebook: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M9.5 24C9.5 17.4 13.3 12 18 12C22.7 12 26.5 17.4 26.5 24" stroke="#3B82F6" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M12.8 24C12.8 19.3 15.1 15.6 18 15.6C20.9 15.6 23.2 19.3 23.2 24" stroke="#60A5FA" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 24C16 21.4 16.9 19.4 18 19.4C19.1 19.4 20 21.4 20 24" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
+          </svg>`,
+
+        notion: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="9.5" y="9.5" width="17" height="17" rx="2.5" fill="#FFFFFF" stroke="#18181B" stroke-width="2"/>
+            <path d="M14.2 22.5V13.5H16.1L20.1 19.5V13.5H21.8V22.5H19.9L15.9 16.5V22.5H14.2Z" fill="#18181B"/>
+          </svg>`,
+
+        passwords: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <circle cx="13.5" cy="18" r="4.5" stroke="#4285F4" stroke-width="2.8"/>
+            <path d="M18 18H27.5" stroke="#34A853" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M23.5 18V21.5M26.5 18V21.5" stroke="#FBBC04" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>`,
+
+        recorder: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="9.5" y="16" width="2.4" height="4" rx="1.2" fill="#EA4335"/>
+            <rect x="13.2" y="13" width="2.4" height="10" rx="1.2" fill="#EA4335"/>
+            <rect x="16.8" y="10" width="2.4" height="16" rx="1.2" fill="#EA4335"/>
+            <rect x="20.5" y="13" width="2.4" height="10" rx="1.2" fill="#EA4335"/>
+            <rect x="24.1" y="16" width="2.4" height="4" rx="1.2" fill="#EA4335"/>
+          </svg>`,
+
+        sheets: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M11.5 8.5H20.2L25.5 13.8V26.2C25.5 27.2 24.7 28 23.7 28H11.5C10.5 28 9.7 27.2 9.7 26.2V10.3C9.7 9.3 10.5 8.5 11.5 8.5Z" fill="#0F9D58"/>
+            <path d="M20.2 8.5V13.8H25.5L20.2 8.5Z" fill="#87E8B5"/>
+            <rect x="12.8" y="16.6" width="9.8" height="7.4" rx="0.8" stroke="#FFFFFF" stroke-width="1.4"/>
+            <line x1="12.8" y1="20.3" x2="22.6" y2="20.3" stroke="#FFFFFF" stroke-width="1.2"/>
+            <line x1="17.7" y1="16.6" x2="17.7" y2="24" stroke="#FFFFFF" stroke-width="1.2"/>
+          </svg>`,
+
+        slides: `
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M11.5 8.5H20.2L25.5 13.8V26.2C25.5 27.2 24.7 28 23.7 28H11.5C10.5 28 9.7 27.2 9.7 26.2V10.3C9.7 9.3 10.5 8.5 11.5 8.5Z" fill="#F4B400"/>
+            <path d="M20.2 8.5V13.8H25.5L20.2 8.5Z" fill="#FDE68A"/>
+            <rect x="13" y="17" width="9.4" height="6.2" rx="0.8" stroke="#FFFFFF" stroke-width="1.5"/>
+          </svg>`
+      };
+
+      const DRAWER_APPS = [];
+      const PINNED_APPS = [];
+      // Non-pinned opened apps live to the right of the taskbar divider
+      const RECENT_APPS = [];
+
+      let focusedId = null;
+
+      function createTaskbarBtn(app) {
+        const btn = document.createElement('button');
+        btn.className = 't0-app-btn' + (app.running ? ' running' : '') + (focusedId === app.id ? ' focused' : '');
+        btn.type = 'button';
+        btn.dataset.appId = app.id;
+        btn.setAttribute('aria-label', app.name);
+        btn.draggable = true;
+
+        const circleClass = app.fullBleed
+          ? 't0-app-circle full-bleed'
+          : (app.dropboxBleed ? 't0-app-circle dropbox-bleed' : 't0-app-circle');
+
+        btn.innerHTML = `
+          <span class="${circleClass}">
+            ${getAppVisual(app)}
+          </span>
+          <span class="t0-tooltip">${app.name}</span>
+        `;
+
+        btn.addEventListener('dragstart', (e) => {
+          e.dataTransfer.effectAllowed = 'move';
+          const pinnedIdx = PINNED_APPS.findIndex((a) => a.id === app.id);
+          const idx = pinnedIdx !== -1 ? pinnedIdx : RECENT_APPS.findIndex((a) => a.id === app.id);
+          dragReorderState = { source: 'taskbar', appId: app.id };
+          e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'reorder', source: 'taskbar', appId: app.id, fromIndex: idx }));
+        });
+        btn.addEventListener('dragend', () => { dragReorderState = null; });
+
+        btn.addEventListener('click', () => {
+          openAppWindow(app);
+        });
+
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const isPinned = PINNED_APPS.some((a) => a.id === app.id);
+          const items = [
+            { label: `Open ${app.name}`, action: () => openAppWindow(app) }
+          ];
+          if (isPinned) {
+            items.push({ label: 'Unpin from Taskbar', action: () => unpinFromTaskbar(app.id) });
+          } else {
+            items.push({ label: 'Pin to Taskbar', action: () => pinToTaskbar(app) });
+          }
+          showCtxMenu(e.clientX, e.clientY, items);
+        });
+
+        return btn;
+      }
+
+      const ctxMenuEl = document.getElementById('t0-ctx-menu');
+      const customDeskColEl = document.getElementById('t0-desk-custom-col');
+      let customDesktopApps = [];
+      try {
+        const savedDesk = JSON.parse(localStorage.getItem('t0_desktop_apps') || 'null');
+        if (Array.isArray(savedDesk)) customDesktopApps = savedDesk;
+      } catch {}
+
+      function showCtxMenu(x, y, items) {
+        ctxMenuEl.innerHTML = '';
+        items.forEach((it) => {
+          const b = document.createElement('button');
+          b.className = 't0-ctx-item';
+          b.type = 'button';
+          b.textContent = it.label;
+          b.addEventListener('click', () => {
+            ctxMenuEl.classList.remove('open');
+            it.action();
+          });
+          ctxMenuEl.appendChild(b);
+        });
+        ctxMenuEl.style.left = `${Math.min(window.innerWidth - 180, x)}px`;
+        ctxMenuEl.style.top = `${Math.min(window.innerHeight - 140, y)}px`;
+        ctxMenuEl.classList.add('open');
+      }
+
+      document.addEventListener('click', (e) => {
+        if (ctxMenuEl.classList.contains('open') && !ctxMenuEl.contains(e.target)) {
+          ctxMenuEl.classList.remove('open');
+        }
+      });
+
+      function syncT0LayoutToServer() {
+        if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+        try {
+          fetch('/api/layout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              t0_pinned: PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed })),
+              t0_desktop: customDesktopApps,
+              t0_removed_desk: Array.from(removedDefaultDesk),
+              t0_win_bounds: JSON.parse(localStorage.getItem('t0_win_bounds') || '{}')
+            })
+          }).catch(() => {});
+        } catch {}
+      }
+
+      let removedDefaultDesk = new Set();
+      try {
+        const rem = JSON.parse(localStorage.getItem('t0_removed_desk') || '[]');
+        if (Array.isArray(rem)) removedDefaultDesk = new Set(rem);
+      } catch {}
+
+      try {
+        const savedPinned = JSON.parse(localStorage.getItem('t0_pinned_apps') || 'null');
+        if (Array.isArray(savedPinned)) {
+          PINNED_APPS.length = 0;
+          savedPinned.forEach((p) => PINNED_APPS.push({ ...p, running: false }));
+        }
+      } catch {}
+
+      function savePinnedApps() {
+        const data = PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed }));
+        try { localStorage.setItem('t0_pinned_apps', JSON.stringify(data)); } catch {}
+        syncT0LayoutToServer();
+      }
+
+      function pinToTaskbar(app) {
+        if (!PINNED_APPS.some((a) => a.id === app.id)) {
+          const recIdx = RECENT_APPS.findIndex((a) => a.id === app.id);
+          const isRunning = recIdx !== -1 ? RECENT_APPS[recIdx].running : false;
+          if (recIdx !== -1) RECENT_APPS.splice(recIdx, 1);
+          PINNED_APPS.push({
+            id: app.id,
+            name: app.name,
+            pkg: app.pkg,
+            iconUrl: app.iconUrl,
+            running: isRunning,
+            badge: Boolean(app.badge),
+            fullBleed: app.bleed === 'full-bleed' || app.fullBleed,
+            dropboxBleed: app.bleed === 'dropbox-bleed' || app.dropboxBleed
+          });
+          savePinnedApps();
+          renderTaskbar();
+        }
+      }
+
+      function unpinFromTaskbar(appId) {
+        const idx = PINNED_APPS.findIndex((a) => a.id === appId);
+        if (idx !== -1) {
+          const [removed] = PINNED_APPS.splice(idx, 1);
+          if (removed.running) RECENT_APPS.push(removed);
+          savePinnedApps();
+          renderTaskbar();
+        }
+      }
+
+      function saveDesktopApps() {
+        try { localStorage.setItem('t0_desktop_apps', JSON.stringify(customDesktopApps)); } catch {}
+        syncT0LayoutToServer();
+      }
+
+      function renderCustomDesktopApps() {
+        customDeskColEl.innerHTML = '';
+        customDesktopApps.forEach((app) => {
+          const btn = document.createElement('button');
+          btn.className = 't0-desk-item';
+          btn.dataset.appId = app.id;
+          btn.type = 'button';
+          btn.setAttribute('aria-label', app.name);
+          btn.draggable = true;
+          const circleClass = 't0-desk-circle' + (app.bleed === 'crimson-bleed' ? ' crimson' : '');
+          btn.innerHTML = `
+            <span class="${circleClass}">${getAppVisual(app)}</span>
+            <span class="t0-desk-label">${app.name}</span>
+          `;
+          btn.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'move';
+            const idx = customDesktopApps.findIndex((a) => a.id === app.id);
+            dragReorderState = { source: 'desktop', appId: app.id };
+            e.dataTransfer.setData('text/plain', JSON.stringify({ type: 'reorder', source: 'desktop', appId: app.id, fromIndex: idx }));
+          });
+          btn.addEventListener('dragend', () => { dragReorderState = null; });
+          btn.addEventListener('click', () => openAppWindow(app));
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const isPinned = PINNED_APPS.some((a) => a.id === app.id);
+            const onDesk = customDesktopApps.some((a) => a.id === app.id);
+            showCtxMenu(e.clientX, e.clientY, [
+              { label: `Open ${app.name}`, action: () => openAppWindow(app) },
+              { label: isPinned ? 'Unpin from Taskbar' : 'Pin to Taskbar', action: () => (isPinned ? unpinFromTaskbar(app.id) : pinToTaskbar(app)) },
+              { label: onDesk ? 'Remove from Desktop' : 'Add to Desktop', action: () => (onDesk ? removeFromDesktop(app.id) : addToDesktop(app)) },
+              {
+                label: `Phone Mode Only: ${app.phoneOnly ? 'Disable' : 'Enable'}`,
+                action: () => {
+                  app.phoneOnly = !app.phoneOnly;
+                  // Persist the phoneOnly flag
+                  const allBounds = JSON.parse(localStorage.getItem('t0_win_bounds') || '{}');
+                  if (app.phoneOnly) {
+                    allBounds[app.id] = { phoneOnly: true };
+                  } else {
+                    delete allBounds[app.id];
+                  }
+                  localStorage.setItem('t0_win_bounds', JSON.stringify(allBounds));
+                  renderCtxMenu();
+                }
+              },
+              { label: 'Remove from Desktop', action: () => removeFromDesktop(app.id) }
+            ]);
+          });
+          customDeskColEl.appendChild(btn);
+        });
+      }
+
+      function addToDesktop(app) {
+        if (!customDesktopApps.some((a) => a.id === app.id)) {
+          customDesktopApps.push({ id: app.id, name: app.name, pkg: app.pkg, iconUrl: app.iconUrl, bleed: app.bleed });
+          saveDesktopApps();
+          renderCustomDesktopApps();
+          renderDrawer(drawerSearchEl.value);
+        }
+      }
+
+      function removeFromDesktop(appId) {
+        const idx = customDesktopApps.findIndex((a) => a.id === appId);
+        if (idx !== -1) {
+          customDesktopApps.splice(idx, 1);
+          saveDesktopApps();
+          renderCustomDesktopApps();
+          renderDrawer(drawerSearchEl.value);
+        }
+      }
+
+      renderCustomDesktopApps();
+
+      // Reorder state for drag re-arrangement
+      let dragReorderState = null;
+
+      function reorderArrayItem(arr, fromIdx, toIdx) {
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return false;
+        const [item] = arr.splice(fromIdx, 1);
+        arr.splice(toIdx, 0, item);
+        return true;
+      }
+
+      // Unified Drag-and-drop onto Taskbar & Desktop
+      document.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = dragReorderState ? 'move' : 'copy';
+      });
+
+      document.addEventListener('drop', (e) => {
+        const inTaskbar = Boolean(e.target.closest('#t0-taskbar'));
+        const inDrawer = Boolean(e.target.closest('#t0-app-drawer'));
+        if (inDrawer) return;
+        e.preventDefault();
+
+        const appRaw = e.dataTransfer.getData('application/x-t0-app');
+        if (appRaw) {
+          try {
+            const data = JSON.parse(appRaw);
+            if (data && data.id) {
+              if (inTaskbar) pinToTaskbar(data);
+              else addToDesktop(data);
+            }
+          } catch {}
+          return;
+        }
+
+        const textRaw = e.dataTransfer.getData('text/plain');
+        if (!textRaw) return;
+        try {
+          const parsed = JSON.parse(textRaw);
+          if (parsed && parsed.type === 'reorder') {
+            const { source, appId } = parsed;
+            const toEl = document.elementFromPoint(e.clientX, e.clientY);
+
+            if (source === 'taskbar' || (!source && inTaskbar)) {
+              const targetBtn = toEl?.closest?.('.t0-app-btn');
+              if (!targetBtn) return;
+              const toId = targetBtn.dataset.appId;
+              if (!toId || appId === toId) return;
+
+              const fromPinnedIdx = PINNED_APPS.findIndex((a) => a.id === appId);
+              const toPinnedIdx = PINNED_APPS.findIndex((a) => a.id === toId);
+              if (fromPinnedIdx !== -1 && toPinnedIdx !== -1) {
+                if (reorderArrayItem(PINNED_APPS, fromPinnedIdx, toPinnedIdx)) {
+                  savePinnedApps();
+                  renderTaskbar();
+                }
+                return;
+              }
+
+              const fromRecentIdx = RECENT_APPS.findIndex((a) => a.id === appId);
+              const toRecentIdx = RECENT_APPS.findIndex((a) => a.id === toId);
+              if (fromRecentIdx !== -1 && toRecentIdx !== -1) {
+                if (reorderArrayItem(RECENT_APPS, fromRecentIdx, toRecentIdx)) {
+                  renderTaskbar();
+                }
+              }
+              return;
+            }
+
+            if (source === 'desktop' || (!source && !inTaskbar)) {
+              const idx = customDesktopApps.findIndex((a) => a.id === appId);
+              if (idx === -1) return;
+              const toBtn = toEl?.closest?.('#t0-desk-custom-col .t0-desk-item');
+              if (!toBtn) return;
+              const toId = toBtn.dataset.appId;
+              const toIndex = customDesktopApps.findIndex((a) => a.id === toId);
+              if (reorderArrayItem(customDesktopApps, idx, toIndex)) {
+                saveDesktopApps();
+                renderCustomDesktopApps();
+              }
+            }
+          } else if (parsed && parsed.id) {
+            if (inTaskbar) pinToTaskbar(parsed);
+            else addToDesktop(parsed);
+          }
+        } catch {}
+      });
+
+      if (location.protocol === 'http:' || location.protocol === 'https:') {
+        fetch('/api/layout').then((r) => r.json()).then((d) => {
+          if (Array.isArray(d.t0_pinned)) {
+            PINNED_APPS.length = 0;
+            d.t0_pinned.forEach((p) => PINNED_APPS.push({ ...p, running: false }));
+            localStorage.setItem('t0_pinned_apps', JSON.stringify(d.t0_pinned));
+            renderTaskbar();
+          }
+          if (Array.isArray(d.t0_desktop)) {
+            customDesktopApps = d.t0_desktop;
+            localStorage.setItem('t0_desktop_apps', JSON.stringify(d.t0_desktop));
+            renderCustomDesktopApps();
+          }
+          if (Array.isArray(d.t0_removed_desk)) {
+            removedDefaultDesk = new Set(d.t0_removed_desk);
+            localStorage.setItem('t0_removed_desk', JSON.stringify(d.t0_removed_desk));
+            applyRemovedDefaultDesk();
+          }
+          if (d.t0_win_bounds && typeof d.t0_win_bounds === 'object') {
+            localStorage.setItem('t0_win_bounds', JSON.stringify(d.t0_win_bounds));
+          }
+        }).catch(() => {});
+      }
+
+
+
+      function renderTaskbar() {
+        const pinnedEl = document.getElementById('t0-tb-pinned');
+        const recentEl = document.getElementById('t0-tb-recent');
+        const dividerEl = document.querySelector('.t0-tb-divider');
+        pinnedEl.innerHTML = '';
+        recentEl.innerHTML = '';
+        PINNED_APPS.forEach((app) => pinnedEl.appendChild(createTaskbarBtn(app)));
+        RECENT_APPS.forEach((app) => recentEl.appendChild(createTaskbarBtn(app)));
+        if (dividerEl) dividerEl.style.display = RECENT_APPS.length ? '' : 'none';
+      }
+
+      renderTaskbar();
+
+      // Job 2: App Drawer logic (opened by the first G icon in taskbar)
+      const drawerEl = document.getElementById('t0-app-drawer');
+      const drawerGridEl = document.getElementById('t0-drawer-grid');
+      const drawerScrollEl = document.getElementById('t0-drawer-scroll');
+      const drawerSearchEl = document.getElementById('t0-drawer-search');
+      const drawerSbThumb = document.getElementById('t0-drawer-sb-thumb');
+      const gLauncherBtn = document.getElementById('t0-btn-search');
+
+      function updateDrawerScrollbar() {
+        const scrollH = drawerScrollEl.scrollHeight;
+        const clientH = drawerScrollEl.clientHeight;
+        if (scrollH <= clientH + 1) {
+          drawerSbThumb.style.opacity = '0';
+          return;
+        }
+        drawerSbThumb.style.opacity = '1';
+        const padTop = parseFloat(getComputedStyle(drawerScrollEl).paddingTop) || 0;
+        const trackTop = drawerScrollEl.offsetTop + padTop;
+        const thumbH = Math.max(24, (clientH / scrollH) * clientH * 0.12);
+        const maxScroll = scrollH - clientH;
+        const maxThumbTravel = clientH - padTop - thumbH - 12;
+        const ratio = maxScroll > 0 ? drawerScrollEl.scrollTop / maxScroll : 0;
+        drawerSbThumb.style.height = `${thumbH}px`;
+        drawerSbThumb.style.top = `${trackTop + ratio * maxThumbTravel}px`;
+      }
+
+      function launchFromDrawer(app) {
+        setDrawerOpen(false);
+        openAppWindow(app);
+      }
+
+      function renderDrawer(query = '') {
+        const q = query.trim().toLowerCase();
+        const filtered = DRAWER_APPS.filter((a) => !q || a.name.toLowerCase().includes(q));
+        drawerGridEl.innerHTML = '';
+
+        if (!filtered.length) {
+          const empty = document.createElement('div');
+          empty.className = 't0-drawer-empty';
+          empty.textContent = `No apps matching "${query.trim()}"`;
+          drawerGridEl.appendChild(empty);
+          updateDrawerScrollbar();
+          return;
+        }
+
+        filtered.forEach((app) => {
+          const btn = document.createElement('button');
+          btn.className = 't0-drawer-item';
+          btn.type = 'button';
+          btn.draggable = true;
+          btn.setAttribute('aria-label', app.name);
+          const iconClass = 't0-drawer-icon' + (app.bleed ? ` ${app.bleed}` : '');
+          const isOnDesk = customDesktopApps.some((a) => a.id === app.id);
+          btn.innerHTML = `
+            <span class="t0-drawer-pin-btn" title="${isOnDesk ? 'Remove from Desktop' : 'Add to Desktop'}">${isOnDesk ? 'âœ“' : '+'}</span>
+            <span class="${iconClass}">
+              ${getAppVisual(app)}
+              ${app.badge ? '<span class="t0-badge-dot" aria-hidden="true"></span>' : ''}
+            </span>
+            <span class="t0-drawer-label">${app.label || app.name}</span>
+          `;
+          btn.querySelector('.t0-drawer-pin-btn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isOnDesk) removeFromDesktop(app.id);
+            else addToDesktop(app);
+          });
+          btn.addEventListener('dragstart', (e) => {
+            e.dataTransfer.effectAllowed = 'copy';
+            const json = JSON.stringify(app);
+            e.dataTransfer.setData('application/x-t0-app', json);
+            e.dataTransfer.setData('text/plain', json);
+          });
+          btn.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const isPinned = PINNED_APPS.some((a) => a.id === app.id);
+            const onDesk = customDesktopApps.some((a) => a.id === app.id);
+            showCtxMenu(e.clientX, e.clientY, [
+              { label: `Open ${app.name}`, action: () => launchFromDrawer(app) },
+              { label: isPinned ? 'Unpin from Taskbar' : 'Pin to Taskbar', action: () => (isPinned ? unpinFromTaskbar(app.id) : pinToTaskbar(app)) },
+              { label: onDesk ? 'Remove from Desktop' : 'Add to Desktop', action: () => (onDesk ? removeFromDesktop(app.id) : addToDesktop(app)) }
+            ]);
+          });
+          btn.addEventListener('click', () => launchFromDrawer(app));
+          drawerGridEl.appendChild(btn);
+        });
+        requestAnimationFrame(updateDrawerScrollbar);
+      }
+
+      function setDrawerOpen(open) {
+        drawerEl.classList.toggle('open', open);
+        drawerEl.setAttribute('aria-hidden', open ? 'false' : 'true');
+        gLauncherBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          renderDrawer(drawerSearchEl.value);
+          requestAnimationFrame(() => {
+            updateDrawerScrollbar();
+            drawerSearchEl.focus();
+          });
+        }
+      }
+
+      gLauncherBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setDrawerOpen(!drawerEl.classList.contains('open'));
+      });
+
+      drawerSearchEl.addEventListener('input', () => {
+        drawerScrollEl.scrollTop = 0;
+        renderDrawer(drawerSearchEl.value);
+      });
+
+      drawerScrollEl.addEventListener('scroll', updateDrawerScrollbar);
+
+      document.addEventListener('click', (e) => {
+        if (drawerEl.classList.contains('open') && !drawerEl.contains(e.target) && !gLauncherBtn.contains(e.target)) {
+          setDrawerOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawerEl.classList.contains('open')) {
+          setDrawerOpen(false);
+        }
+      });
+
+      // The kiosk swallows the keyboard's Start (Windows) key and bumps a counter;
+      // open/close All Apps whenever it changes.
+      let lastStartKeySeq = null;
+      async function pollStartKey() {
+        try {
+          const res = await fetch('/api/hotkey', { cache: 'no-store' });
+          if (!res.ok) return;
+          const seq = Number((await res.json()).seq) || 0;
+          if (lastStartKeySeq === null) {
+            lastStartKeySeq = seq;
+            return;
+          }
+          if (seq !== lastStartKeySeq) {
+            lastStartKeySeq = seq;
+            setDrawerOpen(!drawerEl.classList.contains('open'));
+          }
+        } catch {}
+      }
+      setInterval(pollStartKey, 250);
+      pollStartKey();
+
+      /* Keep Edge's own shortcuts (Find, Print, Save, View source, DevTools, â€¦)
+         from opening over the kiosk. Editing shortcuts (Ctrl+A/C/V/X/Z) stay. */
+      const BLOCKED_CTRL_KEYS = new Set(['f', 'g', 'p', 's', 'u', 'j', 'h', 'o', 'd', 'e', 'k', 'l', 'n', 'r', 'i', 't', 'w']);
+      const BLOCKED_CTRL_SHIFT_KEYS = new Set(['i', 'j', 'c', 'k', 'm', 'n', 'q']);
+      document.addEventListener('keydown', (e) => {
+        const key = (e.key || '').toLowerCase();
+        const ctrl = e.ctrlKey || e.metaKey;
+        let block = false;
+        if (e.key === 'F11' || e.key === 'F12') block = true;
+        else if (ctrl && e.shiftKey && BLOCKED_CTRL_SHIFT_KEYS.has(key)) block = true;
+        else if (ctrl && !e.altKey && !e.shiftKey && BLOCKED_CTRL_KEYS.has(key)) block = true;
+        if (block) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+      document.addEventListener('contextmenu', (e) => e.preventDefault(), true);
+
+      /* Windows-style marquee selection: drag on the empty desktop to pick icons. */
+      const deskMarqueeEl = document.getElementById('t0-desk-marquee');
+      const EMPTY_DESK_IDS = new Set(['desktop-stage', 't0-wallpaper', 't0-live-wallpaper', 't0-custom-wallpaper']);
+      let marqueeStart = null;
+
+      function clearDeskSelection() {
+        document.querySelectorAll('.t0-desk-item.selected').forEach((el) => el.classList.remove('selected'));
+      }
+
+      function isEmptyDeskSurface(target) {
+        return target instanceof Element && (EMPTY_DESK_IDS.has(target.id) || target.classList.contains('desktop-stage'));
+      }
+
+      function paintMarquee(clientX, clientY) {
+        const x1 = Math.min(marqueeStart.x, clientX), x2 = Math.max(marqueeStart.x, clientX);
+        const y1 = Math.min(marqueeStart.y, clientY), y2 = Math.max(marqueeStart.y, clientY);
+        deskMarqueeEl.hidden = false;
+        deskMarqueeEl.style.left = `${x1}px`;
+        deskMarqueeEl.style.top = `${y1}px`;
+        deskMarqueeEl.style.width = `${x2 - x1}px`;
+        deskMarqueeEl.style.height = `${y2 - y1}px`;
+        marqueeStart.rect = { x1, y1, x2, y2 };
+      }
+
+      window.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || !isEmptyDeskSurface(e.target)) return;
+        clearDeskSelection();
+        marqueeStart = { x: e.clientX, y: e.clientY, rect: null };
+        deskMarqueeEl.hidden = true;
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!marqueeStart) return;
+        if (!marqueeStart.rect && Math.abs(e.clientX - marqueeStart.x) < 3 && Math.abs(e.clientY - marqueeStart.y) < 3) return;
+        paintMarquee(e.clientX, e.clientY);
+      });
+
+      function endMarquee() {
+        if (!marqueeStart) return;
+        const rect = marqueeStart.rect;
+        marqueeStart = null;
+        deskMarqueeEl.hidden = true;
+        if (!rect) return;
+        document.querySelectorAll('.t0-desk-item').forEach((el) => {
+          const box = el.getBoundingClientRect();
+          const hit = box.right > rect.x1 && box.left < rect.x2 && box.bottom > rect.y1 && box.top < rect.y2;
+          if (hit) el.classList.add('selected');
+        });
+      }
+
+      window.addEventListener('pointerup', endMarquee);
+      window.addEventListener('pointercancel', endMarquee);
+      document.addEventListener('click', (e) => {
+        if (isEmptyDeskSurface(e.target)) clearDeskSelection();
+      });
+
+      window.addEventListener('resize', () => {
+        if (drawerEl.classList.contains('open')) updateDrawerScrollbar();
+      });
+
+      renderDrawer();
+      if (new URLSearchParams(location.search).get('drawer') === '1') {
+        setDrawerOpen(true);
+      }
+
+      // Job 3: Swirling Silk Wallpaper Renderer
+      function renderWallpaper() {
+        const canvas = document.getElementById('t0-wallpaper');
+        if (!canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.max(1024, Math.floor(window.innerWidth * dpr));
+        const H = Math.max(640, Math.floor(window.innerHeight * dpr));
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Base atmospheric gradient (lavender-plum top -> slate-blue bottom-left -> deep indigo)
+        const base = ctx.createLinearGradient(0, 0, W * 0.85, H);
+        base.addColorStop(0, '#6E6684');
+        base.addColorStop(0.28, '#7A6889');
+        base.addColorStop(0.55, '#595577');
+        base.addColorStop(1, '#2D304D');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, W, H);
+
+        // Upper-right warm rose-mauve glow
+        const gTopR = ctx.createRadialGradient(W * 0.78, H * 0.16, 0, W * 0.78, H * 0.16, W * 0.48);
+        gTopR.addColorStop(0, 'rgba(176, 128, 152, 0.58)');
+        gTopR.addColorStop(0.55, 'rgba(128, 96, 138, 0.28)');
+        gTopR.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gTopR;
+        ctx.fillRect(0, 0, W, H);
+
+        // Lower-left cool slate-blue glow
+        const gBotL = ctx.createRadialGradient(W * 0.22, H * 0.78, 0, W * 0.22, H * 0.78, W * 0.55);
+        gBotL.addColorStop(0, 'rgba(90, 118, 154, 0.62)');
+        gBotL.addColorStop(0.6, 'rgba(56, 74, 112, 0.35)');
+        gBotL.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = gBotL;
+        ctx.fillRect(0, 0, W, H);
+
+        // Helper for soft feathered silk ribbon wave band
+        function drawSilkBand(yStartL, c1x, c1y, c2x, c2y, yEndR, thick, stops, blurPx = 18, alpha = 1) {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.filter = `blur(${Math.round(blurPx * (W / 1024))}px)`;
+          const grad = ctx.createLinearGradient(0, H * yStartL, W, H * yEndR);
+          stops.forEach(([pos, col]) => grad.addColorStop(pos, col));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(-W * 0.08, H * yStartL);
+          ctx.bezierCurveTo(W * c1x, H * c1y, W * c2x, H * c2y, W * 1.08, H * yEndR);
+          ctx.lineTo(W * 1.08, H * (yEndR + thick));
+          ctx.bezierCurveTo(W * c2x, H * (c2y + thick * 1.15), W * c1x, H * (c1y + thick * 0.9), -W * 0.08, H * (yStartL + thick));
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Cool blue-silver lower wave sweeping left -> center
+        drawSilkBand(0.48, 0.28, 0.58, 0.55, 0.88, 0.75, 0.34, [
+          [0, 'rgba(138, 154, 184, 0.60)'],
+          [0.45, 'rgba(92, 118, 152, 0.72)'],
+          [1, 'rgba(54, 62, 98, 0.85)']
+        ], 20);
+        drawSilkBand(0.55, 0.26, 0.62, 0.50, 0.85, 0.80, 0.11, [
+          [0, 'rgba(186, 198, 222, 0.42)'],
+          [0.5, 'rgba(122, 148, 184, 0.30)'],
+          [1, 'rgba(62, 74, 112, 0.12)']
+        ], 10);
+
+        // Warm coral-peach-amber ribbon sweeping from center-left up to right edge
+        drawSilkBand(0.66, 0.36, 0.62, 0.68, 0.38, 0.26, 0.24, [
+          [0, 'rgba(104, 108, 148, 0.12)'],
+          [0.35, 'rgba(176, 118, 138, 0.62)'],
+          [0.72, 'rgba(226, 138, 114, 0.88)'],
+          [1, 'rgba(196, 112, 114, 0.80)']
+        ], 18);
+
+        // Bright luminous peach-gold fold highlights
+        drawSilkBand(0.62, 0.42, 0.65, 0.72, 0.46, 0.34, 0.065, [
+          [0, 'rgba(140, 148, 184, 0.0)'],
+          [0.42, 'rgba(236, 168, 146, 0.48)'],
+          [0.78, 'rgba(252, 206, 178, 0.78)'],
+          [1, 'rgba(228, 152, 138, 0.50)']
+        ], 8);
+
+        drawSilkBand(0.70, 0.46, 0.68, 0.76, 0.52, 0.42, 0.038, [
+          [0, 'rgba(180, 178, 210, 0.0)'],
+          [0.5, 'rgba(248, 202, 176, 0.52)'],
+          [1, 'rgba(228, 152, 136, 0.60)']
+        ], 6);
+
+        // Deep violet-plum shadow under the right wave
+        drawSilkBand(0.76, 0.50, 0.74, 0.78, 0.64, 0.58, 0.32, [
+          [0, 'rgba(54, 58, 96, 0.45)'],
+          [0.6, 'rgba(46, 42, 76, 0.80)'],
+          [1, 'rgba(38, 34, 62, 0.94)']
+        ], 22);
+      }
+
+      renderWallpaper();
+      window.addEventListener('resize', renderWallpaper);
+
+      // Top Status Bar Clock & Battery / Status Sync
+      const timeEl = document.getElementById('t0-status-time');
+      const dateEl = document.getElementById('t0-status-date');
+      const batEl = document.getElementById('t0-bat-pct');
+      const statusRightEl = document.getElementById('t0-status-right');
+      const qsPopEl = document.getElementById('t0-qs-pop');
+
+      function updateStatusClock() {
+        const now = new Date();
+        let h = now.getHours();
+        const m = String(now.getMinutes()).padStart(2, '0');
+        h = h % 12 || 12;
+        timeEl.textContent = `${h}:${m}`;
+        dateEl.textContent = now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      if (!new URLSearchParams(location.search).get('staticClock')) {
+        updateStatusClock();
+        setInterval(updateStatusClock, 15000);
+      }
+
+      statusRightEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        qsPopEl.classList.toggle('open');
+      });
+
+      // Right-Side Desktop Folders & Icons
+      const DESKTOP_RIGHT = [
+        {
+          id: 'productivity',
+          name: 'Productivity',
+          type: 'folder',
+          layout: '2x2',
+          apps: [
+            { id: 'drive', name: 'Drive' },
+            { id: 'docs', name: 'Docs' },
+            { id: 'sheets', name: 'Sheets' },
+            { id: 'slides', name: 'Slides' }
+          ]
+        },
+        {
+          id: 'media',
+          name: 'Media',
+          type: 'folder',
+          layout: 'tri',
+          apps: [
+            { id: 'camera', name: 'Camera' },
+            { id: 'photos', name: 'Photos' },
+            { id: 'recorder', name: 'Recorder' }
+          ]
+        },
+        {
+          id: 'messaging',
+          name: 'Messaging',
+          type: 'folder',
+          layout: 'tri',
+          apps: [
+            { id: 'messages', name: 'Messages' },
+            { id: 'meet', name: 'Meet' },
+            { id: 'gmail', name: 'Gmail' }
+          ]
+        },
+        { id: 'googlebook', name: 'My Googlebook', label: 'My<br>Googlebook', type: 'app' },
+        { id: 'settings', name: 'Settings', type: 'app' }
+      ];
+
+      const rightColEl = document.getElementById('t0-desk-right-col');
+      const folderPopEl = document.getElementById('t0-folder-pop');
+      const folderPopTitle = document.getElementById('t0-folder-pop-title');
+      const folderPopGrid = document.getElementById('t0-folder-pop-grid');
+
+      function openFolderPopup(folder) {
+        folderPopTitle.textContent = folder.name;
+        folderPopGrid.innerHTML = '';
+        folder.apps.forEach((a) => {
+          const b = document.createElement('button');
+          b.className = 't0-drawer-item';
+          b.type = 'button';
+          b.innerHTML = `
+            <span class="t0-drawer-icon">${SVG_ICONS[a.id] || ''}</span>
+            <span class="t0-drawer-label">${a.name}</span>
+          `;
+          b.addEventListener('click', () => {
+            folderPopEl.classList.remove('open');
+            launchFromDrawer(a);
+          });
+          folderPopGrid.appendChild(b);
+        });
+        folderPopEl.classList.add('open');
+      }
+
+      // Simulated desktop shortcuts removed; only user-pinned real apps appear on desktop
+      const mdDeskBtn = document.getElementById('t0-desk-markdown');
+      if (mdDeskBtn) mdDeskBtn.style.display = 'none';
+      if (rightColEl) rightColEl.style.display = 'none';
+      function applyRemovedDefaultDesk() {}
+
+      document.addEventListener('click', (e) => {
+        if (folderPopEl.classList.contains('open') && !folderPopEl.contains(e.target)) {
+          folderPopEl.classList.remove('open');
+        }
+        if (qsPopEl.classList.contains('open') && !qsPopEl.contains(e.target) && !statusRightEl.contains(e.target)) {
+          qsPopEl.classList.remove('open');
+        }
+        if (notifPop && notifPop.classList.contains('open')
+            && !notifPop.contains(e.target) && !(notifBtn && notifBtn.contains(e.target))) {
+          notifPop.classList.remove('open');
+        }
+      });
+
+      // Universal Backend Bridge (Tauri OR Local Python ADB Server) & Freeform Window Manager
+      const tauriInvoke = window.__TAURI__?.core?.invoke || null;
+      const isHttpBackend = location.protocol === 'http:' || location.protocol === 'https:';
+      const hasBackend = Boolean(tauriInvoke || isHttpBackend);
+
+      async function bridgeInvoke(cmd, args = {}) {
+        if (tauriInvoke) return tauriInvoke(cmd, args);
+        if (!isHttpBackend) return null;
+        const serialQ = args.serial ? `?serial=${encodeURIComponent(args.serial)}` : '';
+        switch (cmd) {
+          case 'adb_list_devices':
+            return (await fetch('/api/devices')).json();
+          case 'adb_list_apps':
+            return (await fetch(`/api/apps${serialQ}`)).json();
+          case 'adb_get_battery':
+            return (await fetch(`/api/battery${serialQ}`)).json();
+          case 'adb_get_screen_size':
+            return (await fetch(`/api/screen_size${serialQ}`)).json();
+          case 'adb_wifi':
+            return (await fetch('/api/wifi', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          case 'adb_data':
+            return (await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          case 'adb_bluetooth':
+            return (await fetch('/api/bluetooth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          case 'adb_hotspot':
+            return (await fetch('/api/hotspot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          case 'adb_theme':
+            return (await fetch('/api/theme', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          case 'adb_get_theme':
+            return (await fetch(`/api/theme${serialQ}`)).json();
+          case 'adb_get_status':
+            return (await fetch(`/api/status${serialQ}`)).json();
+          case 'adb_volume':
+            return (await fetch('/api/volume', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) })).json();
+          default:
+            return null;
+        }
+      }
+
+      // Companion-reported switches (falls back to the plain ADB status route).
+      async function fetchDeviceStatus(serial) {
+        if (!isHttpBackend) return bridgeInvoke('adb_get_status', { serial }).catch(() => null);
+        try {
+          const res = await fetch(`/api/companion_state?serial=${encodeURIComponent(serial)}`);
+          if (res.ok) return await res.json();
+        } catch {}
+        return bridgeInvoke('adb_get_status', { serial }).catch(() => null);
+      }
+
+      async function refreshNotifications(serial) {
+        if (!isHttpBackend) return;
+        try {
+          const res = await fetch(`/api/companion_notifications?serial=${encodeURIComponent(serial)}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          const items = Array.isArray(data.items) ? data.items : [];
+          notifItems = items;
+          renderNotificationBadge(items.length, Boolean(data.enabled));
+          renderNotificationList(items, Boolean(data.enabled));
+          queueNotificationToasts(serial, items);
+          showNotificationConsent(serial, data.installed !== false && !data.enabled);
+        } catch {}
+      }
+
+      let activeDevice = null;
+      let appsLoadedForSerial = null;
+      let companionPromptedFor = null;
+      let lastWpMtime = 0;
+      let wifiEnabled = true;
+      let dataEnabled = true;
+      let btEnabled = false;
+      let hotspotEnabled = false;
+      let darkTheme = false;
+      let dataLabel = '';
+
+      // Wire Quick Settings Controls to ADB
+      const qsWifiBtn = document.getElementById('t0-qs-wifi');
+      const qsWifiSub = document.getElementById('t0-qs-wifi-sub');
+      const qsBtBtn = document.getElementById('t0-qs-bt');
+      const qsThemeBtn = document.getElementById('t0-qs-theme');
+      const qsMoonBtn = document.getElementById('t0-qs-moon');
+      const qsDarkBtn = document.getElementById('t0-qs-dark');
+      const qsDataBtn = document.getElementById('t0-qs-data');
+      const qsDataSub = document.getElementById('t0-qs-data-sub');
+      const qsHotspotBtn = document.getElementById('t0-qs-hotspot');
+      const qsHotspotSub = document.getElementById('t0-qs-hotspot-sub');
+      const notifBtn = document.getElementById('t0-notif-btn');
+      const notifBadge = document.getElementById('t0-notif-badge');
+      const notifPop = document.getElementById('t0-notif-pop');
+      const notifListEl = document.getElementById('t0-notif-list');
+      const notifCountEl = document.getElementById('t0-notif-count');
+      const notifEmptyEl = document.getElementById('t0-notif-empty');
+      const notifModal = document.getElementById('t0-notif-modal');
+      const toastStack = document.getElementById('t0-toast-stack');
+
+      function renderDataTile(on, label) {
+        if (qsDataBtn) qsDataBtn.setAttribute('aria-pressed', String(on));
+        if (qsDataSub) qsDataSub.textContent = on ? (label || 'On') : 'Off';
+      }
+
+      function renderHotspotTile(on) {
+        if (qsHotspotBtn) qsHotspotBtn.setAttribute('aria-pressed', String(on));
+        if (qsHotspotSub) qsHotspotSub.textContent = on ? 'On' : 'Off';
+      }
+
+      // Notifications are mirrored from the companion but deliberately kept out
+      // of the Quick Settings panel: the status-bar bell opens its own shade.
+      let notifItems = [];
+      let notifConsentFor = null;
+
+      function renderNotificationBadge(count, enabled) {
+        if (notifBadge) {
+          notifBadge.textContent = count > 99 ? '99+' : String(count);
+          notifBadge.hidden = count <= 0;
+        }
+        if (notifCountEl) notifCountEl.textContent = String(count);
+        if (notifBtn) {
+          notifBtn.setAttribute('title', count > 0
+            ? `${count} notification${count === 1 ? '' : 's'}`
+            : (enabled ? 'No notifications' : 'Notification access is off'));
+        }
+      }
+
+      function renderNotificationList(items, enabled) {
+        if (!notifListEl) return;
+        const sorted = items.slice().sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
+        notifListEl.textContent = '';
+        sorted.slice(0, 30).forEach((n) => {
+          const item = document.createElement('div');
+          item.className = 't0-notif-item';
+          const when = Number(n.time)
+            ? new Date(Number(n.time)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+            : '';
+          const meta = document.createElement('div');
+          meta.className = 't0-notif-meta';
+          meta.textContent = [n.app || 'App', when].filter(Boolean).join('  \u00b7  ');
+          item.append(meta);
+          if (n.title) {
+            const title = document.createElement('div');
+            title.className = 't0-notif-title';
+            title.textContent = n.title;
+            item.append(title);
+          }
+          if (n.text) {
+            const text = document.createElement('div');
+            text.className = 't0-notif-text';
+            text.textContent = n.text;
+            item.append(text);
+          }
+          notifListEl.append(item);
+        });
+        if (notifEmptyEl) {
+          notifEmptyEl.style.display = sorted.length ? 'none' : '';
+          notifEmptyEl.textContent = enabled ? 'No notifications' : 'Notification access is off';
+        }
+      }
+
+      // Signal bars + radio generation in the status bar ("5G" + 2 of 4 bars).
+      function renderCellular(st) {
+        const cell = document.getElementById('t0-cell');
+        if (!cell) return;
+        const network = st && st.network ? String(st.network) : '';
+        const level = st && typeof st.signal === 'number' ? Math.max(0, Math.min(4, st.signal)) : 0;
+        const genEl = document.getElementById('t0-cell-gen');
+        const barsEl = document.getElementById('t0-cell-bars');
+        cell.hidden = !network;
+        if (genEl) genEl.textContent = network;
+        if (barsEl) {
+          Array.from(barsEl.children).forEach((bar, i) => bar.classList.toggle('on', i < level));
+        }
+        cell.classList.toggle('off', !(st && st.data));
+        cell.title = network
+          ? `Mobile data \u00b7 ${network} \u00b7 signal ${level}/4`
+          : 'Mobile data';
+      }
+
+      // Windows 11-style toasts for notifications that arrive while DeX One runs.
+      let notifSeenKeys = null;
+      let notifSeenSerial = null;
+
+      function notifKey(n) {
+        return String(n.key || `${n.pkg || ''}|${n.title || ''}|${n.time || ''}`);
+      }
+
+      function dismissToast(card) {
+        if (!card || card.classList.contains('closing')) return;
+        card.classList.add('closing');
+        setTimeout(() => card.remove(), 220);
+      }
+
+      function showNotificationToast(n) {
+        if (!toastStack || !n) return;
+        const card = document.createElement('div');
+        card.className = 't0-toast';
+        card.setAttribute('role', 'status');
+
+        const initial = String(n.app || '?').trim().charAt(0).toUpperCase();
+        const fallback = () => {
+          const fb = document.createElement('span');
+          fb.className = 't0-toast-fallback';
+          fb.textContent = initial;
+          return fb;
+        };
+        let icon;
+        if (activeDevice && n.pkg) {
+          icon = document.createElement('img');
+          icon.className = 't0-toast-icon';
+          icon.alt = '';
+          icon.src = `/api/icon?serial=${encodeURIComponent(activeDevice.serial)}&pkg=${encodeURIComponent(n.pkg)}`;
+          icon.addEventListener('error', () => icon.replaceWith(fallback()), { once: true });
+        } else {
+          icon = fallback();
+        }
+
+        const body = document.createElement('div');
+        body.className = 't0-toast-body';
+        const app = document.createElement('div');
+        app.className = 't0-toast-app';
+        app.textContent = n.app || 'Notification';
+        body.append(app);
+        if (n.title) {
+          const title = document.createElement('div');
+          title.className = 't0-toast-title';
+          title.textContent = n.title;
+          body.append(title);
+        }
+        if (n.text) {
+          const text = document.createElement('div');
+          text.className = 't0-toast-text';
+          text.textContent = n.text;
+          body.append(text);
+        }
+
+        const close = document.createElement('button');
+        close.className = 't0-toast-close';
+        close.type = 'button';
+        close.setAttribute('aria-label', 'Dismiss notification');
+        close.innerHTML = '&#10005;';
+        close.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dismissToast(card);
+        });
+
+        card.append(icon, body, close);
+        card.addEventListener('click', () => {
+          dismissToast(card);
+          if (notifPop && !notifPop.classList.contains('open') && notifBtn) notifBtn.click();
+        });
+
+        toastStack.append(card);
+        while (toastStack.children.length > 4) toastStack.firstElementChild.remove();
+
+        let timer = setTimeout(() => dismissToast(card), 6000);
+        card.addEventListener('mouseenter', () => clearTimeout(timer));
+        card.addEventListener('mouseleave', () => {
+          timer = setTimeout(() => dismissToast(card), 2500);
+        });
+      }
+
+      function queueNotificationToasts(serial, items) {
+        const keys = new Set(items.map(notifKey));
+        // First snapshot is the baseline: only notifications that arrive after
+        // DeX One is running should pop up.
+        if (notifSeenSerial !== serial || notifSeenKeys === null) {
+          notifSeenSerial = serial;
+          notifSeenKeys = keys;
+          return;
+        }
+        const fresh = items
+          .filter((n) => !notifSeenKeys.has(notifKey(n)))
+          .sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
+        notifSeenKeys = keys;
+        if (notifPop && notifPop.classList.contains('open')) return;
+        fresh.slice(0, 3).forEach((n) => showNotificationToast(n));
+      }
+
+      function showNotificationConsent(serial, needs) {
+        if (!needs || !notifModal || notifConsentFor === serial) return;
+        if (localStorage.getItem('t0_notif_consent_' + serial) === 'off') return;
+        notifConsentFor = serial;
+        notifModal.style.display = 'flex';
+      }
+
+      if (notifBtn) {
+        notifBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = notifPop.classList.toggle('open');
+          notifBtn.setAttribute('aria-expanded', String(open));
+          if (open) {
+            qsPopEl.classList.remove('open');
+            if (activeDevice && isHttpBackend) refreshNotifications(activeDevice.serial);
+          }
+        });
+      }
+      document.getElementById('t0-notif-close')?.addEventListener('click', () => {
+        if (notifPop) notifPop.classList.remove('open');
+      });
+
+      const notifAllowBtn = document.getElementById('t0-notif-allow');
+      const notifDeclineBtn = document.getElementById('t0-notif-decline');
+      if (notifAllowBtn) {
+        notifAllowBtn.addEventListener('click', async () => {
+          const serial = activeDevice && activeDevice.serial;
+          if (!serial) return;
+          notifAllowBtn.disabled = true;
+          notifAllowBtn.textContent = 'Enabling\u2026';
+          let ok = false;
+          try {
+            const res = await fetch('/api/notification_access', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ serial, enabled: true })
+            });
+            const data = await res.json().catch(() => ({}));
+            ok = Boolean(data.ok);
+          } catch {}
+          notifAllowBtn.disabled = false;
+          notifAllowBtn.textContent = 'Allow';
+          if (notifModal) notifModal.style.display = 'none';
+          notifConsentFor = serial;
+          localStorage.setItem('t0_notif_consent_' + serial, ok ? 'on' : 'off');
+          if (ok) refreshNotifications(serial);
+        });
+      }
+      if (notifDeclineBtn) {
+        notifDeclineBtn.addEventListener('click', () => {
+          const serial = activeDevice && activeDevice.serial;
+          if (serial) localStorage.setItem('t0_notif_consent_' + serial, 'off');
+          if (notifModal) notifModal.style.display = 'none';
+          notifConsentFor = serial || null;
+        });
+      }
+      const qsVolSlider = document.getElementById('t0-qs-vol-slider');
+      const qsVolTrack = document.getElementById('t0-qs-vol');
+      const qsVolFill = document.getElementById('t0-qs-vol-fill');
+      const qsVolVal = document.getElementById('t0-qs-vol-val');
+
+      function setDarkUi(on) {
+        [qsThemeBtn, qsMoonBtn, qsDarkBtn].forEach((btn) => {
+          if (!btn) return;
+          btn.classList.toggle('active', on);
+          btn.setAttribute('aria-pressed', String(on));
+        });
+      }
+
+      function toggleDarkTheme() {
+        darkTheme = !darkTheme;
+        setDarkUi(darkTheme);
+        if (activeDevice && hasBackend) bridgeInvoke('adb_theme', { serial: activeDevice.serial, dark: darkTheme }).catch(() => {});
+      }
+
+      function setVolumeFill(value) {
+        const pct = Math.max(0, Math.min(100, (Number(value) / 15) * 100));
+        if (qsVolTrack) qsVolTrack.style.setProperty('--pct', `${pct}%`);
+      }
+
+      if (qsWifiBtn) {
+        qsWifiBtn.onclick = () => {
+          wifiEnabled = !wifiEnabled;
+          qsWifiBtn.setAttribute('aria-pressed', String(wifiEnabled));
+          if (qsWifiSub) qsWifiSub.textContent = wifiEnabled ? 'thurott' : 'Off';
+          const wifiIco = document.getElementById('t0-wifi-ico');
+          if (wifiIco) wifiIco.style.opacity = wifiEnabled ? '1' : '0.35';
+          if (activeDevice && hasBackend) bridgeInvoke('adb_wifi', { serial: activeDevice.serial, enabled: wifiEnabled }).catch(() => {});
+        };
+      }
+      if (qsBtBtn) {
+        qsBtBtn.onclick = () => {
+          btEnabled = !btEnabled;
+          qsBtBtn.setAttribute('aria-pressed', String(btEnabled));
+          if (activeDevice && hasBackend) bridgeInvoke('adb_bluetooth', { serial: activeDevice.serial, enabled: btEnabled }).catch(() => {});
+        };
+      }
+      if (qsDataBtn) {
+        qsDataBtn.onclick = () => {
+          dataEnabled = !dataEnabled;
+          renderDataTile(dataEnabled, dataLabel);
+          if (activeDevice && hasBackend) bridgeInvoke('adb_data', { serial: activeDevice.serial, enabled: dataEnabled }).catch(() => {});
+        };
+      }
+      if (qsHotspotBtn) {
+        qsHotspotBtn.onclick = async () => {
+          if (!activeDevice || !hasBackend) return;
+          const want = !hotspotEnabled;
+          // Optimistic flip, then take whatever state the phone actually reached:
+          // OEM builds can take a few seconds (or refuse) the change.
+          renderHotspotTile(want);
+          qsHotspotBtn.disabled = true;
+          try {
+            const res = await bridgeInvoke('adb_hotspot', { serial: activeDevice.serial, enabled: want });
+            hotspotEnabled = res && typeof res.ok === 'boolean'
+              ? Boolean(res.enabled)
+              : want;
+          } catch {
+            hotspotEnabled = !want;
+          }
+          qsHotspotBtn.disabled = false;
+          renderHotspotTile(hotspotEnabled);
+        };
+      }
+      if (qsThemeBtn) qsThemeBtn.onclick = toggleDarkTheme;
+      if (qsMoonBtn) qsMoonBtn.onclick = toggleDarkTheme;
+      if (qsDarkBtn) qsDarkBtn.onclick = toggleDarkTheme;
+      setDarkUi(darkTheme);
+
+      if (qsVolSlider) {
+        setVolumeFill(qsVolSlider.value);
+        qsVolSlider.addEventListener('input', (e) => {
+          const val = e.target.value;
+          setVolumeFill(val);
+          if (qsVolVal) qsVolVal.textContent = val;
+          if (activeDevice && hasBackend) bridgeInvoke('adb_volume', { serial: activeDevice.serial, level: Number(val) }).catch(() => {});
+        });
+      }
+      document.getElementById('t0-qs-mute')?.addEventListener('click', () => {
+        if (activeDevice && hasBackend) bridgeInvoke('adb_volume', { serial: activeDevice.serial, action: 'mute' }).catch(() => {});
+      });
+
+      document.getElementById('t0-qs-collapse')?.addEventListener('click', () => {
+        qsPopEl.classList.remove('open');
+      });
+
+      // Display size: the first pill is the EDID-derived density control.  Its
+      // visual language matches the old brightness slider (dark fill + light
+      // track + end icon); the value on the right resets to Auto on click.
+      const dpiSlider = document.getElementById('t0-dpi-slider');
+      const dpiVal = document.getElementById('t0-dpi-val');
+      const dpiTrack = document.getElementById('t0-qs-dpi');
+      const dpiFill = document.getElementById('t0-dpi-fill');
+
+      function reconfigureOpenStreams() {
+        document.querySelectorAll('.t0-app-window').forEach((win) => {
+          if (typeof win._reconnectForDensity === 'function') win._reconnectForDensity();
+        });
+      }
+
+      function dpiFillPct(value, min, max) {
+        if (!(max > min)) return 0;
+        return Math.max(0, Math.min(100, ((Number(value) - min) / (max - min)) * 100));
+      }
+
+      function setDpiVisual(value, min, max) {
+        const pct = dpiFillPct(value, min, max);
+        if (dpiTrack) dpiTrack.style.setProperty('--pct', `${pct}%`);
+      }
+
+      function previewDpi(value) {
+        const min = Number(dpiSlider?.min) || 120;
+        const max = Number(dpiSlider?.max) || 320;
+        setDpiVisual(value, min, max);
+        if (dpiVal) dpiVal.textContent = `${value} dpi`;
+      }
+
+      function renderDisplayInfo(info) {
+        if (!info || !dpiSlider) return;
+        const min = info.min_dpi || 120;
+        const max = info.max_dpi || 320;
+        const dpi = info.effective_dpi;
+        dpiSlider.min = min;
+        dpiSlider.max = max;
+        dpiSlider.value = dpi;
+        setDpiVisual(dpi, min, max);
+        if (dpiVal) {
+          dpiVal.textContent = info.override_dpi != null ? `${dpi} dpi` : `Auto Â· ${dpi}`;
+          dpiVal.title = info.override_dpi != null ? 'Click to reset to Auto' : 'Auto (EDID)';
+        }
+      }
+
+      if (dpiSlider) previewDpi(dpiSlider.value);
+
+      if (window.DeXDisplay && dpiSlider) {
+        window.DeXDisplay.onChange(renderDisplayInfo);
+        window.DeXDisplay.load();
+        dpiSlider.addEventListener('input', (e) => previewDpi(e.target.value));
+        dpiSlider.addEventListener('change', async (e) => {
+          const info = await window.DeXDisplay.setDpi(e.target.value);
+          if (info) {
+            renderDisplayInfo(info);
+            reconfigureOpenStreams();
+          }
+        });
+        dpiVal?.addEventListener('click', async () => {
+          const info = await window.DeXDisplay.setDpi(null);
+          if (info) {
+            renderDisplayInfo(info);
+            reconfigureOpenStreams();
+          }
+        });
+      } else if (dpiSlider) {
+        dpiSlider.disabled = true;
+        if (dpiVal) {
+          dpiVal.textContent = 'Auto';
+          dpiVal.title = 'Display density service unavailable';
+        }
+      }
+
+      document.getElementById('t0-qs-quit').addEventListener('click', async () => {
+        if (isHttpBackend) {
+          try { await fetch('/api/quit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch {}
+        }
+        window.close();
+      });
+
+      // Taskbar Auto-Hide for Maximized Windows (kept disabled by default in Theme 0; toggleable for future DeX One setting)
+      const windowsLayer = document.getElementById('t0-windows-layer');
+      const statusBarEl = document.getElementById('t0-status-bar');
+      const taskbarEl = document.getElementById('t0-taskbar');
+      const taskbarHoverZone = document.getElementById('t0-tb-hover-zone');
+      let autoHideTaskbarOnMax = false;
+      let zCounter = 50;
+      let openOffset = 0;
+
+      // The window visually on top of the stack (highest z-index that is showing).
+      function topVisibleWindow() {
+        let top = null;
+        let topZ = -Infinity;
+        windowsLayer.querySelectorAll('.t0-app-window').forEach((w) => {
+          if (w.style.display === 'none') return;
+          const z = Number(w.style.zIndex) || 0;
+          if (z >= topZ) { topZ = z; top = w; }
+        });
+        return top;
+      }
+
+      // Raise one window above every other window and make it the focused app.
+      function focusWindow(win) {
+        if (!win || !win.isConnected) return;
+        if (win.style.display === 'none') win.style.display = 'flex';
+        win.style.zIndex = String(++zCounter);
+        windowsLayer.querySelectorAll('.t0-app-window').forEach((w) => {
+          w.classList.toggle('focused', w === win);
+        });
+        const id = win.dataset.winApp || null;
+        if (focusedId !== id) {
+          focusedId = id;
+          renderTaskbar();
+        }
+        updateTaskbarAutoHide();
+        try { win.focus({ preventScroll: true }); } catch {}
+      }
+
+      // After a window is closed or minimized, hand focus to the next one down.
+      function focusTopWindow() {
+        const top = topVisibleWindow();
+        if (top) {
+          focusWindow(top);
+          return;
+        }
+        focusedId = null;
+        renderTaskbar();
+        updateTaskbarAutoHide();
+      }
+
+      function updateTaskbarAutoHide() {
+        const visible = Array.from(windowsLayer.querySelectorAll('.t0-app-window')).filter((w) => w.style.display !== 'none');
+        const top = topVisibleWindow();
+        // The status bar only steps aside when the window covering the screen is
+        // the active one.  A floating window brought up over a maximized app
+        // brings the bar back, so it never hides while you have windows to manage.
+        const hasMax = Boolean(top && top.classList.contains('maximized'));
+        if (hasMax && !statusBarEl.classList.contains('hidden')) qsPopEl.classList.remove('open');
+        statusBarEl.classList.toggle('hidden', hasMax);
+        if (!hasMax) statusBarEl.classList.remove('revealed');
+        visible.forEach((w) => w.classList.toggle('autohide-tb', hasMax && w === top && autoHideTaskbarOnMax));
+        const shouldHide = hasMax && autoHideTaskbarOnMax;
+        taskbarEl.classList.toggle('autohide', shouldHide);
+        taskbarHoverZone.classList.toggle('active', shouldHide);
+        if (!shouldHide) taskbarEl.classList.remove('revealed');
+      }
+
+      // A press anywhere in a window raises it first.  This is captured so it runs
+      // before the streamed canvas's pointerdown, which calls preventDefault() and
+      // therefore suppresses the mousedown/mouseup compatibility events that used
+      // to carry the raise-on-click logic.
+      windowsLayer.addEventListener('pointerdown', (ev) => {
+        const win = ev.target && ev.target.closest ? ev.target.closest('.t0-app-window') : null;
+        if (win) focusWindow(win);
+      }, true);
+
+      // Status bar auto-reveal: while it is hidden behind a maximized window,
+      // touching the top edge of the screen brings it back down.
+      function statusUnit() {
+        return Math.min(window.innerWidth / 1024, window.innerHeight / 640) || 1;
+      }
+
+      document.addEventListener('mousemove', (ev) => {
+        if (!statusBarEl.classList.contains('hidden')) {
+          statusBarEl.classList.remove('revealed');
+          return;
+        }
+        const u = statusUnit();
+        const barHeight = 24 * u;
+        const isRevealed = statusBarEl.classList.contains('revealed');
+        if (!isRevealed && ev.clientY <= 6 * u) {
+          statusBarEl.classList.add('revealed');
+        } else if (isRevealed && !qsPopEl.classList.contains('open') && ev.clientY > barHeight + 6 * u) {
+          statusBarEl.classList.remove('revealed');
+        }
+      });
+
+      // One-time guidance: point people at the Display size (DPI) slider.
+      const dpiTipEl = document.getElementById('t0-dpi-tip');
+      const DPI_TIP_KEY = 't0_dpi_tip_dismissed';
+      let dpiTipShown = false;
+
+      function dpiTipAllowed() {
+        try { return localStorage.getItem(DPI_TIP_KEY) !== '1'; } catch { return true; }
+      }
+
+      function showDpiTip() {
+        if (!dpiTipEl || dpiTipShown || !dpiTipAllowed()) return;
+        dpiTipShown = true;
+        dpiTipEl.classList.add('show');
+      }
+
+      function hideDpiTip() {
+        if (dpiTipEl) dpiTipEl.classList.remove('show');
+      }
+
+      document.getElementById('t0-dpi-tip-close')?.addEventListener('click', hideDpiTip);
+      document.getElementById('t0-dpi-tip-skip')?.addEventListener('click', () => {
+        try { localStorage.setItem(DPI_TIP_KEY, '1'); } catch {}
+        hideDpiTip();
+      });
+      document.getElementById('t0-dpi-tip-open')?.addEventListener('click', () => {
+        hideDpiTip();
+        qsPopEl.classList.add('open');
+        if (statusBarEl.classList.contains('hidden')) statusBarEl.classList.add('revealed');
+      });
+
+      // Ensure DPI tip is hidden on page load if previously dismissed
+      if (!dpiTipAllowed()) {
+        hideDpiTip();
+      }
+
+      let hideTbTimer = null;
+      const revealTb = () => { clearTimeout(hideTbTimer); taskbarEl.classList.add('revealed'); };
+      const scheduleHideTb = () => {
+        clearTimeout(hideTbTimer);
+        hideTbTimer = setTimeout(() => {
+          if (!drawerEl.classList.contains('open')) taskbarEl.classList.remove('revealed');
+        }, 450);
+      };
+      taskbarHoverZone.addEventListener('mouseenter', revealTb);
+      taskbarEl.addEventListener('mouseenter', revealTb);
+      taskbarEl.addEventListener('mouseleave', scheduleHideTb);
+      taskbarHoverZone.addEventListener('mouseleave', scheduleHideTb);
+
+      function getTopVisibleWindow() {
+        const wins = Array.from(windowsLayer.querySelectorAll('.t0-app-window')).filter((w) => w.style.display !== 'none');
+        return wins.sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0))[0] || null;
+      }
+
+      document.getElementById('t0-nav-back').addEventListener('click', () => {
+        const topWin = getTopVisibleWindow();
+        if (topWin && topWin._sendKey) topWin._sendKey(4);
+      });
+      document.getElementById('t0-nav-home').addEventListener('click', () => {
+        Array.from(windowsLayer.querySelectorAll('.t0-app-window')).forEach((w) => { w.style.display = 'none'; });
+        focusedId = null;
+        renderTaskbar();
+        updateTaskbarAutoHide();
+      });
+      document.getElementById('t0-nav-recents').addEventListener('click', () => {
+        const topWin = getTopVisibleWindow();
+        if (topWin && topWin._sendKey) topWin._sendKey(187);
+        else setDrawerOpen(!drawerEl.classList.contains('open'));
+      });
+
+      function getAppVisual(app) {
+        if (SVG_ICONS[app.id]) return SVG_ICONS[app.id];
+        if (app.iconUrl) {
+          const letter = (app.name[0] || 'A').toUpperCase();
+          return `<img src="${app.iconUrl}" alt="${app.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" /><span style="display:none; color:#4C3F63; font-weight:700; font-size:13px;">${letter}</span>`;
+        }
+        return `<span style="color:#4C3F63; font-weight:700; font-size:13px;">${(app.name[0] || 'A').toUpperCase()}</span>`;
+      }
+
+      function ensureTaskbarEntry(app) {
+        let entry = PINNED_APPS.find((a) => a.id === app.id) || RECENT_APPS.find((a) => a.id === app.id);
+        let isTemp = false;
+        if (!entry) {
+          entry = {
+            id: app.id,
+            name: app.name,
+            pkg: app.pkg,
+            iconUrl: app.iconUrl,
+            running: true,
+            isTemp: true,
+            badge: Boolean(app.badge),
+            fullBleed: app.bleed === 'full-bleed',
+            dropboxBleed: app.bleed === 'dropbox-bleed'
+          };
+          RECENT_APPS.push(entry);
+          isTemp = true;
+        } else {
+          entry.running = true;
+        }
+        focusedId = entry.id;
+        renderTaskbar();
+        return { entry, isTemp };
+      }
+
+      async function openAppWindow(app) {
+        const existing = windowsLayer.querySelector(`[data-win-app="${app.id}"]`);
+        if (existing) {
+          // Restore if minimized, then always bring it to the top of the stack
+          // (this includes restoring above a maximized window).
+          focusWindow(existing);
+          return;
+        }
+
+        const { entry, isTemp } = ensureTaskbarEntry(app);
+        const pkg = app.pkg || entry.pkg;
+        const useVirtual = Boolean(hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
+
+        const win = document.createElement('div');
+        win.className = 't0-app-window';
+        win.dataset.winApp = app.id;
+        win.tabIndex = 0;
+
+        // Restore per-app remembered window size & position, or default to Phone mode for mobile apps
+        let savedBounds = null;
+        let phoneOnly = app.phoneOnly || false;
+        try {
+          const allBounds = JSON.parse(localStorage.getItem('t0_win_bounds') || '{}');
+          const bounds = allBounds[app.id] || null;
+          if (bounds && bounds.phoneOnly) {
+            phoneOnly = true;
+          }
+          savedBounds = bounds;
+        } catch {}
+
+        const TABLET_SUPPORTED = new Set([
+          'chrome', 'youtube', 'gmail', 'calendar', 'docs', 'drive', 'sheets', 'slides',
+          'files', 'playstore', 'settings', 'messages', 'meet', 'photos', 'terminal',
+          'keep', 'gemini', 'google', 'dropbox', 'googlebook', 'notion'
+        ]);
+        const isTabletApp = TABLET_SUPPORTED.has(app.id) && !phoneOnly;
+
+        if (phoneOnly) {
+          // Phone Mode only apps always open in phone mode, even if previously maximized
+          const x = 36 + (openOffset % 4) * 2.5;
+          const y = 7 + (openOffset % 4) * 2;
+          win.style.width = '28vw';
+          win.style.height = '78vh';
+          win.style.left = `${x}vw`;
+          win.style.top = `${y}vh`;
+        } else if (savedBounds && savedBounds.width && savedBounds.height) {
+          win.style.width = savedBounds.width;
+          win.style.height = savedBounds.height;
+          win.style.left = savedBounds.left || '20vw';
+          win.style.top = savedBounds.top || '8vh';
+        } else if (isTabletApp || !useVirtual) {
+          const wPct = useVirtual ? 68 : 56;
+          const hPct = useVirtual ? 74 : 62;
+          const x = (useVirtual ? 16 : 22) + (openOffset % 4) * 2;
+          const y = (useVirtual ? 9.5 : 12) + (openOffset % 4) * 2;
+          win.style.width = `${wPct}vw`;
+          win.style.height = `${hPct}vh`;
+          win.style.left = `${x}vw`;
+          win.style.top = `${y}vh`;
+        } else {
+          const x = 36 + (openOffset % 4) * 2.5;
+          const y = 7 + (openOffset % 4) * 2;
+          win.style.width = '28vw';
+          win.style.height = '78vh';
+          win.style.left = `${x}vw`;
+          win.style.top = `${y}vh`;
+        }
+        openOffset++;
+        win.style.zIndex = ++zCounter;
+
+        const saveWinBounds = () => {
+          if (win.classList.contains('maximized')) return;
+          try {
+            const allBounds = JSON.parse(localStorage.getItem('t0_win_bounds') || '{}');
+            allBounds[app.id] = {
+              width: win.style.width,
+              height: win.style.height,
+              left: win.style.left,
+              top: win.style.top,
+              phoneOnly: phoneOnly
+            };
+            localStorage.setItem('t0_win_bounds', JSON.stringify(allBounds));
+            syncT0LayoutToServer();
+          } catch {}
+        };
+
+        const iconHtml = getAppVisual(app);
+        const bodyHtml = useVirtual
+          ? `<div class="t0-win-body" style="padding:0; background:#0D0B12;">
+               <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:fill; display:block; touch-action:none;"></canvas>
+               <div class="vd-status" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; background:#F5EFF8;">
+                 <div class="t0-app-circle" style="width:calc(38*var(--u)); height:calc(38*var(--u));">${iconHtml}</div>
+                 <div style="font-size:calc(9.5*var(--u)); color:#49454F;">Starting ${app.name} â€¢ DeX One...</div>
+               </div>
+             </div>`
+          : `<div class="t0-win-body">
+               <div class="t0-app-circle" style="width:calc(44*var(--u)); height:calc(44*var(--u));">${iconHtml}</div>
+               <div style="font-size:calc(12*var(--u)); font-weight:600; color:#1D1B20;">${app.name}</div>
+               <div style="font-size:calc(8.8*var(--u)); color:#49454F; text-align:center; max-width:75%;">
+                 ${hasBackend ? 'Connect an Android phone via USB Debugging (ADB) to stream this app at 60fps.' : 'Freeform Android window â€¢ Drag titlebar or resize edges/corner'}
+               </div>
+             </div>`;
+
+        win.innerHTML = `
+          <div class="t0-win-titlebar">
+            <div class="t0-win-title-left">
+              <span class="t0-win-title-ico">${iconHtml}</span>
+              <span>${app.name}</span>
+              <span class="t0-win-chevron" aria-hidden="true">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 4.5 6 7.5 9 4.5"/>
+                </svg>
+              </span>
+            </div>
+            <div class="t0-win-controls">
+              <button class="t0-win-ctrl min" title="Minimize" aria-label="Minimize">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="6.5" x2="9.5" y2="6.5"/></svg>
+              </button>
+              <button class="t0-win-ctrl max" title="Maximize" aria-label="Maximize">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>
+              </button>
+              <button class="t0-win-ctrl close" title="Close" aria-label="Close">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>
+              </button>
+            </div>
+          </div>
+          ${bodyHtml}
+          <div class="t0-win-resize"></div>
+          <div class="t0-win-resize-r"></div>
+          <div class="t0-win-resize-b"></div>
+        `;
+
+        let ws = null;
+        let decoder = null;
+        let audioCtx = null;
+
+        if (useVirtual) {
+          const serial = activeDevice.serial;
+          const canvas = win.querySelector('.vd-canvas');
+          const ctx = canvas.getContext('2d');
+          const statusEl = win.querySelector('.vd-status');
+          let vdWidth = 1920, vdHeight = 1080;
+          let sawKey = false;
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); } catch {}
+          let nextAudioTime = 0;
+
+          function playPcmFrame(arrayBuf) {
+            if (!audioCtx || audioCtx.state === 'closed') return;
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const evenLen = (arrayBuf.byteLength - 1) & ~1;
+            if (evenLen <= 0) return;
+            const int16 = new Int16Array(arrayBuf.slice(1, 1 + evenLen));
+            const samples = int16.length / 2;
+            if (samples <= 0) return;
+            const audioBuf = audioCtx.createBuffer(2, samples, 48000);
+            const ch0 = audioBuf.getChannelData(0);
+            const ch1 = audioBuf.getChannelData(1);
+            for (let i = 0; i < samples; i++) {
+              ch0[i] = int16[i * 2] / 32768;
+              ch1[i] = int16[i * 2 + 1] / 32768;
+            }
+            const src = audioCtx.createBufferSource();
+            src.buffer = audioBuf;
+            src.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            if (nextAudioTime < now || nextAudioTime > now + 0.35) nextAudioTime = now + 0.025;
+            src.start(nextAudioTime);
+            nextAudioTime += audioBuf.duration;
+          }
+
+          const calcDpi = (rw, rh) => {
+            if (window.DeXDisplay) return window.DeXDisplay.calcDpi(rw, rh, { fallback: 190 });
+            return rw >= 1600 && rh >= 900 ? 240 : (rw < rh ? 360 : 280);
+          };
+          const connectStream = (reqW = 1920, reqH = 1080) => {
+            if (ws) { try { ws.close(); } catch {} ws = null; }
+            if (decoder && decoder.state !== 'closed') { try { decoder.close(); } catch {} decoder = null; }
+            sawKey = false;
+            statusEl.style.display = 'flex';
+            const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${wsProto}//${location.host}/ws/vd?serial=${encodeURIComponent(serial)}&pkg=${encodeURIComponent(pkg)}&w=${reqW}&h=${reqH}&dpi=${calcDpi(reqW, reqH)}`);
+            ws.binaryType = 'arraybuffer';
+            ws.onmessage = (ev) => {
+              if (typeof ev.data === 'string') {
+                const msg = JSON.parse(ev.data);
+                if (msg.type === 'error') {
+                  statusEl.innerHTML = `<div style="color:#fca5a5; padding:16px; text-align:center;">${msg.message}</div>`;
+                  return;
+                }
+                if (msg.type === 'meta') {
+                  vdWidth = msg.width; vdHeight = msg.height;
+                  canvas.width = vdWidth; canvas.height = vdHeight;
+                  if (decoder && decoder.state !== 'closed') decoder.close();
+                  decoder = new VideoDecoder({
+                    output: (frame) => {
+                      ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+                      frame.close();
+                      if (statusEl.style.display !== 'none') statusEl.style.display = 'none';
+                    },
+                    error: (err) => console.error('VideoDecoder error:', err)
+                  });
+                  decoder.configure({ codec: msg.codec || 'avc1.42802a', optimizeForLatency: true });
+                  sawKey = false;
+                }
+                return;
+              }
+              const view = new DataView(ev.data);
+              const pktType = view.getUint8(0);
+              if (pktType === 2) { playPcmFrame(ev.data); return; }
+              if (!decoder || decoder.state !== 'configured') return;
+              const isKey = (pktType & 1) === 1;
+              if (!sawKey) { if (!isKey) return; sawKey = true; }
+              decoder.decode(new EncodedVideoChunk({
+                type: isKey ? 'key' : 'delta',
+                timestamp: Number(view.getBigUint64(1, true)),
+                data: new Uint8Array(ev.data, 9)
+              }));
+            };
+          };
+
+          const getTargetStreamDims = () => {
+            const bodyEl = win.querySelector('.t0-win-body');
+            const rect = bodyEl ? bodyEl.getBoundingClientRect() : win.getBoundingClientRect();
+            const bw = Math.max(320, rect.width || 1280);
+            const bh = Math.max(200, rect.height || 720);
+            const aspect = bw / bh;
+            // H.264 MediaCodec requires 16-pixel macroblock alignment to avoid green frame corruption
+            const round16 = (n) => Math.max(320, Math.round(n / 16) * 16);
+            if (aspect >= 16 / 9) {
+              return { w: 1920, h: Math.min(1072, round16(1920 / aspect)) };
+            }
+            return { w: Math.min(1920, round16(1072 * aspect)), h: 1072 };
+          };
+
+          const reflowStreamIfNeeded = () => {
+            const target = getTargetStreamDims();
+            if (Math.abs(target.w - vdWidth) > 16 || Math.abs(target.h - vdHeight) > 16) {
+              connectStream(target.w, target.h);
+            }
+          };
+
+          win._connectStream = connectStream;
+          win._reflowStream = reflowStreamIfNeeded;
+          win._getVdDims = () => ({ w: vdWidth, h: vdHeight });
+          win._reconnectForDensity = () => {
+            const dims = win._getVdDims();
+            if (dims) connectStream(dims.w, dims.h);
+          };
+          requestAnimationFrame(() => {
+            const initDims = getTargetStreamDims();
+            connectStream(initDims.w, initDims.h);
+          });
+
+          const sendWs = (obj) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); };
+          const mapCoords = (ev) => {
+            const rect = canvas.getBoundingClientRect();
+            const aspect = vdWidth / vdHeight, boxAspect = rect.width / rect.height;
+            let rw = rect.width, rh = rect.height, ox = 0, oy = 0;
+            if (boxAspect > aspect) { rw = rect.height * aspect; ox = (rect.width - rw) / 2; }
+            else { rh = rect.width / aspect; oy = (rect.height - rh) / 2; }
+            return {
+              x: Math.round(Math.min(1, Math.max(0, (ev.clientX - rect.left - ox) / rw)) * vdWidth),
+              y: Math.round(Math.min(1, Math.max(0, (ev.clientY - rect.top - oy) / rh)) * vdHeight)
+            };
+          };
+
+          let activePtr = null, lastMove = 0;
+          canvas.addEventListener('pointerdown', (ev) => {
+            ev.preventDefault(); win.focus();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            if (ev.button === 2) { sendWs({ type: 'key', keycode: 4 }); return; }
+            activePtr = ev.pointerId; canvas.setPointerCapture(ev.pointerId);
+            const { x, y } = mapCoords(ev); sendWs({ type: 'touch', action: 0, x, y });
+          });
+          canvas.addEventListener('pointermove', (ev) => {
+            if (activePtr !== ev.pointerId) return;
+            const now = performance.now(); if (now - lastMove < 12) return; lastMove = now;
+            const { x, y } = mapCoords(ev); sendWs({ type: 'touch', action: 2, x, y });
+          });
+          const endPtr = (ev) => {
+            if (activePtr !== ev.pointerId) return;
+            activePtr = null; try { canvas.releasePointerCapture(ev.pointerId); } catch {}
+            const { x, y } = mapCoords(ev); sendWs({ type: 'touch', action: 1, x, y });
+          };
+          canvas.addEventListener('pointerup', endPtr);
+          canvas.addEventListener('pointercancel', endPtr);
+          canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+          canvas.addEventListener('wheel', (ev) => {
+            ev.preventDefault();
+            const { x, y } = mapCoords(ev);
+            sendWs({ type: 'scroll', x, y, dy: ev.deltaY < 0 ? 8192 : -8192 });
+          }, { passive: false });
+          win.addEventListener('keydown', (ev) => {
+            if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
+              if (ev.key === ' ') ev.preventDefault();
+              sendWs({ type: 'text', text: ev.key });
+            } else {
+              const keys = { Backspace: 67, Tab: 61, Enter: 66, Escape: 111, ArrowUp: 19, ArrowDown: 20, ArrowLeft: 21, ArrowRight: 22, Delete: 112 };
+              if (keys[ev.key]) { ev.preventDefault(); sendWs({ type: 'key', keycode: keys[ev.key] }); }
+            }
+          });
+          win._sendKey = (keycode) => sendWs({ type: 'key', keycode });
+        }
+
+        // Dragging
+        const titlebar = win.querySelector('.t0-win-titlebar');
+        titlebar.addEventListener('mousedown', (e) => {
+          if (e.target.closest('.t0-win-ctrl') || win.classList.contains('maximized')) return;
+          const rect = win.getBoundingClientRect();
+          const sx = e.clientX, sy = e.clientY;
+          const onMove = (ev) => {
+            win.style.left = `${rect.left + (ev.clientX - sx)}px`;
+            win.style.top = `${Math.max(24, rect.top + (ev.clientY - sy))}px`;
+          };
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveWinBounds();
+          };
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        // Resizing (corner + right + bottom edges)
+        function bindResize(handle, horiz, vert) {
+          handle.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            const rect = win.getBoundingClientRect();
+            const sx = e.clientX, sy = e.clientY;
+            const onMove = (ev) => {
+              if (horiz) win.style.width = `${Math.max(320, rect.width + (ev.clientX - sx))}px`;
+              if (vert) win.style.height = `${Math.max(220, rect.height + (ev.clientY - sy))}px`;
+            };
+            const onUp = () => {
+              window.removeEventListener('mousemove', onMove);
+              window.removeEventListener('mouseup', onUp);
+              saveWinBounds();
+              if (win._reflowStream) win._reflowStream();
+            };
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onUp);
+          });
+        }
+        bindResize(win.querySelector('.t0-win-resize'), true, true);
+        bindResize(win.querySelector('.t0-win-resize-r'), true, false);
+        bindResize(win.querySelector('.t0-win-resize-b'), false, true);
+
+        const maxBtn = win.querySelector('.max');
+        const RESTORE_GLYPH = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2" y="4" width="6" height="6" rx="0.6"/><path d="M4.2 4V2.5C4.2 2.2 4.4 2 4.7 2H9.5C9.8 2 10 2.2 10 2.5V7.3C10 7.6 9.8 7.8 9.5 7.8H8"/></svg>';
+        const MAX_GLYPH = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>';
+        const toggleMaximize = () => {
+          const isMax = win.classList.toggle('maximized');
+          maxBtn.innerHTML = isMax ? RESTORE_GLYPH : MAX_GLYPH;
+          maxBtn.title = isMax ? 'Restore' : 'Maximize';
+          // Maximizing also raises the window, and restoring hands the status bar back.
+          focusWindow(win);
+          if (win._reflowStream) {
+            // Match the stream aspect to the new window box so the video fills it
+            // edge-to-edge (the old 1920x1072 stream letterboxed on wide screens).
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              if (win._reflowStream) win._reflowStream();
+            }));
+            if (isMax) showDpiTip();
+            else hideDpiTip();
+          }
+        };
+        maxBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMaximize();
+        });
+        // Desktop convention: double-clicking the titlebar toggles maximize.
+        titlebar.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.t0-win-ctrl')) return;
+          toggleMaximize();
+        });
+
+        win.querySelector('.min').addEventListener('click', () => {
+          win.style.display = 'none';
+          win.classList.remove('focused');
+          hideDpiTip();
+          focusTopWindow();
+        });
+
+        win.querySelector('.close').addEventListener('click', () => {
+          hideDpiTip();
+          if (ws) try { ws.close(); } catch {}
+          if (decoder && decoder.state !== 'closed') try { decoder.close(); } catch {}
+          if (audioCtx && audioCtx.state !== 'closed') try { audioCtx.close(); } catch {}
+          win.remove();
+          if (isTemp) {
+            const idx = RECENT_APPS.findIndex((a) => a.id === app.id);
+            if (idx !== -1) RECENT_APPS.splice(idx, 1);
+          } else {
+            entry.running = false;
+          }
+          if (focusedId === app.id) focusedId = null;
+          renderTaskbar();
+          focusTopWindow();
+        });
+
+        windowsLayer.appendChild(win);
+        // A newly opened window always lands on top of the existing stack, even
+        // when another app is currently maximized.
+        focusWindow(win);
+      }
+
+      // Live ADB Device Polling (syncs Battery, Wi-Fi/Data/BT/Hotspot, Theme, Custom Wallpaper, Phone Apps)
+      async function pollAdbDevice() {
+        if (!hasBackend) return;
+        try {
+          const devices = await bridgeInvoke('adb_list_devices');
+          const ready = Array.isArray(devices) ? (devices.find((d) => d.state === 'device') || null) : null;
+          activeDevice = ready;
+          if (!ready) {
+            document.getElementById('t0-qs-device').textContent = 'No Android device';
+            renderDataTile(false, '');
+            renderHotspotTile(false);
+            renderNotificationBadge(0, false);
+            renderNotificationList([], false);
+            renderCellular(null);
+            return;
+          }
+          document.getElementById('t0-qs-device').textContent = ready.model || 'Android Device';
+
+          const [bat, th, st] = await Promise.all([
+            bridgeInvoke('adb_get_battery', { serial: ready.serial }).catch(() => null),
+            bridgeInvoke('adb_get_theme', { serial: ready.serial }).catch(() => null),
+            fetchDeviceStatus(ready.serial)
+          ]);
+
+          if (bat && typeof bat.level === 'number') batEl.textContent = String(bat.level);
+          if (th && typeof th.dark === 'boolean') {
+            darkTheme = th.dark;
+            setDarkUi(darkTheme);
+          }
+          if (st && !st.error) {
+            wifiEnabled = Boolean(st.wifi);
+            dataEnabled = Boolean(st.data);
+            btEnabled = Boolean(st.bluetooth);
+            hotspotEnabled = Boolean(st.hotspot);
+            dataLabel = st.data_label || '';
+            renderDataTile(dataEnabled, dataLabel);
+            renderHotspotTile(hotspotEnabled);
+            renderCellular(st);
+            if (qsWifiBtn) {
+              qsWifiBtn.setAttribute('aria-pressed', String(wifiEnabled));
+              if (qsWifiSub) qsWifiSub.textContent = wifiEnabled ? 'thurott' : 'Off';
+            }
+            const wifiIco = document.getElementById('t0-wifi-ico');
+            if (wifiIco) wifiIco.style.opacity = wifiEnabled ? '1' : '0.35';
+            if (qsBtBtn) qsBtBtn.setAttribute('aria-pressed', String(btEnabled));
+          }
+
+          try {
+            const cs = await (await fetch(`/api/companion_settings?serial=${encodeURIComponent(ready.serial)}`)).json();
+            if (cs.theme === 'Theme_1') {
+              location.replace('/Theme_1.html');
+              return;
+            }
+            const wpEl = document.getElementById('t0-custom-wallpaper');
+            const liveWpEl = document.getElementById('t0-live-wallpaper');
+            const liveName = (cs.live || '').trim();
+            if (cs.mode === 'live' && liveName) {
+              const liveSrc = `/wallpapers/${encodeURIComponent(liveName)}`;
+              if (liveWpEl) {
+                if (liveWpEl.getAttribute('src') !== liveSrc) {
+                  liveWpEl.src = liveSrc;
+                  const p = liveWpEl.play();
+                  if (p && p.catch) p.catch(() => {});
+                }
+                liveWpEl.style.display = 'block';
+              }
+              wpEl.style.display = 'none';
+              lastWpMtime = 0;
+            } else if (cs.wp_mtime && cs.wp_mtime !== lastWpMtime) {
+              lastWpMtime = cs.wp_mtime;
+              wpEl.onload = () => { wpEl.style.display = 'block'; if (liveWpEl) liveWpEl.style.display = 'none'; };
+              wpEl.onerror = () => { wpEl.style.display = 'none'; if (liveWpEl) liveWpEl.style.display = 'block'; };
+              wpEl.src = `/api/wallpaper?serial=${encodeURIComponent(ready.serial)}&t=${cs.wp_mtime}`;
+            } else if (!cs.wp_mtime && lastWpMtime !== 0) {
+              lastWpMtime = 0;
+              wpEl.style.display = 'none';
+              if (liveWpEl) liveWpEl.style.display = 'block';
+            }
+          } catch {}
+
+          // Notifications drive both the shade and the Windows 11-style toasts,
+          // and are never rendered in Quick Settings.
+          refreshNotifications(ready.serial);
+
+          if (companionPromptedFor !== ready.serial) {
+            try {
+              const cst = await (await fetch(`/api/companion_status?serial=${encodeURIComponent(ready.serial)}`)).json();
+              if (!cst.installed && cst.apkAvailable) {
+                companionPromptedFor = ready.serial;
+                const modal = document.getElementById('t0-companion-modal');
+                const btn = document.getElementById('t0-comp-install');
+                btn.textContent = 'Install';
+                btn.disabled = false;
+                document.getElementById('t0-companion-msg').textContent = `DeX One Companion is not installed on ${ready.model || 'this device'}. Install it now via ADB to fetch all installed apps, names, icons, and settings?`;
+                modal.style.display = 'flex';
+                document.getElementById('t0-comp-skip').onclick = () => { modal.style.display = 'none'; };
+                btn.onclick = async () => {
+                  btn.textContent = 'Installing...';
+                  btn.disabled = true;
+                  const ctrl = new AbortController();
+                  const tmr = setTimeout(() => ctrl.abort(), 20000);
+                  try {
+                    await fetch('/api/install_companion', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ serial: ready.serial }),
+                      signal: ctrl.signal
+                    });
+                  } catch {} finally {
+                    clearTimeout(tmr);
+                  }
+                  modal.style.display = 'none';
+                  appsLoadedForSerial = null;
+                };
+              } else {
+                companionPromptedFor = ready.serial;
+              }
+            } catch {}
+          }
+
+          if (appsLoadedForSerial !== ready.serial) {
+            appsLoadedForSerial = ready.serial;
+            const phoneApps = await bridgeInvoke('adb_list_apps', { serial: ready.serial });
+            if (Array.isArray(phoneApps)) {
+              DRAWER_APPS.length = 0;
+              phoneApps.forEach((pa) => {
+                DRAWER_APPS.push({
+                  id: pa.pkg,
+                  name: pa.name,
+                  pkg: pa.pkg,
+                  system: Boolean(pa.system),
+                  phoneOnly: false,
+                  iconUrl: `/api/icon?serial=${encodeURIComponent(ready.serial)}&pkg=${encodeURIComponent(pa.pkg)}`
+                });
+              });
+              DRAWER_APPS.sort((a, b) => a.name.localeCompare(b.name));
+              if (!PINNED_APPS.length && !customDesktopApps.length) {
+                const googleApps = DRAWER_APPS.filter((a) => a.pkg && (a.pkg.startsWith('com.google.') || a.pkg === 'com.android.vending')).slice(0, 6);
+                googleApps.forEach((a) => {
+                  PINNED_APPS.push({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, running: false });
+                  if (!customDesktopApps.some((d) => d.id === a.id)) {
+                    customDesktopApps.push({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl });
+                  }
+                });
+                savePinnedApps();
+                saveDesktopApps();
+              }
+              renderTaskbar();
+              renderCustomDesktopApps();
+              renderDrawer(drawerSearchEl.value);
+            }
+          }
+        } catch (err) {
+          console.warn('ADB poll error:', err);
+        }
+      }
+
+      if (hasBackend) {
+        pollAdbDevice();
+        setInterval(pollAdbDevice, 4000);
+      }
+
+      const initParams = new URLSearchParams(location.search);
+      const openId = initParams.get('open');
+      if (openId) {
+        const targetApp = DRAWER_APPS.find((a) => a.id === openId) || PINNED_APPS.find((a) => a.id === openId);
+        if (targetApp) {
+          openAppWindow(targetApp).then(() => {
+            if (initParams.get('max') === '1') {
+              const btn = windowsLayer.querySelector(`[data-win-app="${targetApp.id}"] .max`);
+              if (btn) btn.click();
+            }
+          });
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
