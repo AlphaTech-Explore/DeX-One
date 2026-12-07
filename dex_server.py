@@ -1,0 +1,1478 @@
+import base64
+import ctypes
+import ctypes.wintypes
+import hashlib
+import json
+import os
+import random
+import re
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+from display_profile import (
+    dynamic_dpi_for_stream,
+    get_display_profile,
+    set_display_dpi,
+)
+
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+DIST_DIR = os.path.join(ROOT_DIR, "dist")
+WALLPAPERS_DIR = os.path.join(ROOT_DIR, "wallpapers")
+LAYOUT_FILE = os.path.join(ROOT_DIR, "layout.json")
+ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
+os.makedirs(ICON_CACHE_DIR, exist_ok=True)
+
+ADB_PATH = r"D:\tools\scrcpy\adb.exe"
+SCRCPY_PATH = r"D:\tools\scrcpy\scrcpy.exe"
+SCRCPY_SERVER_PATH = r"D:\tools\scrcpy\scrcpy-server"
+JAVA_PATH = r"D:\Program Files\Android\Android Studio\jbr\bin\java.exe"
+APKTOOL_PATH = r"D:\tools\apktool\apktool.jar"
+COMPANION_PKG = "com.alphatech.dexcompanion"
+COMPANION_APK_CANDIDATES = [
+    os.path.join(ROOT_DIR, "dex-companion.apk"),
+    os.path.join(ROOT_DIR, "android-companion", "app", "build", "outputs", "apk", "debug", "app-debug.apk"),
+    os.path.join(ROOT_DIR, "android-companion", "app", "build", "outputs", "apk", "release", "app-release.apk"),
+]
+if not os.path.exists(ADB_PATH):
+    ADB_PATH = "adb"
+
+CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+WS_MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+PUSHED_DEVICES = set()
+COMPANION_READY = {}
+APPS_CACHE = {}
+ACTIVE_SESSIONS = {}
+PORT_LOCK = threading.Lock()
+NEXT_PORT = 27200
+
+# ---------------------------------------------------------------- Start key
+# The keyboard's Windows (Start) key never reaches a web page: the OS eats it.
+# A low-level hook swallows it while the DeX One kiosk window covers the screen
+# and bumps a counter the UI polls, so the UI can open All Apps instead.
+HK_LOCK = threading.Lock()
+HK_STATE = {"seq": 0, "swallow_up": False}
+HK_HOOK_PROC = None
+
+VK_LWIN = 0x5B
+VK_RWIN = 0x5C
+WH_KEYBOARD_LL = 13
+WM_KEYDOWN = 0x0100
+WM_KEYUP = 0x0101
+WM_SYSKEYDOWN = 0x0104
+WM_SYSKEYUP = 0x0105
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+MONITOR_DEFAULTTONEAREST = 2
+
+
+class _KbdLlHookStruct(ctypes.Structure):
+    _fields_ = [
+        ("vkCode", ctypes.c_ulong),
+        ("scanCode", ctypes.c_ulong),
+        ("flags", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("dwExtraInfo", ctypes.c_void_p),
+    ]
+
+
+class _MonitorInfo(ctypes.Structure):
+    _fields_ = [
+        ("cbSize", ctypes.c_ulong),
+        ("rcMonitor", ctypes.wintypes.RECT),
+        ("rcWork", ctypes.wintypes.RECT),
+        ("dwFlags", ctypes.c_ulong),
+    ]
+
+
+_HK_CACHE = {"pid": 0, "is_edge": False, "stamp": 0.0}
+
+
+def _process_is_msedge(pid):
+    if not pid or sys.platform != "win32":
+        return False
+    kernel32 = ctypes.windll.kernel32
+    handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not handle:
+        return False
+    try:
+        buf = ctypes.create_unicode_buffer(1024)
+        size = ctypes.c_ulong(1024)
+        if not kernel32.QueryFullProcessImageNameW(handle, 0, buf, ctypes.byref(size)):
+            return False
+        return os.path.basename(buf.value).lower() == "msedge.exe"
+    finally:
+        kernel32.CloseHandle(handle)
+
+
+def _kiosk_is_foreground():
+    """True when the foreground window is a full-screen Edge window (the kiosk)."""
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = user32.GetForegroundWindow()
+        if not hwnd:
+            return False
+        pid = ctypes.c_ulong(0)
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        now = time.time()
+        if _HK_CACHE["pid"] != pid.value or now - _HK_CACHE["stamp"] > 3.0:
+            _HK_CACHE.update({"pid": pid.value, "is_edge": _process_is_msedge(pid.value), "stamp": now})
+        if not _HK_CACHE["is_edge"]:
+            return False
+        rect = ctypes.wintypes.RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return False
+        mon = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+        info = _MonitorInfo()
+        info.cbSize = ctypes.sizeof(_MonitorInfo)
+        if not mon or not user32.GetMonitorInfoW(mon, ctypes.byref(info)):
+            return False
+        m = info.rcMonitor
+        slack = 8  # kiosk windows can sit a pixel or two off the monitor rect
+        return (
+            abs(rect.left - m.left) <= slack
+            and abs(rect.top - m.top) <= slack
+            and abs(rect.right - m.right) <= slack
+            and abs(rect.bottom - m.bottom) <= slack
+        )
+    except Exception:
+        return False
+
+
+def _start_key_proc(nCode, wParam, lParam):
+    try:
+        if nCode == 0 and lParam:
+            vk = ctypes.cast(lParam, ctypes.POINTER(_KbdLlHookStruct)).contents.vkCode
+            if vk in (VK_LWIN, VK_RWIN):
+                if wParam in (WM_KEYDOWN, WM_SYSKEYDOWN):
+                    if _kiosk_is_foreground():
+                        with HK_LOCK:
+                            HK_STATE["seq"] += 1
+                            HK_STATE["swallow_up"] = True
+                        return 1
+                elif wParam in (WM_KEYUP, WM_SYSKEYUP):
+                    with HK_LOCK:
+                        if HK_STATE["swallow_up"]:
+                            HK_STATE["swallow_up"] = False
+                            return 1
+    except Exception:
+        pass
+    return ctypes.windll.user32.CallNextHookEx(None, nCode, wParam, lParam)
+
+
+def get_start_key_seq():
+    with HK_LOCK:
+        return HK_STATE["seq"]
+
+
+def start_start_key_hook():
+    global HK_HOOK_PROC
+    if sys.platform != "win32":
+        return
+
+    def _run():
+        global HK_HOOK_PROC
+        try:
+            user32 = ctypes.windll.user32
+            user32.SetWindowsHookExW.restype = ctypes.c_void_p
+            user32.SetWindowsHookExW.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong]
+            user32.CallNextHookEx.restype = ctypes.c_ssize_t
+            user32.CallNextHookEx.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_size_t, ctypes.c_ssize_t]
+            HK_HOOK_PROC = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, ctypes.c_int, ctypes.c_size_t, ctypes.c_ssize_t)(_start_key_proc)
+            hook = user32.SetWindowsHookExW(WH_KEYBOARD_LL, HK_HOOK_PROC, None, 0)
+            if not hook:
+                print("DeX One: Start-key hook unavailable", flush=True)
+                return
+            msg = ctypes.wintypes.MSG()
+            while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                user32.TranslateMessage(ctypes.byref(msg))
+                user32.DispatchMessageW(ctypes.byref(msg))
+        except Exception as exc:
+            print("DeX One: Start-key hook failed:", exc, flush=True)
+
+    threading.Thread(target=_run, name="start-key-hook", daemon=True).start()
+
+KNOWN_NAMES = {
+    "com.android.chrome": "Chrome",
+    "com.google.android.gm": "Gmail",
+    "com.google.android.youtube": "YouTube",
+    "com.google.android.apps.photos": "Photos",
+    "com.google.android.apps.maps": "Maps",
+    "com.android.vending": "Play Store",
+    "com.android.settings": "Settings",
+    "com.google.android.apps.nbu.files": "Files",
+    "com.google.android.documentsui": "Files",
+    "com.android.documentsui": "Files",
+    "com.google.android.calendar": "Calendar",
+    "com.google.android.deskclock": "Clock",
+    "com.android.camera2": "Camera",
+    "com.sec.android.app.camera": "Camera",
+    "com.whatsapp": "WhatsApp",
+    "com.instagram.android": "Instagram",
+    "com.spotify.music": "Spotify",
+    "com.discord": "Discord",
+    "org.telegram.messenger": "Telegram",
+    "com.netflix.mediaclient": "Netflix",
+    "com.google.android.apps.bard": "Gemini",
+    "com.google.android.calculator": "Calculator",
+    "com.google.android.contacts": "Contacts",
+    "com.google.android.apps.messaging": "Messages",
+    "com.google.android.dialer": "Phone",
+    "com.google.android.apps.docs": "Drive",
+    "com.google.android.keep": "Keep",
+    "com.google.android.googlequicksearchbox": "Google",
+    "com.google.android.apps.tachyon": "Meet",
+    "com.google.android.apps.safetyhub": "Safety",
+    "com.google.android.videos": "Google TV",
+}
+
+
+def run_adb(args, binary=False, timeout=8):
+    return subprocess.run(
+        [ADB_PATH, *args],
+        capture_output=True,
+        text=not binary,
+        timeout=timeout,
+        creationflags=CREATE_NO_WINDOW,
+    )
+
+
+def alloc_port():
+    global NEXT_PORT
+    with PORT_LOCK:
+        p = NEXT_PORT
+        NEXT_PORT += 1
+        if NEXT_PORT > 27900:
+            NEXT_PORT = 27200
+        return p
+
+
+def ensure_scrcpy_server(serial):
+    if serial not in PUSHED_DEVICES:
+        res = run_adb(["-s", serial, "push", SCRCPY_SERVER_PATH, "/data/local/tmp/scrcpy-server.jar"], timeout=10)
+        if res.returncode == 0:
+            PUSHED_DEVICES.add(serial)
+
+
+def list_devices():
+    res = run_adb(["devices", "-l"])
+    devices = []
+    for line in res.stdout.splitlines()[1:]:
+        line = line.strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        serial, state = parts[0], parts[1]
+        model = "Android Device"
+        for p in parts[2:]:
+            if p.startswith("model:"):
+                model = p.split(":", 1)[1].replace("_", " ")
+                break
+        devices.append({"serial": serial, "state": state, "model": model})
+    return devices
+
+
+def ensure_adb_reverse(port):
+    """Make the on-device companion able to reach this server at 127.0.0.1:port."""
+    try:
+        for d in list_devices():
+            if d.get("state") == "device":
+                run_adb(["-s", d["serial"], "reverse", f"tcp:{port}", f"tcp:{port}"], timeout=5)
+    except Exception:
+        pass
+
+
+_LAST_REVERSE = [0.0]
+
+
+def maybe_ensure_adb_reverse(port):
+    now = time.time()
+    if now - _LAST_REVERSE[0] < 20:
+        return
+    _LAST_REVERSE[0] = now
+    threading.Thread(target=ensure_adb_reverse, args=(port,), daemon=True).start()
+
+
+def get_battery(serial):
+    res = run_adb(["-s", serial, "shell", "dumpsys", "battery"])
+    level = 100
+    charging = False
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if line.startswith("level:"):
+            try:
+                level = int(line.split(":", 1)[1].strip())
+            except ValueError:
+                pass
+        elif line.startswith("status:"):
+            code = line.split(":", 1)[1].strip()
+            charging = code in ("2", "5")
+    return {"level": level, "charging": charging}
+
+
+def get_screen_size(serial):
+    res = run_adb(["-s", serial, "shell", "wm", "size"])
+    for line in reversed(res.stdout.splitlines()):
+        if ":" in line:
+            dims = line.split(":", 1)[1].strip()
+            if "x" in dims:
+                w, h = dims.split("x", 1)
+                try:
+                    return {"width": int(w.strip()), "height": int(h.strip())}
+                except ValueError:
+                    pass
+    return {"width": 1080, "height": 2400}
+
+
+def get_hotspot_state(serial):
+    """Whether Wi-Fi tethering is actually running.
+
+    The tethering service is the only authority here: on many devices the AP is
+    bridged onto wlan0 instead of a separate ap0/softap interface, so interface
+    names and the ``wifi_ap_state`` settings are unreliable.  Returns None when
+    the dump could not be read.
+    """
+    try:
+        res = run_adb(["-s", serial, "shell", "dumpsys", "tethering"], timeout=6)
+    except Exception:
+        return None
+    text = res.stdout or ""
+    idx = text.find("Tether state:")
+    if idx == -1:
+        return None
+    block = text[idx:].split("Hardware offload")[0]
+    return "TetheredState" in block
+
+
+def _tap_hotspot_qs_tile(serial):
+    """Toggle the system hotspot tile.
+
+    Some OEM builds remove/restrict the ``cmd wifi set-tethering`` shell command,
+    so the Quick Settings tile is the last root-free way to change the state.
+    """
+    xml_path = "/sdcard/dex_hotspot_ui.xml"
+    run_adb(["-s", serial, "shell", "cmd", "statusbar", "expand-settings"], timeout=6)
+    time.sleep(1.5)
+    try:
+        run_adb(["-s", serial, "shell", "uiautomator", "dump", xml_path], timeout=12)
+        xml = run_adb(["-s", serial, "shell", "cat", xml_path], timeout=6).stdout or ""
+    except Exception:
+        xml = ""
+    tap = None
+    for match in re.finditer(r"<node[^>]*>", xml):
+        node = match.group(0)
+        if 'class="android.widget.ImageView"' in node:
+            continue  # status-bar icon, not the tile
+        label = re.search(r'text="([^"]*)"', node)
+        if not label or not label.group(1).strip().lower().startswith("hotspot"):
+            continue
+        bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        if not bounds:
+            continue
+        x1, y1, x2, y2 = (int(v) for v in bounds.groups())
+        tap = ((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+    if tap:
+        run_adb(["-s", serial, "shell", "input", "tap", str(tap[0]), str(tap[1])], timeout=6)
+    run_adb(["-s", serial, "shell", "cmd", "statusbar", "collapse"], timeout=6)
+    return tap is not None
+
+
+CELL_TECH_LABELS = {
+    20: "5G",  # NR
+    13: "4G",  # LTE
+    19: "4G",  # LTE_CA
+    14: "3G",
+    12: "3G",
+    15: "3G",
+    10: "3G",
+    8: "3G",
+    9: "3G",
+    3: "3G",
+    1: "2G",
+    2: "2G",
+    4: "2G",
+    7: "2G",
+    11: "2G",
+    16: "2G",
+    17: "2G",
+}
+_CELL_CACHE = {}
+
+
+def _signal_level(line, primary):
+    """Bars (0-4) for the registered radio, preferring the primary cell type."""
+    nr = re.search(r"mNr=CellSignalStrengthNr:\{([^{}]*)\}", line)
+    lte = re.search(r"mLte=CellSignalStrengthLte:\s*(.*?)(?:,m\w+=|$)", line)
+    blocks = {"CellSignalStrengthNr": nr.group(1) if nr else "",
+              "CellSignalStrengthLte": lte.group(1) if lte else ""}
+    candidates = [primary] + [k for k in blocks if k != primary]
+    for name in candidates:
+        level = re.search(r"\blevel\s*=\s*(-?\d+)", blocks.get(name, ""))
+        if level:
+            return max(0, min(4, int(level.group(1))))
+    return 0
+
+
+def get_cellular_state(serial):
+    """Radio generation and signal bars straight from the telephony registry.
+
+    The companion cannot read either without READ_PHONE_STATE, and the shell
+    dump already carries both, so the desktop reads it the same way it reads
+    the hotspot state.  Short cache: the status bar polls every few seconds.
+    """
+    now = time.time()
+    cached = _CELL_CACHE.get(serial)
+    if cached and now - cached[0] < 3:
+        return dict(cached[1])
+    state = {"signal": 0, "network": ""}
+    try:
+        out = run_adb(["-s", serial, "shell", "dumpsys", "telephony.registry"], timeout=6).stdout or ""
+    except Exception:
+        _CELL_CACHE[serial] = (now, state)
+        return dict(state)
+
+    label = ""
+    override = re.search(r"overrideNetwork=([A-Z_0-9]+)", out)
+    if override:
+        if override.group(1).startswith("NR"):
+            label = "5G"
+        elif override.group(1).startswith("LTE"):
+            label = "4G"
+    if not label:
+        tech = re.search(r"getRilDataRadioTechnology=(\d+)", out)
+        if tech:
+            label = CELL_TECH_LABELS.get(int(tech.group(1)), "")
+    if not label:
+        tech = re.search(r"mTelephonyDisplayInfo=\{network=([A-Z_0-9]+)", out)
+        if tech:
+            label = CELL_TECH_LABELS.get({"NR": 20, "LTE": 13, "WCDMA": 3, "GSM": 1}.get(tech.group(1), 0), "")
+
+    sig_line = next((l for l in out.splitlines() if "mSignalStrength=SignalStrength:" in l), "")
+    primary = re.search(r"primary=(CellSignalStrength\w+)", sig_line)
+    level = _signal_level(sig_line, primary.group(1) if primary else "")
+
+    # No registration at all: report an empty network so the UI can hide it.
+    if "mDataRegState=0" not in out and "mServiceState={mVoiceRegState=0" not in out:
+        label = ""
+    state = {"signal": level, "network": label}
+    _CELL_CACHE[serial] = (now, state)
+    return dict(state)
+
+
+def set_hotspot(serial, enabled):
+    """Turn the Wi-Fi hotspot on or off and report the state that was reached."""
+    want = "enabled" if enabled else "disabled"
+    res = run_adb(["-s", serial, "shell", "cmd", "wifi", "set-tethering", want], timeout=8)
+    out = ((res.stdout or "") + (res.stderr or "")).lower()
+    if "exception" not in out and "does not have access" not in out:
+        for _ in range(8):
+            if get_hotspot_state(serial) == enabled:
+                return {"ok": True, "enabled": enabled}
+            time.sleep(0.5)
+    if _tap_hotspot_qs_tile(serial):
+        for _ in range(10):
+            if get_hotspot_state(serial) == enabled:
+                return {"ok": True, "enabled": enabled}
+            time.sleep(0.5)
+    state = get_hotspot_state(serial)
+    return {
+        "ok": False,
+        "enabled": bool(state),
+        "error": "The phone refused the hotspot change",
+    }
+
+
+def notification_access_enabled(serial):
+    try:
+        res = run_adb(
+            ["-s", serial, "shell", "settings", "get", "secure", "enabled_notification_listeners"],
+            timeout=5,
+        )
+    except Exception:
+        return False
+    return (res.stdout or "").strip().lower() not in ("", "null") and COMPANION_PKG + "/" in res.stdout
+
+
+def set_notification_access(serial, enabled):
+    """Grant/revoke notification-listener access from the desktop side.
+
+    This is only ever called after the user approves the prompt in DeX One; it
+    uses the same shell command the system settings toggle performs.
+    """
+    action = "allow_listener" if enabled else "disallow_listener"
+    component = f"{COMPANION_PKG}/{COMPANION_PKG}.DexNotificationListener"
+    try:
+        run_adb(["-s", serial, "shell", "cmd", "notification", action, component], timeout=10)
+    except Exception:
+        return False
+    for _ in range(8):
+        if notification_access_enabled(serial) == enabled:
+            return True
+        time.sleep(0.4)
+    return False
+
+
+def get_device_status(serial):
+    """Enabled/connected switches straight from ADB (works without the companion)."""
+    cmd = (
+        "echo W=$(settings get global wifi_on); "
+        "echo D=$(settings get global mobile_data); "
+        "echo B=$(settings get global bluetooth_on)"
+    )
+    res = run_adb(["-s", serial, "shell", cmd], timeout=5)
+    out = res.stdout
+    wifi = "W=1" in out or "W=2" in out
+    data = "D=1" in out
+    bt = "B=1" in out or "B=2" in out
+    cell = get_cellular_state(serial)
+    return {
+        "wifi": wifi,
+        "data": data,
+        "bluetooth": bt,
+        "hotspot": bool(get_hotspot_state(serial)),
+        "signal": cell["signal"],
+        "network": cell["network"],
+        "source": "adb",
+    }
+
+
+def read_companion_json(serial, route, timeout=4):
+    """Read a JSON document out of the companion's content provider."""
+    r = run_adb(
+        ["-s", serial, "exec-out", "content", "read", "--uri", f"content://{COMPANION_PKG}.icons/{route}"],
+        binary=True,
+        timeout=timeout,
+    )
+    if r.returncode != 0 or not r.stdout:
+        return None
+    try:
+        return json.loads(r.stdout.decode("utf-8", "replace"))
+    except Exception:
+        return None
+
+
+def get_companion_state(serial):
+    """Live switches reported by the companion, with ADB as the fallback."""
+    comp = read_companion_json(serial, "status")
+    if comp and all(k in comp for k in ("wifi", "data", "bluetooth", "hotspot")):
+        # The companion cannot see a hotspot bridged onto wlan0, so the tethering
+        # service (via ADB) stays the source of truth for that one switch.
+        adb_hotspot = get_hotspot_state(serial)
+        cell = get_cellular_state(serial)
+        return {
+            "wifi": bool(comp.get("wifi")),
+            "data": bool(comp.get("data")),
+            "data_connected": bool(comp.get("data_connected")),
+            "data_label": str(comp.get("data_label") or ""),
+            "bluetooth": bool(comp.get("bluetooth")),
+            "hotspot": bool(comp.get("hotspot")) if adb_hotspot is None else adb_hotspot,
+            "notifications_enabled": bool(comp.get("notifications_enabled")),
+            "notifications": int(comp.get("notifications") or 0),
+            "signal": cell["signal"],
+            "network": cell["network"],
+            "source": "companion",
+        }
+    state = get_device_status(serial)
+    state["data_connected"] = False
+    state["data_label"] = "On" if state["data"] else "Off"
+    state["notifications_enabled"] = notification_access_enabled(serial)
+    state["notifications"] = 0
+    return state
+
+
+def get_companion_notifications(serial):
+    """Notification snapshot mirrored by the companion (never rendered in QS)."""
+    data = read_companion_json(serial, "notifications", timeout=5)
+    if not isinstance(data, dict):
+        return {"installed": False, "enabled": False, "items": []}
+    items = data.get("items")
+    if not isinstance(items, list):
+        items = []
+    return {
+        "installed": True,
+        "enabled": bool(data.get("enabled")),
+        "items": [n for n in items if isinstance(n, dict)][:50],
+    }
+
+
+def friendly_app_name(pkg):
+    if pkg in KNOWN_NAMES:
+        return KNOWN_NAMES[pkg]
+    tail = pkg.split(".")[-1]
+    if tail in ("android", "app", "apps", "mobile", "client") and len(pkg.split(".")) > 2:
+        tail = pkg.split(".")[-2]
+    words = re.sub(r"([a-z])([A-Z])", r"\1 \2", tail).replace("_", " ").replace("-", " ")
+    return words.strip().title() or pkg
+
+
+def list_launchable_apps(serial):
+    if serial in APPS_CACHE:
+        return APPS_CACHE[serial]
+
+    # Use scrcpy --list-apps to get exact Android PackageManager app labels (e.g., "Aura Gold", "Find Hub")
+    if os.path.exists(SCRCPY_PATH):
+        try:
+            env = os.environ.copy()
+            env["ADB"] = ADB_PATH
+            env["PATH"] = os.path.dirname(ADB_PATH) + os.pathsep + env.get("PATH", "")
+            res = subprocess.run(
+                [SCRCPY_PATH, "-s", serial, "--list-apps"],
+                capture_output=True,
+                text=True,
+                env=env,
+                timeout=15,
+                creationflags=CREATE_NO_WINDOW,
+            )
+            PUSHED_DEVICES.discard(serial)  # scrcpy --list-apps cleans up scrcpy-server on exit
+            apps = []
+            seen = set()
+            for line in res.stdout.splitlines():
+                m = re.match(r"^\s*([*+-])\s+(.+?)\s{2,}([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)\s*$", line)
+                if m:
+                    kind, name, pkg = m.group(1), m.group(2).strip(), m.group(3).strip()
+                    if pkg not in seen:
+                        seen.add(pkg)
+                        apps.append({"pkg": pkg, "name": name, "system": kind == "*"})
+            if apps:
+                apps.sort(key=lambda a: a["name"].lower())
+                APPS_CACHE[serial] = apps
+                return apps
+        except Exception:
+            pass
+
+    res = run_adb(
+        ["-s", serial, "shell", "cmd", "package", "query-activities", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER"],
+        timeout=10,
+    )
+    pkgs = set()
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if "/" in line and not line.startswith("priority"):
+            pkg = line.split("/", 1)[0].strip()
+            if pkg and "." in pkg:
+                pkgs.add(pkg)
+
+    if not pkgs:
+        res2 = run_adb(["-s", serial, "shell", "pm", "list", "packages", "-e"], timeout=10)
+        for line in res2.stdout.splitlines():
+            line = line.strip()
+            if line.startswith("package:"):
+                pkgs.add(line.split(":", 1)[1].strip())
+
+    apps = [{"pkg": p, "name": friendly_app_name(p)} for p in sorted(pkgs, key=lambda x: friendly_app_name(x).lower())]
+    APPS_CACHE[serial] = apps
+    return apps
+
+
+def _is_valid_icon(data: bytes) -> bool:
+    return (
+        data.startswith(b"\x89PNG")
+        or (data.startswith(b"RIFF") and data[8:12] == b"WEBP")
+        or data.lstrip().startswith(b"<svg")
+    )
+
+
+def _load_colors(res_roots) -> dict:
+    import xml.etree.ElementTree as ET
+    colors = {}
+    for res_root in res_roots:
+        cpath = os.path.join(res_root, "values", "colors.xml")
+        if os.path.exists(cpath):
+            try:
+                root = ET.parse(cpath).getroot()
+                for child in root:
+                    name = child.attrib.get("name")
+                    val = (child.text or "").strip()
+                    if name and val.startswith("#"):
+                        colors[name] = val
+            except Exception:
+                pass
+    return colors
+
+
+def _resolve_color(c: str, colors: dict) -> str:
+    if not c:
+        return "none"
+    if c.startswith("@color/"):
+        c = colors.get(c.split("/", 1)[1], "")
+    if not c.startswith("#"):
+        return "none"
+    h = c[1:]
+    if len(h) == 8:
+        return f"#{h[2:]}{h[:2]}"
+    return c
+
+
+def _vector_xml_to_svg(xml_path: str, bg_color: str = "", colors: dict | None = None) -> bytes | None:
+    colors = colors or {}
+    try:
+        import xml.etree.ElementTree as ET
+        tree = ET.parse(xml_path)
+        root = tree.getroot()
+        if not root.tag.endswith("vector"):
+            return None
+        ns = "{http://schemas.android.com/apk/res/android}"
+        vw = root.attrib.get(f"{ns}viewportWidth", "108")
+        vh = root.attrib.get(f"{ns}viewportHeight", "108")
+        parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {vw} {vh}">']
+        bg_css = _resolve_color(bg_color, colors)
+        if bg_css != "none":
+            parts.append(f'<rect width="{vw}" height="{vh}" fill="{bg_css}"/>')
+
+        def walk(elem, group_transform=""):
+            tag = elem.tag.split("}")[-1]
+            if tag == "group":
+                tx = elem.attrib.get(f"{ns}translateX", "0")
+                ty = elem.attrib.get(f"{ns}translateY", "0")
+                sx = elem.attrib.get(f"{ns}scaleX", "1")
+                sy = elem.attrib.get(f"{ns}scaleY", "1")
+                tr = f"{group_transform} translate({tx},{ty}) scale({sx},{sy})".strip()
+                for child in elem:
+                    walk(child, tr)
+            elif tag == "path":
+                d = elem.attrib.get(f"{ns}pathData", "")
+                fill = _resolve_color(elem.attrib.get(f"{ns}fillColor", ""), colors)
+                stroke = _resolve_color(elem.attrib.get(f"{ns}strokeColor", ""), colors)
+                sw = elem.attrib.get(f"{ns}strokeWidth", "")
+                if d:
+                    attrs = [f'd="{d}"', f'fill="{fill}"']
+                    if stroke != "none":
+                        attrs.append(f'stroke="{stroke}"')
+                    if sw:
+                        attrs.append(f'stroke-width="{sw}"')
+                    if group_transform:
+                        attrs.append(f'transform="{group_transform}"')
+                    parts.append(f'<path {" ".join(attrs)}/>')
+
+        for child in root:
+            walk(child)
+        parts.append("</svg>")
+        if len(parts) <= 2:
+            return None
+        return "".join(parts).encode("utf-8")
+    except Exception:
+        return None
+
+
+def ensure_companion_installed(serial) -> bool:
+    if serial in COMPANION_READY:
+        return COMPANION_READY[serial]
+    chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=5)
+    if "package:" in chk.stdout:
+        COMPANION_READY[serial] = True
+        return True
+    apk = next((p for p in COMPANION_APK_CANDIDATES if os.path.exists(p)), None)
+    if apk:
+        ins = run_adb(["-s", serial, "install", "-r", apk], timeout=30)
+        if ins.returncode == 0:
+            COMPANION_READY[serial] = True
+            return True
+    COMPANION_READY[serial] = False
+    return False
+
+
+def extract_app_icon(serial, pkg):
+    safe_pkg = re.sub(r"[^a-zA-Z0-9._-]", "_", pkg)
+    cache_path = os.path.join(ICON_CACHE_DIR, f"{safe_pkg}.png")
+    if os.path.exists(cache_path) and os.path.getsize(cache_path) > 40:
+        with open(cache_path, "rb") as f:
+            return f.read()
+
+    # Fetch rendered icon directly from DeX Companion ContentProvider
+    if ensure_companion_installed(serial):
+        r = run_adb(
+            ["-s", serial, "exec-out", "content", "read", "--uri", f"content://{COMPANION_PKG}.icons/{pkg}"],
+            binary=True,
+            timeout=5,
+        )
+        if r.returncode == 0 and r.stdout.startswith(b"\x89PNG"):
+            with open(cache_path, "wb") as f:
+                f.write(r.stdout)
+            return r.stdout
+
+    return None
+
+
+def _recvn(sock, n):
+    buf = bytearray()
+    while len(buf) < n:
+        chunk = sock.recv(n - len(buf))
+        if not chunk:
+            raise EOFError("socket closed")
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def ws_send_frame(sock, opcode, data: bytes, lock: threading.Lock):
+    header = bytearray([0x80 | opcode])
+    length = len(data)
+    if length < 126:
+        header.append(length)
+    elif length < 65536:
+        header.append(126)
+        header.extend(struct.pack("!H", length))
+    else:
+        header.append(127)
+        header.extend(struct.pack("!Q", length))
+    with lock:
+        sock.sendall(bytes(header) + data)
+
+
+def ws_recv_frame(sock):
+    b1, b2 = _recvn(sock, 2)
+    opcode = b1 & 0x0F
+    masked = bool(b2 & 0x80)
+    length = b2 & 0x7F
+    if length == 126:
+        (length,) = struct.unpack("!H", _recvn(sock, 2))
+    elif length == 127:
+        (length,) = struct.unpack("!Q", _recvn(sock, 8))
+    mask_key = _recvn(sock, 4) if masked else b""
+    payload = bytearray(_recvn(sock, length)) if length else bytearray()
+    if masked:
+        for i in range(length):
+            payload[i] ^= mask_key[i % 4]
+    return opcode, bytes(payload)
+
+
+def launch_app_on_display(serial, package, display_id):
+    res = run_adb(
+        ["-s", serial, "shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", package],
+        timeout=5,
+    )
+    component = ""
+    for line in res.stdout.splitlines():
+        line = line.strip()
+        if "/" in line and not line.startswith("priority"):
+            component = line
+            break
+    if component:
+        # Single-quote component so '$' in names like YouTube's Shell$HomeActivity is not expanded by sh
+        run_adb(["-s", serial, "shell", f"am start --display {display_id} -f 0x10008000 -n '{component}'"], timeout=5)
+    else:
+        run_adb(["-s", serial, "shell", f"am start --display {display_id} -f 0x10008000 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER '{package}'"], timeout=5)
+
+
+def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
+    ensure_scrcpy_server(serial)
+    width = max(480, min(1920, (int(width) // 8) * 8))
+    height = max(480, min(1080, (int(height) // 8) * 8))
+    if dpi is None or (isinstance(dpi, str) and dpi.strip().lower() in ("", "auto")):
+        dpi = dynamic_dpi_for_stream(width, height)
+    dpi = max(120, min(320, int(dpi)))
+
+    scid = f"{random.randint(0x10000000, 0x7FFFFFFF):08x}"
+    port = alloc_port()
+    run_adb(["-s", serial, "forward", f"tcp:{port}", f"localabstract:scrcpy_{scid}"], timeout=5)
+
+    cmd = [
+        ADB_PATH, "-s", serial, "shell",
+        f"CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 5.0.1 "
+        f"scid={scid} log_level=info cleanup=false tunnel_forward=true "
+        f"video_codec=h264 video_bit_rate=10000000 max_fps=60 audio=true audio_codec=raw "
+        f"new_display={width}x{height}/{dpi}",
+    ]
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=CREATE_NO_WINDOW)
+
+    display_id_holder = {"id": None}
+    display_ready = threading.Event()
+
+    def _watch_server():
+        try:
+            for line in proc.stdout:
+                m = re.search(r"New display:.*\(id=(\d+)\)", line)
+                if m:
+                    display_id_holder["id"] = int(m.group(1))
+                    display_ready.set()
+        except Exception:
+            pass
+
+    threading.Thread(target=_watch_server, daemon=True).start()
+
+    s_vid = None
+    s_aud = None
+    s_ctrl = None
+    dummy = b""
+    for _ in range(50):
+        if proc.poll() is not None:
+            break
+        try:
+            s_vid = socket.create_connection(("127.0.0.1", port), timeout=3)
+            s_vid.settimeout(3.0)
+            s_vid.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            dummy = s_vid.recv(1)
+            if not dummy:
+                s_vid.close()
+                s_vid = None
+                time.sleep(0.1)
+                continue
+            s_vid.settimeout(None)
+            s_aud = socket.create_connection(("127.0.0.1", port), timeout=3)
+            s_aud.settimeout(None)
+            s_aud.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            s_ctrl = socket.create_connection(("127.0.0.1", port), timeout=3)
+            s_ctrl.settimeout(None)
+            s_ctrl.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            break
+        except OSError:
+            for s in (s_vid, s_aud):
+                if s:
+                    s.close()
+            s_vid = s_aud = None
+            time.sleep(0.1)
+
+    if not s_vid or not s_aud or not s_ctrl or not dummy:
+        if proc.poll() is None:
+            proc.terminate()
+        run_adb(["-s", serial, "forward", "--remove", f"tcp:{port}"], timeout=3)
+        raise RuntimeError("Failed to connect to scrcpy-server sockets")
+
+    def _launch_when_ready():
+        if display_ready.wait(timeout=4.0) and display_id_holder["id"] is not None:
+            time.sleep(0.25)
+            launch_app_on_display(serial, package, display_id_holder["id"])
+
+    threading.Thread(target=_launch_when_ready, daemon=True).start()
+
+    return {"proc": proc, "s_vid": s_vid, "s_aud": s_aud, "s_ctrl": s_ctrl, "port": port, "serial": serial}
+
+
+def stop_scrcpy_session(sess):
+    for key in ("s_vid", "s_aud", "s_ctrl"):
+        s = sess.get(key)
+        if s:
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                s.close()
+            except OSError:
+                pass
+    proc = sess.get("proc")
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+    try:
+        run_adb(["-s", sess["serial"], "forward", "--remove", f"tcp:{sess['port']}"], timeout=3)
+    except Exception:
+        pass
+
+
+class ThreadedDexServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+class DexHandler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=DIST_DIR, **kwargs)
+
+    def log_message(self, format, *args):
+        pass
+
+    def _send_json(self, data, status=200):
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _handle_websocket_vd(self, serial, pkg, width=1920, height=1080, dpi=None):
+        ws_key = self.headers.get("Sec-WebSocket-Key")
+        if not ws_key:
+            self.send_error(400, "Missing Sec-WebSocket-Key")
+            return
+
+        accept = base64.b64encode(hashlib.sha1((ws_key + WS_MAGIC).encode("ascii")).digest()).decode("ascii")
+        self.send_response(101, "Switching Protocols")
+        self.send_header("Upgrade", "websocket")
+        self.send_header("Connection", "Upgrade")
+        self.send_header("Sec-WebSocket-Accept", accept)
+        self.end_headers()
+
+        ws_sock = self.connection
+        ws_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        ws_lock = threading.Lock()
+
+        try:
+            sess = start_scrcpy_session(serial, pkg, width=width, height=height, dpi=dpi)
+        except Exception as e:
+            ws_send_frame(ws_sock, 0x1, json.dumps({"type": "error", "message": str(e)}).encode("utf-8"), ws_lock)
+            return
+
+        key = f"{serial}:{pkg}"
+        old = ACTIVE_SESSIONS.pop(key, None)
+        if old:
+            stop_scrcpy_session(old)
+        ACTIVE_SESSIONS[key] = sess
+
+        stop_event = threading.Event()
+        meta_ready = threading.Event()
+        s_vid = sess["s_vid"]
+        s_aud = sess["s_aud"]
+        s_ctrl = sess["s_ctrl"]
+        ctrl_lock = threading.Lock()
+        dims = {"w": 1920, "h": 1080}
+
+        def video_pump():
+            try:
+                _recvn(s_vid, 64)  # device name (dummy byte already consumed in start_scrcpy_session)
+                codec, flags, w, h = struct.unpack(">4sIII", _recvn(s_vid, 16))
+                dims["w"] = w
+                dims["h"] = h
+
+                sps_pps = b""
+                meta_sent = False
+
+                while not stop_event.is_set():
+                    pts_flags, sz = struct.unpack(">QI", _recvn(s_vid, 12))
+                    nal = _recvn(s_vid, sz) if sz > 0 else b""
+                    if not nal:
+                        continue
+
+                    nal_type = nal[4] & 0x1F if len(nal) > 4 else 0
+                    is_cfg = bool(pts_flags & (1 << 62)) or nal_type in (7, 8)
+                    if is_cfg:
+                        sps_pps = nal
+                        if not meta_sent and len(nal) >= 8:
+                            avc_hex = nal[5:8].hex()
+                            meta = json.dumps({"type": "meta", "width": w, "height": h, "codec": f"avc1.{avc_hex}"}).encode("utf-8")
+                            ws_send_frame(ws_sock, 0x1, meta, ws_lock)
+                            meta_sent = True
+                            meta_ready.set()
+                        continue
+
+                    if not meta_sent:
+                        meta = json.dumps({"type": "meta", "width": w, "height": h, "codec": "avc1.428020"}).encode("utf-8")
+                        ws_send_frame(ws_sock, 0x1, meta, ws_lock)
+                        meta_sent = True
+                        meta_ready.set()
+
+                    is_key = bool(pts_flags & (1 << 61)) or nal_type == 5
+                    payload = (sps_pps + nal) if (is_key and sps_pps) else nal
+                    pts = pts_flags & ((1 << 60) - 1)
+                    pkt = struct.pack("<BQ", 1 if is_key else 0, pts) + payload
+                    ws_send_frame(ws_sock, 0x2, pkt, ws_lock)
+            except Exception:
+                pass
+            finally:
+                stop_event.set()
+
+        def audio_pump():
+            try:
+                _recvn(s_aud, 4)  # audio codec id (0x00 'r' 'a' 'w')
+                meta_ready.wait(timeout=5.0)
+                while not stop_event.is_set():
+                    pts_flags, sz = struct.unpack(">QI", _recvn(s_aud, 12))
+                    pcm = _recvn(s_aud, sz) if sz > 0 else b""
+                    if not pcm or (pts_flags & (1 << 62)):
+                        continue
+                    ws_send_frame(ws_sock, 0x2, b"\x02" + pcm, ws_lock)
+            except Exception:
+                pass
+
+        t_vid = threading.Thread(target=video_pump, daemon=True)
+        t_aud = threading.Thread(target=audio_pump, daemon=True)
+        t_vid.start()
+        t_aud.start()
+
+        try:
+            while not stop_event.is_set():
+                opcode, data = ws_recv_frame(ws_sock)
+                if opcode == 0x8:
+                    break
+                if opcode == 0x9:
+                    ws_send_frame(ws_sock, 0xA, data, ws_lock)
+                    continue
+                if opcode != 0x1:
+                    continue
+
+                msg = json.loads(data.decode("utf-8"))
+                mtype = msg.get("type")
+                w, h = dims["w"], dims["h"]
+
+                if mtype == "touch":
+                    action = int(msg.get("action", 0))
+                    x = max(0, min(w - 1, int(msg.get("x", 0))))
+                    y = max(0, min(h - 1, int(msg.get("y", 0))))
+                    pressure = 0 if action == 1 else 0xFFFF
+                    buttons = 0 if action == 1 else 1
+                    pkt = struct.pack(">BBqiiHHHII", 2, action, -1, x, y, w, h, pressure, 1, buttons)
+                    with ctrl_lock:
+                        s_ctrl.sendall(pkt)
+                elif mtype == "scroll":
+                    x = max(0, min(w - 1, int(msg.get("x", w // 2))))
+                    y = max(0, min(h - 1, int(msg.get("y", h // 2))))
+                    dy = max(-32767, min(32767, int(msg.get("dy", 0))))
+                    pkt = struct.pack(">BiiHHhhI", 3, x, y, w, h, 0, dy, 0)
+                    with ctrl_lock:
+                        s_ctrl.sendall(pkt)
+                elif mtype == "key":
+                    kc = int(msg.get("keycode", 4))
+                    p1 = struct.pack(">BBiii", 0, 0, kc, 0, 0)
+                    p2 = struct.pack(">BBiii", 0, 1, kc, 0, 0)
+                    with ctrl_lock:
+                        s_ctrl.sendall(p1 + p2)
+                elif mtype == "text":
+                    tb = str(msg.get("text", "")).encode("utf-8")
+                    if tb:
+                        pkt = struct.pack(">BI", 1, len(tb)) + tb
+                        with ctrl_lock:
+                            s_ctrl.sendall(pkt)
+        except Exception:
+            pass
+        finally:
+            stop_event.set()
+            if ACTIVE_SESSIONS.get(key) is sess:
+                ACTIVE_SESSIONS.pop(key, None)
+            stop_scrcpy_session(sess)
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        qs = parse_qs(parsed.query)
+        serial = qs.get("serial", [""])[0]
+        pkg = qs.get("pkg", [""])[0]
+
+        if parsed.path == "/ws/vd" and serial and pkg:
+            w = int(qs.get("w", ["1920"])[0] or 1920)
+            h = int(qs.get("h", ["1080"])[0] or 1080)
+            raw_dpi = qs.get("dpi", ["auto"])[0]
+            dpi = None if str(raw_dpi).strip().lower() in ("", "auto") else int(raw_dpi)
+            self._handle_websocket_vd(serial, pkg, width=w, height=h, dpi=dpi)
+            return
+
+        if parsed.path == "/api/hotkey":
+            self._send_json({"seq": get_start_key_seq()})
+            return
+
+        if parsed.path == "/api/display_info":
+            try:
+                self._send_json(get_display_profile())
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/wallpapers":
+            items = []
+            if os.path.isdir(WALLPAPERS_DIR):
+                for fn in sorted(os.listdir(WALLPAPERS_DIR)):
+                    if fn.lower().endswith((".mp4", ".webm", ".jpg", ".jpeg", ".png")):
+                        try:
+                            mt = int(os.path.getmtime(os.path.join(WALLPAPERS_DIR, fn)))
+                        except OSError:
+                            mt = 0
+                        items.append({"name": fn, "url": f"/wallpapers/{fn}", "live": fn.lower().endswith((".mp4", ".webm")), "mtime": mt})
+            self._send_json(items)
+            return
+
+        if parsed.path.startswith("/wallpapers/"):
+            fname = os.path.basename(parsed.path[len("/wallpapers/"):])
+            fpath = os.path.join(WALLPAPERS_DIR, fname)
+            if os.path.isfile(fpath):
+                ext = os.path.splitext(fname)[1].lower()
+                ctype = {".mp4": "video/mp4", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}.get(ext, "application/octet-stream")
+                size = os.path.getsize(fpath)
+                start, end = 0, size - 1
+                status = 200
+                rng = self.headers.get("Range") or ""
+                if rng.startswith("bytes="):
+                    try:
+                        a, _, b = rng[len("bytes="):].partition("-")
+                        if a.strip():
+                            start = int(a)
+                            if b.strip():
+                                end = min(int(b), size - 1)
+                        elif b.strip():
+                            start = max(size - int(b), 0)
+                        if start <= end:
+                            status = 206
+                        else:
+                            start, end, status = 0, size - 1, 200
+                    except ValueError:
+                        pass
+                length = max(end - start + 1, 0)
+                self.send_response(status)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(length))
+                self.send_header("Accept-Ranges", "bytes")
+                if status == 206:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.end_headers()
+                with open(fpath, "rb") as f:
+                    f.seek(start)
+                    remaining = length
+                    while remaining > 0:
+                        chunk = f.read(min(65536, remaining))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        remaining -= len(chunk)
+                return
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if parsed.path == "/api/devices":
+            try:
+                threading.Thread(
+                    target=ensure_adb_reverse,
+                    args=(self.server.server_address[1],),
+                    daemon=True,
+                ).start()
+                self._send_json(list_devices())
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/apps" and serial:
+            try:
+                self._send_json(list_launchable_apps(serial))
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/":
+            self.path = "/Theme_0.html"
+            super().do_GET()
+            return
+
+        if parsed.path == "/api/layout":
+            if os.path.exists(LAYOUT_FILE):
+                try:
+                    with open(LAYOUT_FILE, "r", encoding="utf-8") as f:
+                        self._send_json(json.load(f))
+                        return
+                except Exception:
+                    pass
+            self._send_json({})
+            return
+
+        if parsed.path == "/api/companion_status" and serial:
+            chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=4)
+            installed = (chk.returncode == 0 and "package:" in chk.stdout)
+            apk_path = next((p for p in COMPANION_APK_CANDIDATES if os.path.exists(p)), None)
+            apk_available = apk_path is not None
+            if installed and apk_path:
+                apk_mtime = os.path.getmtime(apk_path)
+                if COMPANION_READY.get(serial) != apk_mtime:
+                    COMPANION_READY[serial] = apk_mtime
+                    threading.Thread(target=lambda: run_adb(["-s", serial, "install", "-r", apk_path], timeout=25), daemon=True).start()
+            self._send_json({"installed": installed, "apkAvailable": apk_available})
+            return
+
+        if parsed.path == "/api/companion_settings" and serial:
+            chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=4)
+            if chk.returncode == 0 and "package:" in chk.stdout:
+                r = run_adb(
+                    ["-s", serial, "exec-out", "content", "read", "--uri", f"content://{COMPANION_PKG}.icons/settings"],
+                    timeout=4,
+                )
+                if r.returncode == 0 and r.stdout.strip().startswith("{"):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(r.stdout.encode("utf-8"))))
+                    self.end_headers()
+                    self.wfile.write(r.stdout.encode("utf-8"))
+                    return
+            self._send_json({"theme": "Theme_0", "wp_mtime": 0})
+            return
+
+        if parsed.path == "/api/wallpaper" and serial:
+            chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=4)
+            if chk.returncode == 0 and "package:" in chk.stdout:
+                r = run_adb(
+                    ["-s", serial, "exec-out", "content", "read", "--uri", f"content://{COMPANION_PKG}.icons/wallpaper"],
+                    binary=True,
+                    timeout=6,
+                )
+                if r.returncode == 0 and len(r.stdout) > 100:
+                    ctype = "image/png" if r.stdout.startswith(b"\x89PNG") else "image/jpeg"
+                    self.send_response(200)
+                    self.send_header("Content-Type", ctype)
+                    self.send_header("Cache-Control", "no-cache")
+                    self.send_header("Content-Length", str(len(r.stdout)))
+                    self.end_headers()
+                    self.wfile.write(r.stdout)
+                    return
+            self.send_response(404)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
+        if parsed.path == "/api/icon" and serial and pkg:
+            data = extract_app_icon(serial, pkg)
+            if data:
+                ctype = "image/svg+xml" if data.lstrip().startswith(b"<svg") else ("image/webp" if data.startswith(b"RIFF") else "image/png")
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self.send_response(404)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            return
+
+        if parsed.path == "/api/battery" and serial:
+            try:
+                self._send_json(get_battery(serial))
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/screen_size" and serial:
+            try:
+                self._send_json(get_screen_size(serial))
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/theme" and serial:
+            try:
+                res = run_adb(["-s", serial, "shell", "cmd", "uimode", "night"], timeout=4)
+                is_dark = "yes" in res.stdout.lower()
+                self._send_json({"dark": is_dark})
+            except Exception as e:
+                self._send_json({"dark": True, "error": str(e)})
+            return
+
+        if parsed.path == "/api/status" and serial:
+            try:
+                maybe_ensure_adb_reverse(self.server.server_address[1])
+                self._send_json(get_device_status(serial))
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/companion_state" and serial:
+            try:
+                self._send_json(get_companion_state(serial))
+            except Exception as e:
+                self._send_json({"error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/companion_notifications" and serial:
+            self._send_json(get_companion_notifications(serial))
+            return
+
+        super().do_GET()
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        length = int(self.headers.get("Content-Length", "0"))
+        payload = json.loads(self.rfile.read(length) or b"{}")
+        serial = payload.get("serial", "")
+
+        if parsed.path == "/api/display_info":
+            try:
+                dpi = payload.get("dpi", None)
+                self._send_json(set_display_dpi(dpi))
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/layout":
+            try:
+                with open(LAYOUT_FILE, "w", encoding="utf-8") as f:
+                    json.dump(payload, f)
+                self._send_json({"ok": True})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/wifi" and serial:
+            enabled = bool(payload.get("enabled", True))
+            run_adb(["-s", serial, "shell", "svc", "wifi", "enable" if enabled else "disable"])
+            self._send_json({"ok": True, "enabled": enabled})
+            return
+
+        if parsed.path == "/api/data" and serial:
+            enabled = bool(payload.get("enabled", True))
+            run_adb(["-s", serial, "shell", "svc", "data", "enable" if enabled else "disable"])
+            self._send_json({"ok": True, "enabled": enabled})
+            return
+
+        if parsed.path == "/api/bluetooth" and serial:
+            enabled = bool(payload.get("enabled", True))
+            run_adb(["-s", serial, "shell", "svc", "bluetooth", "enable" if enabled else "disable"])
+            self._send_json({"ok": True, "enabled": enabled})
+            return
+
+        if parsed.path == "/api/hotspot" and serial:
+            enabled = bool(payload.get("enabled", True))
+            try:
+                self._send_json(set_hotspot(serial, enabled))
+            except Exception as e:
+                self._send_json({"ok": False, "enabled": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/notification_access" and serial:
+            enabled = bool(payload.get("enabled", True))
+            try:
+                ok = set_notification_access(serial, enabled)
+                self._send_json({"ok": ok, "enabled": enabled})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/theme" and serial:
+            dark = bool(payload.get("dark", True))
+            run_adb(["-s", serial, "shell", "cmd", "uimode", "night", "yes" if dark else "no"])
+            self._send_json({"ok": True, "dark": dark})
+            return
+
+        if parsed.path == "/api/volume" and serial:
+            action = payload.get("action", "up")
+            if "level" in payload:
+                lvl = max(0, min(15, int(payload["level"])))
+                run_adb(["-s", serial, "shell", f"cmd media_session volume --stream 3 --set {lvl}"])
+            else:
+                code = {"up": 24, "down": 25, "mute": 164}.get(action, 24)
+                run_adb(["-s", serial, "shell", "input", "keyevent", str(code)])
+            self._send_json({"ok": True})
+            return
+
+        if parsed.path == "/api/install_companion" and serial:
+            ok = ensure_companion_installed(serial)
+            self._send_json({"ok": ok})
+            return
+
+        if parsed.path == "/api/quit":
+            self._send_json({"ok": True})
+            def _shutdown():
+                time.sleep(0.15)
+                for sess in list(ACTIVE_SESSIONS.values()):
+                    stop_scrcpy_session(sess)
+                os._exit(0)
+            threading.Thread(target=_shutdown, daemon=True).start()
+            return
+
+        self._send_json({"error": "Not found"}, 404)
+
+
+if __name__ == "__main__":
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    server = ThreadedDexServer(("127.0.0.1", port), DexHandler)
+    print(f"DeX One server running on http://127.0.0.1:{port}")
+    sys.stdout.flush()
+    threading.Thread(target=ensure_adb_reverse, args=(port,), daemon=True).start()
+    start_start_key_hook()
+    server.serve_forever()

@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+display_settings.json
+
+# Build artifacts
+src-tauri/target/
+android-companion/.gradle/
+android-companion/build/
+android-companion/app/build/
+dist/icon_cache/
+
+# Local profiles / caches
+.edge_profile/
+.cloud-attachments/
+.freebuff/
+
+# OS / shortcuts
+desktop.ini
+*.lnk
+*.vbs
+
+# Diagnostic screenshots
+dex_baseline.png
+dex_home.png
+diag_vd.jpg
+
+# Release binaries (rebuild from source)
+dex-companion.apk
+
+# Installer
+DeX One Installer.exe
+
+# Windows-specific
+thumbs.db
+ehthumbs.db
+*.db
+
+# Tauri debug files
+**/tsconfig.json.tsbuildinfo
+
+# Sensitive / local
+.env*
+*.env.local
+
+# Project-local
+/freebuff/project-id
