@@ -1,85 +1,205 @@
+<div align="center">
+
+<img src="dist/dex-one-logo.png" alt="DeX One logo" width="110" />
+
 # DeX One
 
-Custom Android DeX / Pixel Desktop Alternative
+**Your Android phone, as a real desktop.**
 
-## What is DeX One?
+A Pixel-style desktop environment for Android — run your phone apps in freeform
+windows on a big screen with mouse and keyboard, snap them side-by-side,
+mirror notifications, and make the desktop yours.
 
-DeX One transforms your Android device into a desktop-like experience when connected to an external display. It provides a Pixel-style desktop environment with app launchers, wallpapers, and system features.
+[![Release](https://img.shields.io/github/v/release/AlphaTech-Explore/DeX-One?label=Release&color=FF7A1A)](https://github.com/AlphaTech-Explore/DeX-One/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-success.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-blue.svg)](#prerequisites)
+[![Python](https://img.shields.io/badge/Python-3.10%2B%20(stdlib%20only)-3776AB.svg)](https://www.python.org/downloads/)
+
+<img src="docs/images/desktop.jpg" alt="DeX One desktop with live wallpaper and phone apps" width="860" />
+
+</div>
+
+## Why DeX One?
+
+Samsung DeX is nice — if you own a Samsung. DeX One brings the same idea to
+**any Android phone**: plug it into your PC over USB and get a proper desktop
+with windows, a taskbar, an app drawer, Quick Settings, notifications, and
+live wallpapers — rendered by a lightweight local server and streamed apps
+via scrcpy, with a Python standard-library backend (nothing to `pip install`).
+
+## Screenshots
+
+<div align="center">
+  <img src="docs/images/shade.jpg" alt="Quick Settings and notifications shade" width="420" />
+</div>
+
+*Quick Settings and mirrored phone notifications, in one combined shade.*
 
 ## Features
 
-- **Android Desktop Mode**: Run Android apps on your PC monitor
-- **scrcpy Integration**: Mirror and control your Android device
-- **App Launcher**: Browse and launch installed Android apps
-- **Live Wallpapers**: Animated video wallpapers
-- **System Controls**: WiFi, data, Bluetooth, hotspot toggles
-- **Notification Access**: Mirror notifications from your phone
-- **Display Profile**: Dynamic DPI scaling based on monitor size
+- **Freeform windows** — drag, resize (every edge/corner), minimize, maximize,
+  and restore your phone apps like desktop windows.
+- **Split-screen snapping** — drag a window to the left/right edge to snap it;
+  snap a second window to the other half. Drag the divider to resize both at
+  once, double-click it to swap sides.
+- **App drawer & desktop icons** — every installed phone app, searchable;
+  pin apps to the taskbar or desktop (hover an icon in the drawer to add/remove).
+- **Quick Settings shade** — Wi‑Fi, Bluetooth, mobile data, hotspot, brightness
+  and volume sliders, dark theme, and display size — one click on the right side
+  of the status bar opens it with your notifications stacked below.
+- **Mirrored notifications** — via the tiny DeX One Companion app: cards with
+  app icons, toasts for new notifications, click one to open its app (and clear
+  it), or **Clear all**.
+- **Live wallpapers** — a curated set of animated video wallpapers (10 included),
+  plus your phone's wallpaper or a calm built-in silk background.
+- **One Settings** — PC-only preferences that persist across restarts:
+  wallpaper, dark theme, display size (DPI), cursor size/color/outline,
+  mouse-wheel speed, and auto-hide taskbar.
+- **Custom cursor everywhere** — your cursor style follows you across the whole
+  desktop, including scrollbars and screen edges.
+- **Startup splash** — an animated DeX One logo while everything loads in the
+  background.
+- **Dynamic display density** — Android DPI derived from your monitor's EDID
+  (with a manual per-monitor override in One Settings).
+- **Installer** — one elevated setup exe with DeX One icon, Desktop + Start Menu
+  shortcuts, and an uninstaller.
+
+## Download & install
+
+### Option 1: Installer (recommended)
+
+1. Download **`DeX One Installer.exe`** from the
+   [latest release](https://github.com/AlphaTech-Explore/DeX-One/releases/latest).
+2. Run it and follow the wizard (it requests administrator rights, installs to
+   `Program Files`, and can create Desktop/Start Menu shortcuts).
+3. Launch DeX One from the shortcut.
+
+### Option 2: Run from source
+
+1. Clone this repository.
+2. Install the prerequisites below (`adb`/`scrcpy` on your PATH).
+3. Run `DeX One Launcher.bat` (or `DeX One Launcher.vbs` for a windowless start).
 
 ## Prerequisites
 
-- Windows 10/11
-- Android device with USB debugging enabled
-- [Python 3.10+](https://www.python.org/downloads/) (standard library only, no packages to install)
-- [ADB](https://developer.android.com-studio/releases/platform-tools) (included with Android Studio)
-- [scrcpy](https://github.com/Genymobile/scrcpy) for screen mirroring
-
-## Installation
-
-### Option 1: Using the Installer
-
-Download `DeX One Installer.exe` from the GitHub Releases page, or build it
-yourself (see "Building the installer" below). The installer runs elevated
-(administrator), installs to `Program Files`, and can create Desktop and
-Start Menu shortcuts.
-
-1. Run `DeX One Installer.exe`
-2. Follow the setup wizard
-3. Launch DeX One from the Start menu or desktop shortcut
-
-### Option 2: Manual Setup
-
-1. Clone this repository or download the source
-2. Make sure `adb` and `scrcpy` are on your PATH (no Python packages needed)
-3. Run `DeX One Launcher.bat` to start the server and Edge kiosk
+| Requirement | Notes |
+| --- | --- |
+| Windows 10/11 | The desktop host |
+| Python 3.10+ | Standard library only — nothing to install |
+| ADB | Looks for `D:\tools\scrcpy\adb.exe` first, else `adb` on PATH ([platform-tools](https://developer.android.com/tools/adb)) |
+| scrcpy | Server binary expected next to ADB (`D:\tools\scrcpy\scrcpy-server`) or available via your installation ([scrcpy](https://github.com/Genymobile/scrcpy)) |
+| Android phone | USB debugging enabled and this PC authorized |
+| Microsoft Edge | Used for the fullscreen kiosk shell in the launcher flow |
 
 ## Usage
 
-- Launch DeX One using `DeX One Launcher.bat` or `DeX One Launcher.vbs`
-- Access settings via the Edge kiosk interface
-- Connect your Android device via USB
-- Use the web interface at `http://127.0.0.1:8765`
+1. Enable **USB debugging** on your phone (Settings → Developer options) and
+   plug it in; accept the authorization prompt on the phone.
+2. Launch DeX One (shortcut, `.bat`, or `.vbs`). A short logo animation plays
+   while the desktop, device, and app list load in the background.
+3. Click any desktop/taskbar/drawer icon to open the app in a window.
+4. **Snap:** drag a window's titlebar to the left or right screen edge, then
+   click a suggestion (or drag another window to the opposite edge) to pair it.
+   Drag the seam between snapped windows to resize both; double-click it to swap.
+5. **Shade:** click anywhere on the right side of the status bar (icons, battery,
+   or the bell) to open Quick Settings with notifications underneath.
+6. **Customize:** open **One Settings** from the desktop/drawer to change
+   wallpaper, theme, display size, cursor, and taskbar behavior. Changes save
+   automatically.
 
-## Project Structure
+## Troubleshooting
 
-- `dex_server.py` - Python HTTP server that handles ADB communication
-- `display_profile.py` - Dynamic DPI calculation based on monitor EDID
-- `dist/` - Web frontend (Theme_0 / Theme_1 HTML themes, JS, logo)
-- `wallpapers/` - Live wallpaper videos
-- `installer/` - Installer, launcher and uninstaller sources + build script
-- `android-companion/` - Android companion app source (builds `dex-companion.apk`)
-- `src-tauri/` - Rust/Tauri desktop application framework (alternative shell)
-- `DeX One Launcher.bat` / `.vbs` - Start the server and Edge kiosk manually
+- **Phone not detected** — replug the cable, confirm USB debugging is on and
+  this PC is authorized (`adb devices` should list it as `device`, not `unauthorized`).
+- **Black/blank app window** — close and reopen the app; if it persists,
+  restart DeX One so the streaming session is re-established.
+- **Port 8765 already in use** — the launcher stops previous DeX One server
+  processes before starting; make sure no other service is bound to 8765.
+- **Live wallpaper frozen** — it recovers automatically (watchdog restarts
+  playback); switching the wallpaper in One Settings also resets it.
 
-## Building the installer
+## For developers
 
-Requires the .NET Framework C# compiler (`csc.exe`, included with Windows).
-From the repository root:
+### Architecture
+
+```
+┌──────────────────────────── Windows PC ────────────────────────────┐
+│  Edge kiosk / Tauri shell            (dist/Theme_0.html · Theme_1) │
+│        │  HTTP + WebSocket (/ws/vd video, touch/key/text/scroll)   │
+│  dex_server.py  (stdlib only)  ── ADB / scrcpy-server ──►  Android │
+│        │                                    ▲                      │
+│        └──────── companion APK ◄────────────┘  notifications/icons │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+- **`dex_server.py`** — HTTP server + WebSocket video bridge. Discovers
+  devices, launches apps on virtual displays at the negotiated size/DPI,
+  forwards touch/keyboard/text/scroll, serves icons, wallpapers, display
+  info, and persisted desktop settings (`cursor_settings.json`,
+  `desktop_settings.json`, `layout.json` — all recreated on first run).
+- **`display_profile.py`** — monitor EDID detection (via WMI) → default
+  Android density bucket, with per-monitor overrides persisted in
+  `display_settings.json`.
+- **`dist/`** — the web frontend. `Theme_0.html` is the primary shell
+  (served at `/`); `Theme_1.html` is the alternate theme; `theme-display.js`
+  owns display-density state.
+- **`android-companion/`** — small Kotlin companion app that mirrors
+  notifications/icons/status to the server. Build it with Android Studio /
+  Gradle (`assembleDebug`) and produce `dex-companion.apk`, or use the
+  committed APK at the repo root.
+- **`installer/`** — C# installer/launcher/uninstaller sources and
+  `build_installer.ps1`. The installer embeds the payload (server, frontend,
+  wallpapers, APK), runs elevated, and creates shortcuts.
+- **`src-tauri/`** — an alternative Rust/Tauri shell (work in progress; the
+  Edge-kiosk + Python server path above is the supported experience).
+
+### Run the server manually
+
+```powershell
+python dex_server.py 8765        # then open http://127.0.0.1:8765
+```
+
+### Build the installer
+
+Requires the .NET Framework C# compiler (`csc.exe`, shipped with Windows):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
 ```
 
-This compiles the launcher/uninstaller, packages the payload (server, frontend,
-wallpapers, companion APK) into `DeX One Installer.exe` with the DeX One icon
-and an administrator manifest. The installer creates Desktop and Start Menu
-shortcuts.
+Produces `DeX One Installer.exe` at the repo root (gitignored — attach it to
+a GitHub Release).
 
-## Developing
+### Project structure
 
-See `src-tauri/Cargo.toml` for Rust dependencies. The Python server uses only
-the standard library (Python 3.10+).
+```
+dex_server.py            server: ADB/scrcpy bridge, HTTP + WebSocket
+display_profile.py       monitor EDID → DPI profile
+dist/                    web frontend (themes, logo, favicon)
+wallpapers/              live wallpaper videos (10)
+android-companion/       Kotlin companion app source
+installer/               installer/launcher/uninstaller C# sources
+src-tauri/               alternative Tauri shell (WIP)
+DeX One Launcher.bat/.vbs  manual launch helpers (server + Edge kiosk)
+dex-companion.apk        prebuilt companion (or rebuild from source)
+requirements.txt         stdlib-only note (no third-party packages)
+```
+
+### Contributing
+
+Fork, branch, and open a pull request. Keep server code stdlib-only and
+frontend changes inside `dist/`. Please test window snapping, the shade, and
+One Settings persistence when touching those areas.
 
 ## License
 
-MIT License - see the LICENSE file for details.
+MIT — see [LICENSE](LICENSE). ADB and scrcpy are third-party tools under
+their own licenses; this project does not redistribute them (the installer
+expects them installed or on PATH, aside from the bundled scrcpy server the
+companion flow uses).
+
+---
+
+<div align="center">
+  Made for people who'd rather use their phone like a PC.
+</div>
