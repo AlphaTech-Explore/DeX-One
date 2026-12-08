@@ -29,11 +29,16 @@ via scrcpy, with a Python standard-library backend (nothing to `pip install`).
 
 ## Screenshots
 
-<div align="center">
-  <img src="docs/images/shade.jpg" alt="Quick Settings and notifications shade" width="420" />
-</div>
-
-*Quick Settings and mirrored phone notifications, in one combined shade.*
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/drawer.jpg" alt="App drawer" width="420" /><br /><sub><b>App drawer</b> — every phone app, searchable</sub></td>
+    <td align="center"><img src="docs/images/windows.jpg" alt="Freeform app windows" width="420" /><br /><sub><b>Freeform windows</b> — drag, resize, minimize, maximize</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/snapped.jpg" alt="Snapped split-screen windows" width="420" /><br /><sub><b>Split-screen snapping</b> — drag the seam to resize both</sub></td>
+    <td align="center"><img src="docs/images/settings.jpg" alt="One Settings" width="420" /><br /><sub><b>One Settings</b> — wallpaper, theme, display size, cursor</sub></td>
+  </tr>
+</table>
 
 ## Features
 
