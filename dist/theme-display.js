@@ -14,7 +14,7 @@
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
 
   function clampDpi(value) {
-    const n = Math.round(Number(value) || 190);
+    const n = Math.round(Number(value) || 210);
     return Math.max(MIN_DPI, Math.min(MAX_DPI, n));
   }
 
@@ -30,7 +30,7 @@
     if (!info || info.error) return null;
     state.info = info;
     state.ready = true;
-    document.documentElement.dataset.displayDpi = String(info.effective_dpi || info.default_dpi || 190);
+    document.documentElement.dataset.displayDpi = String(info.effective_dpi || info.default_dpi || 210);
     notify();
     return info;
   }
@@ -61,22 +61,20 @@
   function effectiveDpi(fallback) {
     return state.info && state.info.effective_dpi
       ? clampDpi(state.info.effective_dpi)
-      : clampDpi(fallback || 190);
+      : clampDpi(fallback || 210);
   }
 
   /**
    * Density to request from scrcpy for a virtual display of rw x rh.
    *
-   * A full-screen desktop stream follows the EDID-derived monitor density.
-   * Small freeform / phone-shaped streams keep their phone-friendly density
-   * so Android still picks handset layouts in narrow windows.
+   * Every streamed window follows the density selected in One Settings (or
+   * the EDID-derived Auto value).  The window's shape must not override it:
+   * forcing portrait streams to 320 dpi made apps look identical at every
+   * Display size setting, because Android re-laid them out at the same density.
    */
   function calcDpi(rw, rh, options) {
     const opts = options || {};
-    const base = effectiveDpi(opts.fallback || 190);
-    if (rw >= 1600 && rh >= 900) return base;
-    if (rw < rh) return clampDpi(Math.max(320, base));
-    return clampDpi(Math.max(280, base));
+    return effectiveDpi(opts.fallback || 210);
   }
 
   function describe(info) {

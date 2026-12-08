@@ -25,14 +25,14 @@ CREATE_NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 
 # Android quantized density buckets.  Keeping the result on a bucket avoids
 # fractional densities and matches how Android reports DisplayMetrics.densityDpi.
-DENSITY_BUCKETS = (120, 160, 190, 213, 240, 280, 320, 360, 400, 480, 640)
+DENSITY_BUCKETS = (120, 160, 190, 210, 240, 280, 320, 360, 400, 480, 640)
 
 MIN_DPI = 120
 MAX_DPI = 320
-BASE_DPI = 190
+BASE_DPI = 210
 
 # PPI of a typical 24" 1080p desktop monitor.  A monitor at this physical
-# density gets the mdpi (160) baseline used by Pixel Desktop Mode.
+# density gets the 210 dpi baseline used by Pixel Desktop Mode.
 REFERENCE_PPI = 92.0
 
 DETECT_TTL_SECONDS = 30.0
@@ -317,7 +317,7 @@ def _default_dpi_for(width, height, monitor):
             source = "edid"
 
     if source == "edid":
-        # 160 dpi is the mdpi baseline for a ~24" 1080p monitor.  Density
+        # 210 dpi is the baseline for a ~24" 1080p monitor.  Density
         # follows physical PPI, which keeps UI elements roughly the same
         # physical size on small portable panels and AR glasses.
         raw = BASE_DPI * (ppi / REFERENCE_PPI)
@@ -444,21 +444,10 @@ def set_display_dpi(dpi):
 def dynamic_dpi_for_stream(width, height):
     """Density for a scrcpy virtual display.
 
-    Full-desktop streams follow the monitor's EDID-derived density.  Small
-    phone-shaped windows keep the existing phone-friendly density so apps
-    still render with a handset layout.
+    Every streamed window uses the density chosen in One Settings (Display
+    size), or the EDID-derived Auto value when no override is set.  The window
+    shape deliberately does not change it: overriding phone-shaped windows with
+    a fixed 320 dpi made the slider look broken, because apps then re-laid out
+    identically at every setting.
     """
-    try:
-        width = int(width)
-        height = int(height)
-    except (TypeError, ValueError):
-        width, height = 1920, 1080
-
-    base = get_display_profile()["effective_dpi"]
-    if width >= 1600 and height >= 900:
-        dpi = base
-    elif width < height:
-        dpi = max(320, base)
-    else:
-        dpi = max(280, base)
-    return clamp_dpi(dpi)
+    return clamp_dpi(get_display_profile()["effective_dpi"])

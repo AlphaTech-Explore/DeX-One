@@ -1,0 +1,2 @@
+# DeX One uses only the Python standard library (Python 3.10+).
+# No third-party Python packages are required.

@@ -20,13 +20,18 @@ DeX One transforms your Android device into a desktop-like experience when conne
 
 - Windows 10/11
 - Android device with USB debugging enabled
-- [Python 3.10+](https://www.python.org/downloads/)
+- [Python 3.10+](https://www.python.org/downloads/) (standard library only, no packages to install)
 - [ADB](https://developer.android.com-studio/releases/platform-tools) (included with Android Studio)
 - [scrcpy](https://github.com/Genymobile/scrcpy) for screen mirroring
 
 ## Installation
 
 ### Option 1: Using the Installer
+
+Download `DeX One Installer.exe` from the GitHub Releases page, or build it
+yourself (see "Building the installer" below). The installer runs elevated
+(administrator), installs to `Program Files`, and can create Desktop and
+Start Menu shortcuts.
 
 1. Run `DeX One Installer.exe`
 2. Follow the setup wizard
@@ -35,7 +40,7 @@ DeX One transforms your Android device into a desktop-like experience when conne
 ### Option 2: Manual Setup
 
 1. Clone this repository or download the source
-2. Install dependencies: `pip install -r requirements.txt` (if available)
+2. Make sure `adb` and `scrcpy` are on your PATH (no Python packages needed)
 3. Run `DeX One Launcher.bat` to start the server and Edge kiosk
 
 ## Usage
@@ -49,15 +54,31 @@ DeX One transforms your Android device into a desktop-like experience when conne
 
 - `dex_server.py` - Python HTTP server that handles ADB communication
 - `display_profile.py` - Dynamic DPI calculation based on monitor EDID
-- `src-tauri/` - Rust/Tauri desktop application framework
-- `android-companion/` - Android companion app source
-- `dist/` - Built web frontend (HTML/JS)
+- `dist/` - Web frontend (Theme_0 / Theme_1 HTML themes, JS, logo)
 - `wallpapers/` - Live wallpaper videos
-- `win32_bridge.py` - Windows API bindings for screen capture and input
+- `installer/` - Installer, launcher and uninstaller sources + build script
+- `android-companion/` - Android companion app source (builds `dex-companion.apk`)
+- `src-tauri/` - Rust/Tauri desktop application framework (alternative shell)
+- `DeX One Launcher.bat` / `.vbs` - Start the server and Edge kiosk manually
+
+## Building the installer
+
+Requires the .NET Framework C# compiler (`csc.exe`, included with Windows).
+From the repository root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
+```
+
+This compiles the launcher/uninstaller, packages the payload (server, frontend,
+wallpapers, companion APK) into `DeX One Installer.exe` with the DeX One icon
+and an administrator manifest. The installer creates Desktop and Start Menu
+shortcuts.
 
 ## Developing
 
-See `src-tauri/Cargo.toml` for Rust dependencies and `dex_server.py` for Python setup.
+See `src-tauri/Cargo.toml` for Rust dependencies. The Python server uses only
+the standard library (Python 3.10+).
 
 ## License
 

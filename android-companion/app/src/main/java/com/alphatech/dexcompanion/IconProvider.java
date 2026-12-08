@@ -29,66 +29,12 @@ public class IconProvider extends ContentProvider {
             throw new FileNotFoundException("Missing package name");
         }
 
-        if ("wallpaper".equals(pkg)) {
-            java.io.File wp = new java.io.File(getContext().getFilesDir(), "dex_wallpaper.jpg");
-            if (!wp.exists()) throw new FileNotFoundException("No custom wallpaper");
-            return ParcelFileDescriptor.open(wp, ParcelFileDescriptor.MODE_READ_ONLY);
-        }
-
         if ("settings".equals(pkg)) {
-            java.io.File wp = new java.io.File(getContext().getFilesDir(), "dex_wallpaper.jpg");
-            long mtime = wp.exists() ? wp.lastModified() : 0L;
-            java.io.File tf = new java.io.File(getContext().getFilesDir(), "dex_theme.txt");
-            String theme = "Theme_0";
-            if (tf.exists()) {
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(tf))) {
-                    String line = br.readLine();
-                    if (line != null && !line.trim().isEmpty()) theme = line.trim();
-                } catch (IOException ignored) {}
-            }
-            java.io.File af = new java.io.File(getContext().getFilesDir(), "dex_accent.txt");
-            String accent = "#3b289c";
-            if (af.exists()) {
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(af))) {
-                    String line = br.readLine();
-                    if (line != null && !line.trim().isEmpty()) accent = line.trim();
-                } catch (IOException ignored) {}
-            }
-            java.io.File mf = new java.io.File(getContext().getFilesDir(), "dex_wp_mode.txt");
-            String wpMode = "live";
-            if (mf.exists()) {
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(mf))) {
-                    String line = br.readLine();
-                    if (line != null && !line.trim().isEmpty()) wpMode = line.trim();
-                } catch (IOException ignored) {}
-            }
-            java.io.File lf = new java.io.File(getContext().getFilesDir(), "dex_live.txt");
-            String live = "";
-            if (lf.exists()) {
-                try (java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader(lf))) {
-                    String line = br.readLine();
-                    if (line != null) live = line.trim();
-                } catch (IOException ignored) {}
-            }
-            byte[] json = ("{\"theme\":\"" + theme + "\",\"wp_mtime\":" + mtime
-                    + ",\"accent\":\"" + accent + "\",\"mode\":\"" + wpMode
-                    + "\",\"live\":\"" + live.replace("\"", "") + "\"}")
+            // The companion no longer customizes the desktop: report the fixed
+            // defaults so existing desktop builds keep getting valid JSON.
+            byte[] json = "{\"theme\":\"Theme_0\",\"wp_mtime\":0}"
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8);
-            try {
-                ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
-                new Thread(() -> {
-                    try (FileOutputStream fos = new FileOutputStream(pipe[1].getFileDescriptor())) {
-                        fos.write(json);
-                        fos.flush();
-                    } catch (IOException ignored) {
-                    } finally {
-                        try { pipe[1].close(); } catch (IOException ignored) {}
-                    }
-                }).start();
-                return pipe[0];
-            } catch (IOException e) {
-                throw new FileNotFoundException(e.getMessage());
-            }
+            return pipeBytes(json);
         }
 
         if ("status".equals(pkg)) {

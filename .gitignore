@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 *.pyo
 display_settings.json
+cursor_settings.json
+desktop_settings.json
+layout.json
 
 # Build artifacts
 src-tauri/target/
@@ -20,17 +23,17 @@ dist/icon_cache/
 desktop.ini
 *.lnk
 *.vbs
+!DeX One Launcher.vbs
 
 # Diagnostic screenshots
 dex_baseline.png
 dex_home.png
 diag_vd.jpg
 
-# Release binaries (rebuild from source)
-dex-companion.apk
-
 # Installer
 DeX One Installer.exe
+installer/payload.zip
+installer/*.exe
 
 # Windows-specific
 thumbs.db

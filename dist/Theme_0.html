@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DeX One â€” Theme 0</title>
+  <title>DeX One — Theme 0</title>
   <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -47,11 +47,99 @@
       cursor: var(--t0-cursor), default;
     }
 
-    button, a, input, [role="button"], .t0-win-titlebar, .t0-win-titlebar:active,
+    /* Default every element inside the desktop to the custom arrow so no
+       surface (taskbar, status bar, panels at the screen edges) falls back
+       to a native Windows cursor. Role rules below still win for pointer,
+       text, resize etc. */
+    .desktop-stage, .desktop-stage * {
+      cursor: var(--t0-cursor), default;
+    }
+
+    /* Author-styled scrollbars follow the element's (custom) cursor;
+       native unstyled scrollbars at panel/screen edges show the Windows
+       cursor instead. */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(104, 86, 126, 0.35) transparent;
+    }
+    *::-webkit-scrollbar { width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb {
+      background: rgba(104, 86, 126, 0.35);
+      border-radius: 9999px;
+      cursor: var(--t0-cursor), default;
+    }
+    *::-webkit-scrollbar-track { cursor: var(--t0-cursor), default; }
+
+    button, a, [role="button"],
     .t0-app-btn, .t0-drawer-item, .t0-desk-item, .t0-tb-nav-btn,
     .t0-win-ctrl, .t0-qs-tile, .t0-ctx-item, .t0-overview-btn,
-    .t0-launcher-pill, .t0-status-right, .vd-canvas {
-      cursor: var(--t0-cursor), pointer !important;
+    .t0-launcher-pill, .t0-status-right {
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer !important;
+    }
+
+    input[type="text"], input[type="search"], input[type="email"], input[type="url"],
+    input[type="tel"], input[type="password"], input:not([type]), textarea,
+    [contenteditable="true"], .t0-drawer-search-input {
+      cursor: var(--t0-cursor-text), text !important;
+    }
+
+    input[type="range"] {
+      cursor: var(--t0-cursor-ew, var(--t0-cursor)), ew-resize !important;
+    }
+
+    input[type="color"] {
+      cursor: var(--t0-cursor), default !important;
+    }
+
+    button:disabled, input:disabled, select:disabled, textarea:disabled,
+    [aria-disabled="true"], .t0-set-mini:disabled,
+    .t0-set-range:disabled, .t0-set-color-input:disabled {
+      cursor: var(--t0-cursor-unavailable, var(--t0-cursor)), not-allowed !important;
+    }
+
+    .t0-app-btn[draggable="true"],
+    .t0-desk-item[draggable="true"],
+    .t0-drawer-item[draggable="true"] {
+      cursor: var(--t0-cursor-location, var(--t0-cursor-pointer)), pointer !important;
+    }
+
+    .t0-set-pill {
+      cursor: var(--t0-cursor-help, var(--t0-cursor)), help;
+    }
+
+    .t0-notif-item {
+      cursor: var(--t0-cursor-person, var(--t0-cursor-pointer)), pointer;
+    }
+
+    .vd-canvas {
+      cursor: var(--t0-cursor), default;
+    }
+
+    .t0-cursor-progress,
+    .t0-cursor-progress * {
+      cursor: var(--t0-cursor-progress, var(--t0-cursor)), progress !important;
+    }
+
+    .t0-cursor-wait,
+    .t0-cursor-wait * {
+      cursor: var(--t0-cursor-busy, var(--t0-cursor)), wait !important;
+    }
+
+    /* DeX One shell: never paint the browser's focus ring. Chromium adds it to
+       every focused button, tile, slider and titlebar here, so it read as a
+       stray outline over the desktop, Quick Settings and One Settings. */
+    :focus,
+    :focus-visible {
+      outline: none !important;
+    }
+
+    /* The wallpaper picker keeps its selected ring while it holds focus. */
+    .t0-set-wp[aria-pressed="true"]:focus,
+    .t0-set-wp[aria-pressed="true"]:focus-visible {
+      outline-width: calc(2.4 * var(--u)) !important;
+      outline-style: solid !important;
+      outline-offset: calc(-2.4 * var(--u));
     }
 
     /* Taskbar Right-Side Android Nav Controls */
@@ -75,7 +163,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: inherit;
+      cursor: var(--t0-cursor), default;
       padding: 0;
       transition: background-color 0.14s ease, transform 0.14s ease;
     }
@@ -100,6 +188,100 @@
       height: 100vh;
       overflow: hidden;
       background: #3B3B5A;
+    }
+
+    /* Startup splash: shown from first paint while the desktop, device and
+       app list load in the background; fades out when loading finishes. */
+    .t0-splash {
+      position: absolute;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(18 * var(--u));
+      background: radial-gradient(ellipse 70% 55% at 50% 42%, #3B3358 0%, #211A36 55%, #150F26 100%);
+      opacity: 1;
+      transition: opacity 0.55s ease, visibility 0.55s;
+    }
+
+    .t0-splash.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .t0-splash-logo-wrap {
+      position: relative;
+      width: calc(92 * var(--u));
+      height: calc(92 * var(--u));
+    }
+
+    .t0-splash-logo-wrap::before {
+      content: '';
+      position: absolute;
+      inset: calc(-10 * var(--u));
+      border-radius: 50%;
+      border: calc(2 * var(--u)) solid rgba(255, 122, 26, 0.45);
+      animation: t0SplashRing 1.8s ease-out infinite;
+    }
+
+    .t0-splash-logo {
+      width: 100%;
+      height: 100%;
+      display: block;
+      animation: t0SplashPulse 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes t0SplashPulse {
+      from { transform: scale(0.94); }
+      to { transform: scale(1.05); }
+    }
+
+    @keyframes t0SplashRing {
+      from { transform: scale(0.82); opacity: 0.9; }
+      to { transform: scale(1.25); opacity: 0; }
+    }
+
+    .t0-splash-name {
+      font-size: calc(20 * var(--u));
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: #FFFFFF;
+      text-transform: uppercase;
+    }
+
+    .t0-splash-bar {
+      position: relative;
+      width: calc(130 * var(--u));
+      height: calc(4 * var(--u));
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .t0-splash-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 40%;
+      border-radius: 9999px;
+      background: #FF7A1A;
+      animation: t0SplashSlide 1.2s ease-in-out infinite;
+    }
+
+    @keyframes t0SplashSlide {
+      from { left: -40%; }
+      to { left: 100%; }
+    }
+
+    .t0-splash-sub {
+      font-size: calc(9.5 * var(--u));
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.55);
     }
 
     /* Windows-style marquee selection rectangle drawn on the empty desktop */
@@ -158,7 +340,7 @@
       align-items: center;
       gap: calc(8.5 * var(--u));
       pointer-events: auto;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       padding: calc(2 * var(--u)) calc(4 * var(--u));
       border-radius: 9999px;
       transition: background-color 0.15s ease;
@@ -258,7 +440,7 @@
       display: block;
     }
 
-    /* Quick Settings â€” Android 16 Pixel Desktop panel clone.
+    /* Quick Settings — Android 16 Pixel Desktop panel clone.
        Authored at 372 reference pixels wide and scaled into the 1024x640
        DeX One coordinate system through --qs. */
     .t0-qs-pop {
@@ -328,7 +510,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     .t0-qs-ic-edit svg { width: calc(19 * var(--qs)); height: calc(19 * var(--qs)); }
@@ -424,7 +606,7 @@
       height: 100%;
       margin: 0;
       opacity: 0;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     /* Circular side controls (dark theme + audio output) */
@@ -440,7 +622,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       transition: background 0.16s ease, color 0.16s ease;
     }
 
@@ -471,7 +653,7 @@
       font-weight: 600;
       color: var(--qs-ink);
       white-space: nowrap;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     /* Tiles */
@@ -497,7 +679,7 @@
       font-weight: 600;
       text-align: left;
       line-height: 1.1;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       overflow: hidden;
       white-space: nowrap;
       transition: background 0.16s ease, transform 0.12s ease;
@@ -606,7 +788,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
 
@@ -625,7 +807,7 @@
     .t0-qs-media > .t0-qs-media-btn:nth-child(3) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
     .t0-qs-media > .t0-qs-media-btn:nth-child(4) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
 
-    /* Mirrored notifications â€” the bell shade (never inside Quick Settings). */
+    /* Mirrored notifications — the bell shade (never inside Quick Settings). */
     .t0-sys-btn {
       position: relative;
       border: 0;
@@ -635,7 +817,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     .t0-notif-badge {
@@ -661,20 +843,21 @@
       position: absolute;
       top: calc(28 * var(--u));
       right: calc(14 * var(--u));
-      width: calc(286 * var(--u));
+      /* Same width as the Quick Settings card so the two stack as one shade */
+      width: calc(372 * var(--u) * 0.6);
       max-height: calc(392 * var(--u));
-      padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(11 * var(--u));
-      border-radius: calc(19 * var(--u));
+      padding: calc(10 * var(--u));
+      border-radius: calc(20 * var(--u));
       background: var(--tb-bg);
       color: #1D1B20;
       box-shadow:
-        0 calc(20 * var(--u)) calc(42 * var(--u)) rgba(24, 14, 38, 0.28),
-        0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(24, 14, 38, 0.12),
+        0 calc(24 * var(--u)) calc(48 * var(--u)) rgba(24, 14, 38, 0.26),
+        0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(24, 14, 38, 0.12),
         0 0 0 1px rgba(104, 86, 126, 0.10);
       z-index: 95;
       display: none;
       flex-direction: column;
-      gap: calc(7 * var(--u));
+      gap: calc(9 * var(--u));
       font-family: var(--font-sans);
     }
 
@@ -706,7 +889,7 @@
         0 0 0 1px rgba(104, 86, 126, 0.14);
       backdrop-filter: blur(18px) saturate(1.2);
       pointer-events: auto;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       animation: t0-toast-in 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -799,7 +982,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     .t0-toast-close:hover { background: rgba(104, 86, 126, 0.14); }
@@ -808,74 +991,96 @@
       display: flex;
       align-items: center;
       gap: calc(6 * var(--u));
-      padding: 0 calc(2 * var(--u));
+      padding: 0 calc(3 * var(--u));
     }
 
     .t0-notif-heading {
-      font-size: calc(9 * var(--u));
-      font-weight: 600;
+      font-size: calc(13 * var(--u));
+      font-weight: 500;
+      color: #5F5966;
       flex: 1 1 auto;
     }
 
-    .t0-notif-count {
-      font-size: calc(7.6 * var(--u));
-      font-weight: 600;
-      color: #FFFFFF;
-      background: var(--tb-g-pill);
-      border-radius: 9999px;
-      min-width: calc(14 * var(--u));
-      height: calc(13 * var(--u));
-      padding: 0 calc(4 * var(--u));
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .t0-notif-close {
+    .t0-notif-clear {
       border: 0;
-      background: transparent;
-      color: #49454F;
-      width: calc(18 * var(--u));
-      height: calc(18 * var(--u));
-      border-radius: 50%;
+      background: var(--tb-g-pill);
+      color: #FFFFFF;
+      border-radius: 9999px;
+      height: calc(20 * var(--u));
+      padding: 0 calc(14 * var(--u));
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      font-size: calc(8 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      font-family: var(--font-sans);
+      font-size: calc(8.6 * var(--u));
+      font-weight: 600;
       line-height: 1;
-      padding: 0;
+      transition: background-color 0.14s ease;
     }
 
-    .t0-notif-close:hover { background: rgba(104, 86, 126, 0.12); }
+    .t0-notif-clear:hover { background: var(--tb-g-pill-hover); }
+    .t0-notif-clear[hidden] { display: none; }
 
     .t0-notif-list {
       display: flex;
+      flex: 1 1 auto;
       flex-direction: column;
       gap: calc(6 * var(--u));
       overflow-y: auto;
       min-height: 0;
-      padding-right: calc(1 * var(--u));
+      padding-right: calc(3 * var(--u));
+      scrollbar-width: thin;
+      scrollbar-color: rgba(104, 86, 126, 0.4) transparent;
     }
 
+    .t0-notif-list::-webkit-scrollbar { width: calc(4 * var(--u)); }
+    .t0-notif-list::-webkit-scrollbar-thumb { background: rgba(104, 86, 126, 0.35); border-radius: 9999px; }
+    .t0-notif-list::-webkit-scrollbar-track { background: transparent; }
+
     .t0-notif-item {
-      background: #F1E9F4;
-      border-radius: calc(11 * var(--u));
-      padding: calc(8 * var(--u)) calc(10 * var(--u));
+      background: #EFEDF3;
+      border-radius: calc(14 * var(--u));
+      padding: calc(8 * var(--u)) calc(11 * var(--u));
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: calc(9 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .t0-notif-item:hover { background: #E6E2EE; }
+
+    .t0-notif-fallback {
+      flex: 0 0 auto;
+      width: calc(24 * var(--u));
+      height: calc(24 * var(--u));
+      border-radius: 50%;
+      background: #55466B;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(11 * var(--u));
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .t0-notif-fallback svg { width: 58%; height: 58%; display: block; }
+    .t0-notif-fallback.jio { font-size: calc(8.5 * var(--u)); letter-spacing: 0.01em; }
+
+    .t0-notif-body {
+      flex: 1 1 auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: calc(1.5 * var(--u));
+      overflow: hidden;
     }
 
     .t0-notif-meta {
-      font-size: calc(7.2 * var(--u));
-      font-weight: 600;
-      color: #68567E;
-      letter-spacing: 0.01em;
-    }
-
-    .t0-notif-title {
-      font-size: calc(8.8 * var(--u));
+      font-size: calc(9 * var(--u));
       font-weight: 600;
       color: #1D1B20;
       overflow: hidden;
@@ -884,9 +1089,10 @@
     }
 
     .t0-notif-text {
-      font-size: calc(8.2 * var(--u));
-      color: #49454F;
-      line-height: 1.35;
+      font-size: calc(9 * var(--u));
+      font-weight: 400;
+      color: #221D29;
+      line-height: 1.3;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -909,7 +1115,7 @@
       align-items: center;
       border: none;
       background: transparent;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       outline: none;
       padding: 0;
       z-index: 20;
@@ -1098,15 +1304,15 @@
     /* 1. Google Search / Launcher Pill */
     .t0-launcher-pill {
       position: relative;
-      width: calc(44 * var(--u));
-      height: calc(25.5 * var(--u));
+      width: calc(52 * var(--u));
+      height: calc(30 * var(--u));
       border-radius: 9999px;
       border: none;
       background: var(--tb-g-pill);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       outline: none;
       margin-right: calc(9 * var(--u));
       flex-shrink: 0;
@@ -1124,23 +1330,24 @@
     }
 
     .t0-launcher-pill svg {
-      width: calc(13.5 * var(--u));
-      height: calc(13.5 * var(--u));
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
       display: block;
     }
 
     /* 2. All Apps / Phone Overview Pill */
     .t0-overview-btn {
       position: relative;
-      width: calc(31.5 * var(--u));
-      height: calc(25.5 * var(--u));
+      width: calc(38 * var(--u));
+      height: calc(30 * var(--u));
       border-radius: 9999px;
       border: none;
       background: var(--tb-overview-bg);
+      color: #181716;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       outline: none;
       margin-right: calc(4.5 * var(--u));
       flex-shrink: 0;
@@ -1156,9 +1363,9 @@
       transform: scale(0.94);
     }
 
-    .t0-overview-btn svg {
-      width: calc(11 * var(--u));
-      height: calc(15 * var(--u));
+    .t0-overview-btn img {
+      width: calc(28 * var(--u));
+      height: calc(30 * var(--u));
       display: block;
     }
 
@@ -1178,7 +1385,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       outline: none;
       padding: 0;
       flex-shrink: 0;
@@ -1383,7 +1590,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       padding: 0;
       flex-shrink: 0;
       color: #49454F;
@@ -1422,7 +1629,7 @@
       justify-content: flex-start;
       border: none;
       background: transparent;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       outline: none;
       padding: 0;
       width: 100%;
@@ -1545,7 +1752,7 @@
       text-align: left;
       padding: calc(6 * var(--u)) calc(9 * var(--u));
       border-radius: calc(7 * var(--u));
-      cursor: inherit;
+      cursor: var(--t0-cursor), default;
     }
 
     .t0-ctx-item:hover {
@@ -1571,12 +1778,18 @@
       display: none;
       align-items: center;
       justify-content: center;
-      cursor: inherit;
+      cursor: var(--t0-cursor), default;
       z-index: 2;
     }
 
     .t0-drawer-item:hover .t0-drawer-pin-btn {
       display: flex;
+    }
+
+    .t0-drawer-pin-btn svg {
+      width: calc(8 * var(--u));
+      height: calc(8 * var(--u));
+      display: block;
     }
 
     .t0-desk-custom-col {
@@ -1655,10 +1868,9 @@
       transform: translateY(0);
       opacity: 1;
       color: #1D1B20;
-      background: rgba(252, 249, 255, 0.88);
+      /* Same color as the taskbar while a maximized window is open */
+      background: var(--tb-bg);
       border-bottom: 1px solid rgba(104, 86, 126, 0.10);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
     }
 
     .t0-status-bar.hidden.revealed .t0-status-left {
@@ -1678,7 +1890,7 @@
       pointer-events: auto;
     }
 
-    /* Display size (DPI) tip â€” shown once when a streamed app is maximized */
+    /* Display size (DPI) tip — shown once when a streamed app is maximized */
     .t0-dpi-tip {
       position: absolute;
       left: 50%;
@@ -1734,7 +1946,7 @@
       font-family: var(--font-sans);
       font-size: calc(8.6 * var(--u));
       font-weight: 600;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       transition: background-color 0.15s ease;
     }
 
@@ -1751,7 +1963,7 @@
       font-weight: 600;
       padding: calc(6.5 * var(--u)) calc(6 * var(--u));
       border-radius: 9999px;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     .t0-dpi-tip-skip:hover {
@@ -1773,7 +1985,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
     .t0-dpi-tip-close:hover {
@@ -1788,6 +2000,321 @@
       pointer-events: none;
     }
 
+    /* Split Screen: edge highlight guides when dragging a window to screen edges */
+    .t0-split-edge-guide {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: calc(48 * var(--u));
+      z-index: 45;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .t0-split-edge-guide.left { left: 0; }
+    .t0-split-edge-guide.right { right: 0; }
+    .t0-split-edge-guide.visible {
+      opacity: 1;
+    }
+    .t0-split-edge-guide::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(103, 80, 164, 0.15);
+      border-right: 2px solid rgba(103, 80, 164, 0.6);
+    }
+    .t0-split-edge-guide.right::before { border-right: none; border-left: 2px solid rgba(103, 80, 164, 0.6); }
+    .t0-split-edge-guide::after {
+      content: '◧'; /* Snap indicator icon */
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(103, 80, 164, 0.7);
+      font-size: calc(28 * var(--u));
+      opacity: 0.8;
+    }
+    .t0-split-edge-guide.right::after { content: '◨'; }
+
+    /* Split Screen: vertical divider between snapped windows */
+    .t0-split-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      /* Hit area is wider than the 8u gap and centered on the seam, so it
+         also covers both windows' inner resize handles at the seam. */
+      width: calc(20 * var(--u));
+      z-index: 48;
+      cursor: var(--t0-cursor-ew, var(--t0-cursor)), ew-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      pointer-events: auto;
+    }
+    .t0-split-divider::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(10 * var(--u) - 1px);
+      width: 2px;
+      background: rgba(103, 80, 164, 0.5);
+      box-shadow: 0 0 8px rgba(103, 80, 164, 0.3);
+    }
+    .t0-split-divider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      /* Vertical grip pill (replaces the old circle handle) */
+      width: calc(10 * var(--u));
+      height: calc(30 * var(--u));
+      border-radius: 9999px;
+      background:
+        linear-gradient(rgba(104, 86, 126, 0.55), rgba(104, 86, 126, 0.55)) center 36% / 12px 2px no-repeat,
+        linear-gradient(rgba(104, 86, 126, 0.55), rgba(104, 86, 126, 0.55)) center 50% / 12px 2px no-repeat,
+        linear-gradient(rgba(104, 86, 126, 0.55), rgba(104, 86, 126, 0.55)) center 64% / 12px 2px no-repeat,
+        rgba(255, 255, 255, 0.95);
+      box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(14, 8, 28, 0.25);
+    }
+    .t0-split-divider.dragging::before {
+      background: rgba(103, 80, 164, 0.8);
+      box-shadow: 0 0 12px rgba(103, 80, 164, 0.5);
+    }
+
+    /* Split Screen: partner window thumbnail suggestions */
+    .t0-split-suggestions {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+      z-index: 46;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(8 * var(--u));
+      padding: calc(12 * var(--u));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    .t0-split-suggestions.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .t0-split-suggestion {
+      width: calc(120 * var(--u));
+      height: calc(100 * var(--u));
+      border-radius: calc(10 * var(--u));
+      background: rgba(232, 223, 244, 0.95);
+      box-shadow: 0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(14, 8, 28, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(6 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      pointer-events: auto;
+      border: 2px solid transparent;
+    }
+    .t0-split-suggestion:hover {
+      transform: scale(1.03);
+      box-shadow: 0 calc(6 * var(--u)) calc(16 * var(--u)) rgba(14, 8, 28, 0.3);
+      border-color: rgba(103, 80, 164, 0.4);
+    }
+    .t0-split-suggestion .t0-split-suggestion-icon {
+      width: calc(32 * var(--u));
+      height: calc(32 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .t0-split-suggestion .t0-split-suggestion-icon img,
+    .t0-split-suggestion .t0-split-suggestion-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .t0-split-suggestion .t0-split-suggestion-label {
+      font-size: calc(8 * var(--u));
+      font-weight: 500;
+      color: #1D1B20;
+      text-align: center;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Snap layout menu (appears on hover over maximize button) */
+    /* Snap group indicator: subtle bar showing linked windows */
+    .t0-snap-group-indicator {
+      position: absolute;
+      bottom: calc(-6 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      height: calc(3 * var(--u));
+      border-radius: 9999px;
+      background: rgba(103, 80, 164, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(4 * var(--u));
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    .t0-snap-group-indicator.visible {
+      opacity: 1;
+    }
+    .t0-snap-group-indicator .t0-snap-group-dot {
+      width: calc(3 * var(--u));
+      height: calc(3 * var(--u));
+      border-radius: 50%;
+      background: rgba(103, 80, 164, 0.6);
+    }
+
+    /* Virtual Desktops: collapsible switcher pill on taskbar */
+    .t0-desktop-switcher {
+      position: absolute;
+      right: calc(14 * var(--u));
+      bottom: calc(38 * var(--u));
+      z-index: 102;
+      width: calc(24 * var(--u));
+      height: calc(24 * var(--u));
+      border-radius: 50%;
+      background: var(--tb-bg);
+      box-shadow:
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 10, 26, 0.14),
+        0 0 0 1px rgba(104, 86, 126, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+      padding: 0;
+      border: none;
+    }
+    .t0-desktop-switcher:hover {
+      transform: translateY(calc(-1 * var(--u)));
+      background: var(--tb-overview-hover);
+    }
+    .t0-desktop-switcher .t0-desktop-count {
+      font-size: calc(8.5 * var(--u));
+      font-weight: 600;
+      color: #68567E;
+    }
+    .t0-desktop-switcher .t0-desktop-grid-icon {
+      width: calc(12 * var(--u));
+      height: calc(12 * var(--u));
+      display: block;
+      color: #68567E;
+    }
+
+    /* Virtual Desktops: expanded switcher popup */
+    .t0-desktop-pop {
+      position: absolute;
+      right: calc(14 * var(--u));
+      bottom: calc(66 * var(--u));
+      z-index: 103;
+      width: calc(280 * var(--u));
+      background: var(--tb-bg);
+      border-radius: calc(16 * var(--u));
+      box-shadow:
+        0 calc(12 * var(--u)) calc(32 * var(--u)) rgba(14, 10, 26, 0.24),
+        0 0 0 1px rgba(104, 86, 126, 0.10);
+      display: none;
+      padding: calc(12 * var(--u));
+      flex-direction: column;
+      gap: calc(8 * var(--u));
+    }
+    .t0-desktop-pop.open {
+      display: flex;
+    }
+    .t0-desktop-pop-title {
+      font-size: calc(8.5 * var(--u));
+      font-weight: 600;
+      color: #68567E;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .t0-desktop-list {
+      display: flex;
+      flex-direction: column;
+      gap: calc(4 * var(--u));
+    }
+    .t0-desktop-item {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      padding: calc(8 * var(--u)) calc(10 * var(--u));
+      border-radius: calc(8 * var(--u));
+      background: transparent;
+      border: none;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.12s ease;
+      color: #1D1B20;
+      font-family: var(--font-sans);
+      font-size: calc(9 * var(--u));
+      font-weight: 500;
+    }
+    .t0-desktop-item:hover {
+      background: rgba(104, 86, 126, 0.10);
+    }
+    .t0-desktop-item.active {
+      background: rgba(104, 86, 126, 0.18);
+      font-weight: 600;
+    }
+    .t0-desktop-item .t0-desktop-item-icon {
+      width: calc(20 * var(--u));
+      height: calc(20 * var(--u));
+      border-radius: 4px;
+      background: #E8DFF4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #68567E;
+    }
+    .t0-desktop-item.active .t0-desktop-item-icon {
+      background: #68567E;
+      color: #FFFFFF;
+    }
+    .t0-desktop-item .t0-desktop-item-label {
+      flex: 1;
+    }
+    .t0-desktop-item .t0-desktop-item-shortcut {
+      font-size: calc(7.5 * var(--u));
+      color: #68567E;
+    }
+    .t0-desktop-add-btn {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      padding: calc(8 * var(--u)) calc(10 * var(--u));
+      border-radius: calc(8 * var(--u));
+      background: transparent;
+      border: 1px dashed rgba(104, 86, 126, 0.3);
+      color: #68567E;
+      font-family: var(--font-sans);
+      font-size: calc(9 * var(--u));
+      font-weight: 500;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .t0-desktop-add-btn:hover {
+      background: rgba(104, 86, 126, 0.06);
+      border-color: rgba(104, 86, 126, 0.5);
+    }
+
+    /* Window states for split screen */
     .t0-app-window {
       position: absolute;
       min-width: calc(280 * var(--u));
@@ -1805,6 +2332,32 @@
         0 0 0 1px rgba(255, 255, 255, 0.42);
       outline: none;
       animation: t0WinOpen 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Split screen: snapped windows have no border-radius at the divider side */
+    .t0-app-window.snap-left {
+      border-radius: calc(11 * var(--u));
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(14, 8, 28, 0.28),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
+        0 0 0 1px rgba(255, 255, 255, 0.42);
+    }
+    .t0-app-window.snap-right {
+      border-radius: calc(11 * var(--u));
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(14, 8, 28, 0.28),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
+        0 0 0 1px rgba(255, 255, 255, 0.42);
+    }
+    .t0-app-window.snap-left.snap-partner {
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(14, 8, 28, 0.28),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
+        0 0 0 1px rgba(255, 255, 255, 0.42),
+        0 0 0 calc(1 * var(--u)) rgba(103, 80, 164, 0.3);
+    }
+    .t0-app-window.snap-right.snap-partner {
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(14, 8, 28, 0.28),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
+        0 0 0 1px rgba(255, 255, 255, 0.42),
+        0 0 0 calc(1 * var(--u)) rgba(103, 80, 164, 0.3);
     }
 
     @keyframes t0WinOpen {
@@ -1846,7 +2399,7 @@
       align-items: center;
       justify-content: space-between;
       background: #E8DFF4;
-      cursor: grab;
+      cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
       flex-shrink: 0;
     }
 
@@ -1855,7 +2408,7 @@
     }
 
     .t0-win-titlebar:active {
-      cursor: grabbing;
+      cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
     }
 
     .t0-win-title-left {
@@ -1906,14 +2459,14 @@
     .t0-win-ctrl {
       width: calc(18 * var(--u));
       height: calc(18 * var(--u));
-      border-radius: 50%;
+      border-radius: calc(6 * var(--u));
       border: none;
       background: transparent;
       color: #49454F;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
       padding: 0;
       transition: background-color 0.14s ease, color 0.14s ease;
     }
@@ -1929,9 +2482,11 @@
       color: #1D1B20;
     }
 
+    /* Close: transparent by default; the red tile shows only on hover. */
     .t0-win-ctrl.close:hover {
-      background: rgba(220, 38, 38, 0.14);
-      color: #B91C1C;
+      background: #EF4444;
+      color: #FFFFFF;
+      border-radius: calc(6 * var(--u));
     }
 
     .t0-win-body {
@@ -1954,14 +2509,459 @@
       box-shadow: none;
     }
 
+    /* One Settings (virtual, PC-only app) — Quick Settings visual language */
+    .t0-set-body {
+      display: block;
+      padding: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      align-items: stretch;
+      justify-content: flex-start;
+      background: #F3EDF7;
+      scrollbar-width: thin;
+      scrollbar-color: #B7A8C7 transparent;
+    }
+
+    .t0-set-body::-webkit-scrollbar { width: calc(6 * var(--u)); }
+    .t0-set-body::-webkit-scrollbar-thumb {
+      background: #B7A8C7;
+      border-radius: 9999px;
+    }
+
+    .t0-set {
+      display: flex;
+      flex-direction: column;
+      gap: calc(9 * var(--u));
+      padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(18 * var(--u));
+      min-height: 100%;
+    }
+
+    .t0-set-head {
+      display: flex;
+      align-items: center;
+      gap: calc(9 * var(--u));
+      padding: calc(1 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+    }
+
+    .t0-set-head-ico {
+      width: calc(31 * var(--u));
+      height: calc(31 * var(--u));
+      border-radius: calc(9 * var(--u));
+      background: #E7DDF0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .t0-set-head-ico svg,
+    .t0-set-head-ico img { width: calc(22 * var(--u)); height: calc(22 * var(--u)); }
+    .t0-set-head-ico img { border-radius: calc(6.5 * var(--u)); object-fit: cover; }
+
+    .t0-set-head-text { display: flex; flex-direction: column; gap: calc(1 * var(--u)); min-width: 0; }
+    .t0-set-title { font-size: calc(12 * var(--u)); font-weight: 700; color: #1D1B20; }
+    .t0-set-sub { font-size: calc(8.2 * var(--u)); color: #5B5563; }
+
+    .t0-set-pill {
+      margin-left: auto;
+      font-size: calc(7.2 * var(--u));
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #4F3F63;
+      background: #E9DFF3;
+      padding: calc(3 * var(--u)) calc(7 * var(--u));
+      border-radius: 9999px;
+    }
+
+    .t0-set-label {
+      font-size: calc(7.9 * var(--u));
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #6B6474;
+      padding: calc(3 * var(--u)) calc(3 * var(--u)) 0;
+    }
+
+    .t0-set-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(7 * var(--u));
+    }
+
+    .t0-set-tile {
+      display: flex;
+      align-items: center;
+      gap: calc(7 * var(--u));
+      text-align: left;
+      border: none;
+      border-radius: calc(14 * var(--u));
+      background: #EBE4F2;
+      padding: calc(8 * var(--u)) calc(9 * var(--u));
+      min-height: calc(42 * var(--u));
+      color: #1D1B20;
+      font-family: var(--font-sans);
+      cursor: var(--t0-cursor), default;
+      transition: background-color 0.15s ease, transform 0.12s ease, color 0.15s ease;
+    }
+
+    .t0-set-tile:hover { background: #E3D9EE; }
+    .t0-set-tile:active { transform: scale(0.982); }
+    .t0-set-tile[aria-pressed="true"] { background: #68567E; color: #FFFFFF; }
+    .t0-set-tile[aria-pressed="true"]:hover { background: #5D4C73; }
+
+    .t0-set-tile-ico {
+      flex: 0 0 auto;
+      width: calc(25 * var(--u));
+      height: calc(25 * var(--u));
+      border-radius: 50%;
+      background: #F7F2FB;
+      color: #4F3F63;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+
+    .t0-set-tile-ico svg { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+
+    .t0-set-tile-text {
+      display: flex;
+      flex-direction: column;
+      gap: calc(1.2 * var(--u));
+      min-width: 0;
+    }
+
+    .t0-set-tile-text > span:first-child {
+      font-size: calc(9 * var(--u));
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .t0-set-tile .sub {
+      font-size: calc(7.6 * var(--u));
+      color: #5B5563;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .t0-set-tile[aria-pressed="true"] .sub { color: rgba(255, 255, 255, 0.82); }
+
+    .t0-set-card {
+      background: #FFFFFF;
+      border-radius: calc(14 * var(--u));
+      padding: calc(10 * var(--u)) calc(12 * var(--u));
+      box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.07);
+    }
+
+    .t0-set-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8 * var(--u));
+      font-size: calc(9.3 * var(--u));
+      font-weight: 600;
+      color: #1D1B20;
+    }
+
+    .t0-set-card-head .val { color: #68567E; font-weight: 700; font-size: calc(8.6 * var(--u)); }
+
+    /* One Settings sliders use the same chunky pill track and floating
+       handle language as the Quick Settings sliders. */
+    .t0-set-range {
+      --set-range-fill: #68567E;
+      --set-range-rest: #EBE4F2;
+      --set-range-pct: 0%;
+      appearance: none;
+      -webkit-appearance: none;
+      display: block;
+      width: 100%;
+      height: calc(37 * var(--u));
+      margin: calc(4 * var(--u)) 0 calc(2 * var(--u));
+      background: transparent;
+      accent-color: #68567E;
+      cursor: var(--t0-cursor), default;
+    }
+
+    .t0-set-range::-webkit-slider-runnable-track {
+      height: calc(30 * var(--u));
+      border-radius: calc(15 * var(--u));
+      background:
+        linear-gradient(to right,
+          var(--set-range-fill) 0,
+          var(--set-range-fill) calc(var(--set-range-pct) - calc(9 * var(--u))),
+          transparent calc(var(--set-range-pct) - calc(9 * var(--u))),
+          transparent calc(var(--set-range-pct) + calc(9 * var(--u))),
+          var(--set-range-rest) calc(var(--set-range-pct) + calc(9 * var(--u))),
+          var(--set-range-rest) 100%);
+    }
+
+    .t0-set-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: calc(5.2 * var(--u));
+      height: calc(37 * var(--u));
+      margin-top: calc(-3.5 * var(--u));
+      border: none;
+      border-radius: calc(2.6 * var(--u));
+      background: var(--set-range-fill);
+    }
+
+    .t0-set-range::-moz-range-track {
+      height: calc(30 * var(--u));
+      border-radius: calc(15 * var(--u));
+      background: var(--set-range-rest);
+    }
+
+    .t0-set-range::-moz-range-progress {
+      height: calc(30 * var(--u));
+      border-radius: calc(15 * var(--u));
+      background: var(--set-range-fill);
+    }
+
+    .t0-set-range::-moz-range-thumb {
+      width: calc(5.2 * var(--u));
+      height: calc(37 * var(--u));
+      border: none;
+      border-radius: calc(2.6 * var(--u));
+      background: var(--set-range-fill);
+    }
+
+    .t0-set-range:disabled { opacity: 0.42; }
+
+    .t0-set-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8 * var(--u));
+      font-size: calc(7.6 * var(--u));
+      color: #5B5563;
+    }
+
+    .t0-set-mini {
+      border: none;
+      background: #EDE5F4;
+      color: #4F3F63;
+      font-family: var(--font-sans);
+      font-size: calc(7.6 * var(--u));
+      font-weight: 600;
+      padding: calc(4 * var(--u)) calc(10 * var(--u));
+      border-radius: 9999px;
+      cursor: var(--t0-cursor), default;
+    }
+
+    .t0-set-mini:hover { background: #E3D9EE; }
+    .t0-set-mini:disabled { opacity: 0.5; }
+
+    /* Cursor customiser */
+    .t0-set-cursor-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(9 * var(--u));
+      min-height: calc(58 * var(--u));
+      margin-top: calc(7 * var(--u));
+      border-radius: calc(10 * var(--u));
+      background:
+        repeating-conic-gradient(#E9E2F0 0% 25%, #F8F5FB 0% 50%)
+        50% / calc(10 * var(--u)) calc(10 * var(--u));
+      overflow: hidden;
+    }
+
+    .t0-set-cursor-preview img {
+      display: block;
+      width: calc(28 * var(--u));
+      height: calc(28 * var(--u));
+      object-fit: contain;
+      filter: drop-shadow(0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(30, 20, 40, 0.22));
+    }
+
+    .t0-set-cursor-preview span {
+      font-size: calc(7.4 * var(--u));
+      font-weight: 600;
+      color: #5B5563;
+    }
+
+    .t0-set-cursor-colors {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(7 * var(--u));
+      margin-top: calc(8 * var(--u));
+    }
+
+    .t0-set-field {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(6 * var(--u));
+      font-size: calc(8.2 * var(--u));
+      font-weight: 600;
+      color: #4F4858;
+    }
+
+    .t0-set-field.disabled { opacity: 0.42; }
+
+    .t0-set-color-input {
+      flex: 0 0 auto;
+      width: calc(31 * var(--u));
+      height: calc(19 * var(--u));
+      border: none;
+      border-radius: 9999px;
+      padding: 0;
+      background: transparent;
+      cursor: var(--t0-cursor), default;
+    }
+
+    .t0-set-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .t0-set-color-input::-webkit-color-swatch {
+      border: calc(1 * var(--u)) solid rgba(40, 20, 60, 0.22);
+      border-radius: 9999px;
+    }
+    .t0-set-color-input::-moz-color-swatch {
+      border: calc(1 * var(--u)) solid rgba(40, 20, 60, 0.22);
+      border-radius: 9999px;
+    }
+    .t0-set-color-input:disabled { opacity: 0.42; }
+
+    .t0-set-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: calc(8 * var(--u));
+      margin-top: calc(9 * var(--u));
+      font-size: calc(8.2 * var(--u));
+      font-weight: 600;
+      color: #4F4858;
+    }
+
+    .t0-set-switch {
+      position: relative;
+      width: calc(32 * var(--u));
+      height: calc(18 * var(--u));
+      border: none;
+      border-radius: 9999px;
+      padding: 0;
+      background: #C9BFD3;
+      cursor: var(--t0-cursor), default;
+      transition: background-color 0.16s ease;
+    }
+
+    .t0-set-switch::after {
+      content: '';
+      position: absolute;
+      top: calc(2 * var(--u));
+      left: calc(2 * var(--u));
+      width: calc(14 * var(--u));
+      height: calc(14 * var(--u));
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(30, 20, 40, 0.24);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .t0-set-switch[aria-pressed="true"] { background: #68567E; }
+    .t0-set-switch[aria-pressed="true"]::after { transform: translateX(calc(14 * var(--u))); }
+
+    .t0-set-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(6 * var(--u));
+      margin-top: calc(8 * var(--u));
+      max-height: calc(150 * var(--u));
+      overflow-y: auto;
+      padding-right: calc(2 * var(--u));
+    }
+
+    .t0-set-wp {
+      position: relative;
+      border: none;
+      border-radius: calc(10 * var(--u));
+      overflow: hidden;
+      padding: 0;
+      background: #241F2E;
+      aspect-ratio: 16 / 9;
+      cursor: var(--t0-cursor), default;
+      outline: 0 solid transparent;
+      transition: outline-color 0.15s ease;
+    }
+
+    .t0-set-wp::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #6E6684, #2D304D);
+    }
+
+    .t0-set-wp:nth-child(3n + 2)::before { background: linear-gradient(135deg, #7A6889, #3A3450); }
+    .t0-set-wp:nth-child(3n)::before { background: linear-gradient(135deg, #595577, #242840); }
+
+    .t0-set-wp video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .t0-set-wp-play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: calc(21 * var(--u));
+      height: calc(21 * var(--u));
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .t0-set-wp-play svg { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+
+    .t0-set-wp > span:last-child {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: calc(3 * var(--u)) calc(5 * var(--u));
+      font-family: var(--font-sans);
+      font-size: calc(7 * var(--u));
+      font-weight: 600;
+      color: #FFFFFF;
+      text-align: left;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.74));
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .t0-set-wp[aria-pressed="true"] { outline: calc(2.4 * var(--u)) solid #68567E; outline-offset: calc(-2.4 * var(--u)); }
+    .t0-set-empty { grid-column: 1 / -1; font-size: calc(8 * var(--u)); color: #5B5563; padding: calc(6 * var(--u)) 0; }
+
     .t0-win-resize {
       position: absolute;
       right: 0;
       bottom: 0;
       width: calc(14 * var(--u));
       height: calc(14 * var(--u));
-      cursor: nwse-resize;
-      z-index: 6;
+      cursor: var(--t0-cursor-nwse, var(--t0-cursor)), nwse-resize;
+      z-index: 7;
     }
 
     .t0-win-resize-r {
@@ -1970,7 +2970,7 @@
       right: 0;
       bottom: calc(14 * var(--u));
       width: calc(5 * var(--u));
-      cursor: ew-resize;
+      cursor: var(--t0-cursor-ew, var(--t0-cursor)), ew-resize;
       z-index: 5;
     }
 
@@ -1980,13 +2980,35 @@
       right: calc(14 * var(--u));
       bottom: 0;
       height: calc(5 * var(--u));
-      cursor: ns-resize;
+      cursor: var(--t0-cursor-ns, var(--t0-cursor)), ns-resize;
+      z-index: 5;
+    }
+
+    .t0-win-resize-t {
+      position: absolute;
+      left: calc(14 * var(--u));
+      right: calc(14 * var(--u));
+      top: 0;
+      height: calc(5 * var(--u));
+      cursor: var(--t0-cursor-ns, var(--t0-cursor)), ns-resize;
+      z-index: 5;
+    }
+
+    .t0-win-resize-l {
+      position: absolute;
+      top: calc(24 * var(--u));
+      left: 0;
+      bottom: calc(14 * var(--u));
+      width: calc(5 * var(--u));
+      cursor: var(--t0-cursor-ew, var(--t0-cursor)), ew-resize;
       z-index: 5;
     }
 
     .t0-app-window.maximized .t0-win-resize,
     .t0-app-window.maximized .t0-win-resize-r,
-    .t0-app-window.maximized .t0-win-resize-b {
+    .t0-app-window.maximized .t0-win-resize-b,
+    .t0-app-window.maximized .t0-win-resize-t,
+    .t0-app-window.maximized .t0-win-resize-l {
       display: none;
     }
 
@@ -1999,10 +3021,234 @@
       border-radius: 50%;
       display: block;
     }
+
+    /* The DeX One logo artwork has a thin light border; scale it just enough
+       to fill the round app badge without a pale rim. */
+    .t0-app-circle img.t0-one-logo,
+    .t0-desk-circle img.t0-one-logo,
+    .t0-drawer-icon img.t0-one-logo {
+      transform: scale(1.08);
+    }
+
+    /* ------------------------------------------------------------------
+       Dark theme (One Settings → Dark theme, or the phone's theme).
+       Everything the shell draws itself moves to a charcoal-violet palette:
+       window chrome and controls, taskbar, app drawer, Quick Settings,
+       notification shade, pop-ups, menus and the One Settings app.
+       Phone-app content (icons, streams) is left untouched.
+       ------------------------------------------------------------------ */
+    body.t0-dark {
+      --tb-bg: #1E1826;
+      --tb-g-pill: #6B5A8A;
+      --tb-g-pill-hover: #7A679C;
+      --tb-overview-bg: #2E2638;
+      --tb-overview-hover: #3A3146;
+      --tb-divider: #4A4157;
+      --tb-indicator: #7A7089;
+      --tb-indicator-focus: #C3AFE2;
+      --tb-badge-dot: #E3A6C6;
+      background: #141019;
+    }
+
+    /* Taskbar */
+    body.t0-dark .t0-taskbar {
+      box-shadow:
+        0 -1px 0 rgba(255, 255, 255, 0.06),
+        0 -3px 14px rgba(0, 0, 0, 0.38);
+    }
+
+    body.t0-dark .t0-overview-btn { color: #FFFFFF; }
+    body.t0-dark .t0-tb-nav-btn { color: #D6CEE1; }
+    body.t0-dark .t0-tb-nav-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    body.t0-dark .t0-tb-hover-pill { background: rgba(255, 255, 255, 0.32); }
+
+    /* Quick Settings */
+    body.t0-dark .t0-qs-pop {
+      --qs-tile: #362D42;
+      --qs-tile-strong: #453A52;
+      --qs-active: #6B5A8A;
+      --qs-ink: #EDE7F4;
+      --qs-ink-soft: #B9B0C6;
+      box-shadow:
+        0 calc(24 * var(--qs)) calc(48 * var(--qs)) rgba(0, 0, 0, 0.5),
+        0 calc(3 * var(--qs)) calc(10 * var(--qs)) rgba(0, 0, 0, 0.28),
+        0 0 0 1px rgba(255, 255, 255, 0.07);
+    }
+
+    /* App drawer */
+    body.t0-dark .t0-app-drawer {
+      background: #241E2E;
+      box-shadow:
+        0 calc(10 * var(--u)) calc(32 * var(--u)) rgba(0, 0, 0, 0.48),
+        0 0 0 1px rgba(255, 255, 255, 0.07);
+    }
+
+    body.t0-dark .t0-drawer-search-wrap { background: #332B3F; }
+    body.t0-dark .t0-drawer-search-input { color: #EFEAF5; }
+    body.t0-dark .t0-drawer-search-input::placeholder { color: #EFEAF5; opacity: 0.6; }
+    body.t0-dark .t0-drawer-mic-btn { color: #C4BBCF; }
+    body.t0-dark .t0-drawer-label { color: #EFEAF5; }
+    body.t0-dark .t0-drawer-empty { color: #B9B0C6; }
+    body.t0-dark .t0-drawer-scrollbar-thumb { background: #877AA0; }
+    body.t0-dark .t0-drawer-icon .t0-badge-dot { box-shadow: 0 0 0 calc(0.8 * var(--u)) #241E2E; }
+
+    /* Window chrome */
+    body.t0-dark .t0-app-window {
+      background: #241E2E;
+      box-shadow:
+        0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(0, 0, 0, 0.52),
+        0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.34),
+        0 0 0 1px rgba(255, 255, 255, 0.07);
+    }
+
+    body.t0-dark .t0-app-window.focused {
+      box-shadow:
+        0 calc(18 * var(--u)) calc(46 * var(--u)) rgba(0, 0, 0, 0.6),
+        0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.38),
+        0 0 0 calc(1 * var(--u)) rgba(185, 165, 217, 0.55);
+    }
+
+    body.t0-dark .t0-win-titlebar { background: #241E2E; }
+    body.t0-dark .t0-win-title-left { color: #EDE7F4; }
+    body.t0-dark .t0-app-window:not(.focused) .t0-win-title-left { color: rgba(237, 231, 244, 0.62); }
+    body.t0-dark .t0-win-title-ico { background: #3A3045; }
+    body.t0-dark .t0-win-chevron { color: #C4BBCF; }
+    body.t0-dark .t0-win-ctrl { color: #D6CEE1; }
+    body.t0-dark .t0-win-ctrl:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    body.t0-dark .t0-win-ctrl.close:hover { background: #EF4444; color: #FFFFFF; }
+    body.t0-dark .t0-win-body {
+      background: #17121E;
+      color: #EDE7F4;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    /* One Settings */
+    body.t0-dark .t0-set-body {
+      background: #17121E;
+      scrollbar-color: #5A4F6B transparent;
+    }
+    body.t0-dark .t0-set-body::-webkit-scrollbar-thumb { background: #5A4F6B; }
+    body.t0-dark .t0-set-head-ico { background: #2C2536; }
+    body.t0-dark .t0-set-title { color: #EFEAF5; }
+    body.t0-dark .t0-set-sub { color: #B9B0C6; }
+    body.t0-dark .t0-set-pill { color: #D8CBEF; background: #362C46; }
+    body.t0-dark .t0-set-label { color: #A79DB6; }
+    body.t0-dark .t0-set-tile { background: #2C2536; color: #EFEAF5; }
+    body.t0-dark .t0-set-tile:hover { background: #362E43; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: #756597; }
+    body.t0-dark .t0-set-tile-ico { background: rgba(255, 255, 255, 0.09); color: #D8CBEF; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
+      background: rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+    }
+    body.t0-dark .t0-set-tile .sub { color: #B3A9C0; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] .sub { color: rgba(255, 255, 255, 0.82); }
+    body.t0-dark .t0-set-card {
+      background: #221C2B;
+      box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.34);
+    }
+    body.t0-dark .t0-set-card-head { color: #EFEAF5; }
+    body.t0-dark .t0-set-card-head .val { color: #C8B4E6; }
+    body.t0-dark .t0-set-card-foot { color: #B3A9C0; }
+    body.t0-dark .t0-set-range {
+      --set-range-fill: #B9A5D9;
+      --set-range-rest: #362E43;
+      accent-color: #B9A5D9;
+    }
+    body.t0-dark .t0-set-mini { background: #362E43; color: #D8CBEF; }
+    body.t0-dark .t0-set-mini:hover { background: #413650; }
+    body.t0-dark .t0-set-wp { background: #221C2B; }
+    body.t0-dark .t0-set-wp[aria-pressed="true"] { outline-color: #B9A5D9; }
+    body.t0-dark .t0-set-empty { color: #B3A9C0; }
+    body.t0-dark .t0-set-field,
+    body.t0-dark .t0-set-switch-row { color: #C9C0D5; }
+    body.t0-dark .t0-set-cursor-preview {
+      background:
+        repeating-conic-gradient(#2A2333 0% 25%, #221C2B 0% 50%)
+        50% / calc(10 * var(--u)) calc(10 * var(--u));
+    }
+    body.t0-dark .t0-set-cursor-preview span { color: #B9B0C6; }
+    body.t0-dark .t0-set-switch { background: #4A4157; }
+    body.t0-dark .t0-set-switch[aria-pressed="true"] { background: #8C78AB; }
+
+    /* Notification shade */
+    body.t0-dark .t0-notif-pop { color: #EDE7F4; }
+    body.t0-dark .t0-notif-item { background: #2C2536; }
+    body.t0-dark .t0-notif-meta { color: #EFEAF5; }
+    body.t0-dark .t0-notif-text,
+    body.t0-dark .t0-notif-empty { color: #B9B0C6; }
+    body.t0-dark .t0-notif-heading { color: #C4BBCF; }
+    body.t0-dark .t0-notif-item:hover { background: #352B44; }
+    body.t0-dark .t0-notif-fallback { background: #6B5A8A; }
+
+    /* Windows-style notification pop-ups */
+    body.t0-dark .t0-toast {
+      background: rgba(38, 31, 48, 0.97);
+      color: #EFEAF5;
+      box-shadow:
+        0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    body.t0-dark .t0-toast-icon { background: #3A3045; }
+    body.t0-dark .t0-toast-app { color: #C8B4E6; }
+    body.t0-dark .t0-toast-title { color: #EFEAF5; }
+    body.t0-dark .t0-toast-text { color: #B9B0C6; }
+    body.t0-dark .t0-toast-close { color: #C4BBCF; }
+    body.t0-dark .t0-toast-close:hover { background: rgba(255, 255, 255, 0.1); }
+
+    /* Menus, folder pop-ups and the display-size tip */
+    body.t0-dark .t0-ctx-menu {
+      background: rgba(38, 31, 48, 0.97);
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.5);
+    }
+    body.t0-dark .t0-ctx-item { color: #EFEAF5; }
+    body.t0-dark .t0-ctx-item:hover { background: rgba(255, 255, 255, 0.1); }
+    body.t0-dark .t0-folder-pop {
+      background: rgba(38, 31, 48, 0.94);
+      box-shadow: 0 calc(8 * var(--u)) calc(26 * var(--u)) rgba(0, 0, 0, 0.5);
+    }
+    body.t0-dark .t0-folder-pop-title { color: #EFEAF5; }
+    body.t0-dark .t0-folder-pop .t0-desk-label { color: #B9B0C6; }
+    body.t0-dark .t0-dpi-tip { background: #221C2B; color: #EFEAF5; }
+    body.t0-dark .t0-dpi-tip-body { color: #B9B0C6; }
+    body.t0-dark .t0-dpi-tip-skip,
+    body.t0-dark .t0-dpi-tip-close { color: #C4BBCF; }
+
+    /* Inline-styled system prompts and stream placeholders */
+    body.t0-dark #t0-notif-modal > div,
+    body.t0-dark #t0-companion-modal > div { background: #241E2E !important; }
+    body.t0-dark #t0-notif-modal [style*="color:#1D1B20"],
+    body.t0-dark #t0-companion-modal [style*="color:#1D1B20"],
+    body.t0-dark .t0-win-body [style*="color:#1D1B20"] { color: #EFEAF5 !important; }
+    body.t0-dark #t0-notif-modal [style*="color:#49454F"],
+    body.t0-dark #t0-companion-modal [style*="color:#49454F"],
+    body.t0-dark .t0-win-body [style*="color:#49454F"] { color: #B9B0C6 !important; }
+    body.t0-dark .vd-status { background: #17121E !important; }
+
+    /* Status bar drops in over a dark scrim while a window is maximized */
+    body.t0-dark .t0-status-bar.hidden.revealed {
+      color: #EDE7F4;
+      background: var(--tb-bg);
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
+    body.t0-dark .t0-status-bar.hidden.revealed .t0-status-right:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
   </style>
 </head>
 <body>
   <main class="desktop-stage" id="desktop-stage">
+    <!-- Startup splash: visible from first paint until loading completes -->
+    <div class="t0-splash" id="t0-splash" aria-hidden="true">
+      <div class="t0-splash-logo-wrap">
+        <img class="t0-splash-logo" src="/dex-one-logo.png" alt="" />
+      </div>
+      <div class="t0-splash-name">DeX One</div>
+      <div class="t0-splash-bar"></div>
+      <div class="t0-splash-sub">Starting up</div>
+    </div>
     <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-tsushima-live.mp4) -->
     <canvas id="t0-wallpaper" aria-hidden="true"></canvas>
     <div class="t0-desk-marquee" id="t0-desk-marquee" hidden></div>
@@ -2054,7 +3300,7 @@
       </div>
     </header>
 
-    <!-- Quick Settings â€” Android 16 Pixel Desktop clone -->
+    <!-- Quick Settings — Android 16 Pixel Desktop clone -->
     <section class="t0-qs-pop" id="t0-qs-pop" aria-label="Quick Settings">
       <span id="t0-qs-device" class="t0-qs-sr">No Android device</span>
 
@@ -2100,9 +3346,9 @@
               <path d="M9 20h6"/>
               <path d="M12 16v4"/>
             </svg>
-            <span class="t0-qs-dpi-val" id="t0-dpi-val">Auto Â· 190</span>
+            <span class="t0-qs-dpi-val" id="t0-dpi-val">Auto Â· 210</span>
           </span>
-          <input class="t0-qs-dpi-slider" id="t0-dpi-slider" type="range" min="120" max="320" step="1" value="190" aria-label="Display size" />
+          <input class="t0-qs-dpi-slider" id="t0-dpi-slider" type="range" min="120" max="320" step="1" value="210" aria-label="Display size" />
         </div>
         <button class="t0-qs-round" id="t0-qs-moon" type="button" aria-label="Dark theme">
           <svg viewBox="0 0 24 24" fill="currentColor">
@@ -2183,57 +3429,6 @@
           <span class="label"><span>Hotspot</span><span class="sub" id="t0-qs-hotspot-sub">Off</span></span>
         </button>
 
-        <button class="t0-qs-tile" id="t0-qs-theme" type="button" aria-pressed="false">
-          <span class="glyph">
-            <svg viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="9" fill="#1e1b24"/>
-              <rect x="7.4" y="10.5" width="9.2" height="3" rx="1.5" fill="#e7dfec"/>
-            </svg>
-          </span>
-          <span class="label"><span>Modes</span></span>
-        </button>
-
-        <button class="t0-qs-tile active" type="button">
-          <span class="glyph">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20.5 12a8.5 8.5 0 0 1-14.5 6"/>
-              <path d="M3.5 12A8.5 8.5 0 0 1 18 6"/>
-              <path d="M18 2.5V6h-3.5"/>
-              <path d="M6 21.5V18h3.5"/>
-            </svg>
-          </span>
-          <span class="label"><span>Quick Share</span></span>
-        </button>
-      </div>
-
-      <!-- Media controls -->
-      <div class="t0-qs-media">
-        <button class="t0-qs-media-btn pill" type="button" aria-label="Screen record" style="color:#7A6A8E;">
-          <svg viewBox="0 0 24 24" fill="none">
-            <rect x="3" y="7" width="13" height="10" rx="2.5" fill="currentColor"/>
-            <path d="M16 10.6 21 8v8l-5-2.6z" fill="currentColor"/>
-            <path d="M9.5 9.6v4.8M7.1 12h4.8" stroke="#F1E9F4" stroke-width="1.7" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <button class="t0-qs-media-btn purple" type="button" aria-label="Microphone">
-          <svg viewBox="0 0 24 24" fill="currentColor">
-            <rect x="9" y="2.5" width="6" height="11" rx="3"/>
-            <path d="M6 11a6 6 0 0 0 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            <path d="M12 17v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </button>
-        <button class="t0-qs-media-btn purple" type="button" aria-label="Camera">
-          <svg viewBox="0 0 24 24" fill="none">
-            <rect x="2.5" y="6.5" width="13" height="11" rx="2.5" fill="currentColor"/>
-            <path d="M15.5 10.5 21.5 7v10l-6-3.5z" fill="currentColor"/>
-          </svg>
-        </button>
-        <button class="t0-qs-media-btn pill" id="t0-qs-dark" type="button" aria-label="Dark theme">
-          <svg viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/>
-            <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/>
-          </svg>
-        </button>
       </div>
 
     </section>
@@ -2252,8 +3447,7 @@
     <section class="t0-notif-pop" id="t0-notif-pop" aria-label="Notifications">
       <div class="t0-notif-head">
         <span class="t0-notif-heading">Notifications</span>
-        <span class="t0-notif-count" id="t0-notif-count">0</span>
-        <button class="t0-notif-close" id="t0-notif-close" type="button" aria-label="Close notifications">&#10005;</button>
+        <button class="t0-notif-clear" id="t0-notif-clear" type="button" hidden>Clear all</button>
       </div>
       <div class="t0-notif-list" id="t0-notif-list"></div>
       <div class="t0-notif-empty" id="t0-notif-empty">No notifications</div>
@@ -2277,8 +3471,8 @@
     <!-- Companion Install Consent Modal (Hidden unless DeX One Companion is missing) -->
     <div id="t0-companion-modal" style="position:absolute; inset:0; z-index:250; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
       <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:#E8DFF4; color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
-        <div style="font-size:calc(11 * var(--u)); font-weight:600;">Install DeX One App?</div>
-        <div id="t0-companion-msg" style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is not installed on your connected device. Install it now via ADB to fetch all installed apps, names, icons, and settings?</div>
+        <div style="font-size:calc(11 * var(--u)); font-weight:600;">Install DeX One Companion?</div>
+        <div id="t0-companion-msg" style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is not installed on your phone. It lets this desktop show your phone's apps, icons and notifications. Install it now?</div>
         <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
           <button id="t0-comp-skip" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
           <button id="t0-comp-install" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#68567E; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Install</button>
@@ -2347,13 +3541,15 @@
       <div class="t0-taskbar-track">
         <!-- 1. App Drawer Opener (3 dots + magnifying glass) -->
         <button class="t0-overview-btn" id="t0-btn-search" type="button" aria-label="Search & App Launcher" style="background:transparent; width:calc(28 * var(--u)); margin-right:calc(4 * var(--u));">
-          <svg viewBox="0 0 18 18" fill="none" aria-hidden="true" style="width:calc(13.5 * var(--u)); height:calc(13.5 * var(--u));">
-            <circle cx="5.2" cy="5.2" r="2.2" fill="#1D1B20" />
-            <circle cx="12.6" cy="5.2" r="2.2" fill="#1D1B20" />
-            <circle cx="5.2" cy="12.6" r="2.2" fill="#1D1B20" />
-            <circle cx="12.1" cy="12.1" r="2.0" stroke="#1D1B20" stroke-width="1.45" />
-            <line x1="13.6" y1="13.6" x2="15.7" y2="15.7" stroke="#1D1B20" stroke-width="1.55" stroke-linecap="round" />
-          </svg>
+          <svg width="28" height="30" viewBox="0 0 1600 1600" style="width:100%; height:100%; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));" aria-label="App Drawer Opener" role="img">
+  <circle cx="532" cy="527" r="174" fill="currentColor"/>
+  <circle cx="1067" cy="527" r="174" fill="currentColor"/>
+  <circle cx="532" cy="1076" r="174" fill="currentColor"/>
+  <g>
+    <line x1="1115" y1="1118" x2="1223" y2="1226" stroke="currentColor" stroke-width="58" stroke-linecap="round"/>
+    <circle cx="1030" cy="1033" r="124.5" fill="none" stroke="currentColor" stroke-width="45"/>
+  </g>
+</svg>
           <span class="t0-tooltip">All Apps</span>
         </button>
 
@@ -2530,6 +3726,9 @@
             <path d="M8.4 22.1H27.6C28.1 22.1 28.4 22.5 28.2 23L27.7 24.1C27.5 24.4 27.2 24.6 26.8 24.6H9.2C8.8 24.6 8.5 24.4 8.3 24.1L7.8 23C7.6 22.5 7.9 22.1 8.4 22.1Z" fill="#60A5FA"/>
             <rect x="15.4" y="22.1" width="5.2" height="0.9" rx="0.45" fill="#1D4ED8" fill-opacity="0.45"/>
           </svg>`,
+
+        dexsettings: `
+          <img class="t0-one-logo" src="/dex-one-logo.png" alt="" />`,
 
         settings: `
           <svg viewBox="0 0 36 36" fill="none">
@@ -2767,7 +3966,17 @@
           </svg>`
       };
 
-      const DRAWER_APPS = [];
+      // One Settings is a virtual app: it lives only in this PC desktop and
+      // never installs or launches anything on the phone.
+      const DEX_SETTINGS_APP = {
+        id: 'dexsettings',
+        name: 'One Settings',
+        virtual: 'settings',
+        system: true,
+        phoneOnly: false
+      };
+
+      const DRAWER_APPS = [DEX_SETTINGS_APP];
       const PINNED_APPS = [];
       // Non-pinned opened apps live to the right of the taskbar divider
       const RECENT_APPS = [];
@@ -2828,8 +4037,15 @@
       const customDeskColEl = document.getElementById('t0-desk-custom-col');
       let customDesktopApps = [];
       try {
-        const savedDesk = JSON.parse(localStorage.getItem('t0_desktop_apps') || 'null');
-        if (Array.isArray(savedDesk)) customDesktopApps = savedDesk;
+        const rawDesk = localStorage.getItem('t0_desktop_apps');
+        const savedDesk = JSON.parse(rawDesk || 'null');
+        if (Array.isArray(savedDesk)) {
+          customDesktopApps = savedDesk;
+        } else if (rawDesk === null) {
+          // A brand-new desktop starts with One Settings already on it.
+          customDesktopApps = [{ id: DEX_SETTINGS_APP.id, name: DEX_SETTINGS_APP.name, virtual: 'settings', system: true, phoneOnly: false }];
+          localStorage.setItem('t0_desktop_apps', JSON.stringify(customDesktopApps));
+        }
       } catch {}
 
       function showCtxMenu(x, y, items) {
@@ -2863,7 +4079,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              t0_pinned: PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed })),
+              t0_pinned: PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed, virtual: a.virtual })),
               t0_desktop: customDesktopApps,
               t0_removed_desk: Array.from(removedDefaultDesk),
               t0_win_bounds: JSON.parse(localStorage.getItem('t0_win_bounds') || '{}')
@@ -2887,7 +4103,7 @@
       } catch {}
 
       function savePinnedApps() {
-        const data = PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed }));
+        const data = PINNED_APPS.map((a) => ({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, badge: a.badge, fullBleed: a.fullBleed, dropboxBleed: a.dropboxBleed, virtual: a.virtual }));
         try { localStorage.setItem('t0_pinned_apps', JSON.stringify(data)); } catch {}
         syncT0LayoutToServer();
       }
@@ -2902,6 +4118,7 @@
             name: app.name,
             pkg: app.pkg,
             iconUrl: app.iconUrl,
+            virtual: app.virtual,
             running: isRunning,
             badge: Boolean(app.badge),
             fullBleed: app.bleed === 'full-bleed' || app.fullBleed,
@@ -2982,7 +4199,7 @@
 
       function addToDesktop(app) {
         if (!customDesktopApps.some((a) => a.id === app.id)) {
-          customDesktopApps.push({ id: app.id, name: app.name, pkg: app.pkg, iconUrl: app.iconUrl, bleed: app.bleed });
+          customDesktopApps.push({ id: app.id, name: app.name, pkg: app.pkg, iconUrl: app.iconUrl, bleed: app.bleed, virtual: app.virtual, system: app.system, phoneOnly: app.phoneOnly });
           saveDesktopApps();
           renderCustomDesktopApps();
           renderDrawer(drawerSearchEl.value);
@@ -3180,8 +4397,11 @@
           btn.setAttribute('aria-label', app.name);
           const iconClass = 't0-drawer-icon' + (app.bleed ? ` ${app.bleed}` : '');
           const isOnDesk = customDesktopApps.some((a) => a.id === app.id);
+          const pinIcon = isOnDesk
+            ? '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6h7"/></svg>'
+            : '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 2.5v7M2.5 6h7"/></svg>';
           btn.innerHTML = `
-            <span class="t0-drawer-pin-btn" title="${isOnDesk ? 'Remove from Desktop' : 'Add to Desktop'}">${isOnDesk ? 'âœ“' : '+'}</span>
+            <span class="t0-drawer-pin-btn" title="${isOnDesk ? 'Remove from Desktop' : 'Add to Desktop'}">${pinIcon}</span>
             <span class="${iconClass}">
               ${getAppVisual(app)}
               ${app.badge ? '<span class="t0-badge-dot" aria-hidden="true"></span>' : ''}
@@ -3274,10 +4494,12 @@
       setInterval(pollStartKey, 250);
       pollStartKey();
 
-      /* Keep Edge's own shortcuts (Find, Print, Save, View source, DevTools, â€¦)
-         from opening over the kiosk. Editing shortcuts (Ctrl+A/C/V/X/Z) stay. */
+      /* Keep Edge's own shortcuts (Find, Print, Save, View source, DevTools, …)
+         from opening over the kiosk. Editing shortcuts (Ctrl+A/C/V/X/Z) stay.
+         Windows' own Start+Shift+S / Start+Shift+R are handled by the server's
+         Start-key hook, which replays them to the OS. */
       const BLOCKED_CTRL_KEYS = new Set(['f', 'g', 'p', 's', 'u', 'j', 'h', 'o', 'd', 'e', 'k', 'l', 'n', 'r', 'i', 't', 'w']);
-      const BLOCKED_CTRL_SHIFT_KEYS = new Set(['i', 'j', 'c', 'k', 'm', 'n', 'q']);
+      const BLOCKED_CTRL_SHIFT_KEYS = new Set(['i', 'j', 'c', 'k', 'm', 'n', 'q', 's', 'r']);
       document.addEventListener('keydown', (e) => {
         const key = (e.key || '').toLowerCase();
         const ctrl = e.ctrlKey || e.metaKey;
@@ -3478,7 +4700,10 @@
 
       statusRightEl.addEventListener('click', (e) => {
         e.stopPropagation();
-        qsPopEl.classList.toggle('open');
+        // One combined shade: any click on the status-bar right cluster
+        // opens Quick Settings with Notifications stacked below it, so the
+        // user never has to precisely target the bell icon.
+        setShadeOpen(!(qsPopEl.classList.contains('open') || (notifPop && notifPop.classList.contains('open'))));
       });
 
       // Right-Side Desktop Folders & Icons
@@ -3556,13 +4781,9 @@
         if (folderPopEl.classList.contains('open') && !folderPopEl.contains(e.target)) {
           folderPopEl.classList.remove('open');
         }
-        if (qsPopEl.classList.contains('open') && !qsPopEl.contains(e.target) && !statusRightEl.contains(e.target)) {
-          qsPopEl.classList.remove('open');
-        }
-        if (notifPop && notifPop.classList.contains('open')
-            && !notifPop.contains(e.target) && !(notifBtn && notifBtn.contains(e.target))) {
-          notifPop.classList.remove('open');
-        }
+        const clickInShade = qsPopEl.contains(e.target) || (notifPop && notifPop.contains(e.target))
+          || statusRightEl.contains(e.target) || (notifBtn && notifBtn.contains(e.target));
+        if (!clickInShade) setShadeOpen(false);
       });
 
       // Universal Backend Bridge (Tauri OR Local Python ADB Server) & Freeform Window Manager
@@ -3638,6 +4859,12 @@
       let btEnabled = false;
       let hotspotEnabled = false;
       let darkTheme = false;
+      let darkThemePreferenceSaved = false;
+      try {
+        const savedDark = localStorage.getItem('t0_dark_theme');
+        if (savedDark !== null) { darkThemePreferenceSaved = true; darkTheme = savedDark === '1'; }
+      } catch {}
+      let notifAccessEnabled = false;
       let dataLabel = '';
 
       // Wire Quick Settings Controls to ADB
@@ -3655,7 +4882,6 @@
       const notifBadge = document.getElementById('t0-notif-badge');
       const notifPop = document.getElementById('t0-notif-pop');
       const notifListEl = document.getElementById('t0-notif-list');
-      const notifCountEl = document.getElementById('t0-notif-count');
       const notifEmptyEl = document.getElementById('t0-notif-empty');
       const notifModal = document.getElementById('t0-notif-modal');
       const toastStack = document.getElementById('t0-toast-stack');
@@ -3676,11 +4902,17 @@
       let notifConsentFor = null;
 
       function renderNotificationBadge(count, enabled) {
+        notifAccessEnabled = Boolean(enabled);
+        const setNotifTile = document.querySelector('.t0-set [data-set="notifications"]');
+        if (setNotifTile) {
+          setNotifTile.setAttribute('aria-pressed', String(notifAccessEnabled));
+          const sub = setNotifTile.querySelector('.sub');
+          if (sub) sub.textContent = enabled ? 'On' : 'Off';
+        }
         if (notifBadge) {
           notifBadge.textContent = count > 99 ? '99+' : String(count);
           notifBadge.hidden = count <= 0;
         }
-        if (notifCountEl) notifCountEl.textContent = String(count);
         if (notifBtn) {
           notifBtn.setAttribute('title', count > 0
             ? `${count} notification${count === 1 ? '' : 's'}`
@@ -3688,38 +4920,89 @@
         }
       }
 
+      const notifClearedKeys = new Set();
+
+      // Monochrome shade icon: a dark plum circle with a white glyph/letter,
+      // matching the Android notification shade instead of the full-color
+      // launcher icon.
+      function notifGlyph(n) {
+        const fb = document.createElement('span');
+        fb.className = 't0-notif-fallback';
+        const pkg = String(n.pkg || '').toLowerCase();
+        const app = String(n.app || '').toLowerCase();
+        if (pkg.includes('gmail') || app === 'gmail') {
+          fb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></svg>';
+        } else if (pkg.includes('android.systemui') || pkg === 'android' || app === 'android system') {
+          fb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6.8 7.6 5 4.4M17.2 7.6l1.8-3.2"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M6 10a6 6 0 0 1 12 0v7a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-7Zm3.4 1a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Zm5.2 0a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3Z"/></svg>';
+        } else if (app.includes('jio')) {
+          fb.classList.add('jio');
+          fb.textContent = 'Jio';
+        } else {
+          fb.textContent = String(n.app || '?').trim().charAt(0).toUpperCase();
+        }
+        return fb;
+      }
+
+      function openNotificationApp(n) {
+        if (!n || !n.pkg) return;
+        const known = (typeof DRAWER_APPS !== 'undefined' ? DRAWER_APPS.find((a) => a.pkg === n.pkg || a.id === n.pkg) : null)
+          || PINNED_APPS.find((a) => a.pkg === n.pkg || a.id === n.pkg)
+          || RECENT_APPS.find((a) => a.pkg === n.pkg || a.id === n.pkg);
+        const appObj = known || {
+          id: n.pkg,
+          name: n.app || n.pkg,
+          pkg: n.pkg,
+          iconUrl: activeDevice ? `/api/icon?serial=${encodeURIComponent(activeDevice.serial)}&pkg=${encodeURIComponent(n.pkg)}` : undefined
+        };
+        openAppWindow(appObj);
+      }
+
       function renderNotificationList(items, enabled) {
         if (!notifListEl) return;
-        const sorted = items.slice().sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
+        const visibleItems = items.filter((n) => !notifClearedKeys.has(notifKey(n)));
+        const sorted = visibleItems.slice().sort((a, b) => (Number(b.time) || 0) - (Number(a.time) || 0));
         notifListEl.textContent = '';
         sorted.slice(0, 30).forEach((n) => {
           const item = document.createElement('div');
           item.className = 't0-notif-item';
+          item.append(notifGlyph(n));
+
+          const body = document.createElement('div');
+          body.className = 't0-notif-body';
           const when = Number(n.time)
             ? new Date(Number(n.time)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
             : '';
           const meta = document.createElement('div');
           meta.className = 't0-notif-meta';
           meta.textContent = [n.app || 'App', when].filter(Boolean).join('  \u00b7  ');
-          item.append(meta);
-          if (n.title) {
-            const title = document.createElement('div');
-            title.className = 't0-notif-title';
-            title.textContent = n.title;
-            item.append(title);
-          }
-          if (n.text) {
+          body.append(meta);
+          // Title and text flow together in a clamped 2-line body, like the
+          // Android shade (e.g. "2 new messages \u00b7 2 new messages").
+          const bodyText = n.title && n.text
+            ? (n.title === n.text ? `${n.title} \u00b7 ${n.text}` : `${n.title} ${n.text}`)
+            : (n.title || n.text || '');
+          if (bodyText) {
             const text = document.createElement('div');
             text.className = 't0-notif-text';
-            text.textContent = n.text;
-            item.append(text);
+            text.textContent = bodyText;
+            body.append(text);
           }
+          item.append(body);
+          item.addEventListener('click', () => {
+            notifClearedKeys.add(notifKey(n));
+            renderNotificationList(notifItems || [], notifAccessEnabled);
+            setShadeOpen(false);
+            openNotificationApp(n);
+          });
           notifListEl.append(item);
         });
         if (notifEmptyEl) {
           notifEmptyEl.style.display = sorted.length ? 'none' : '';
           notifEmptyEl.textContent = enabled ? 'No notifications' : 'Notification access is off';
         }
+        const clearBtn = document.getElementById('t0-notif-clear');
+        if (clearBtn) clearBtn.hidden = !sorted.length;
+        renderNotificationBadge(sorted.length, enabled);
       }
 
       // Signal bars + radio generation in the status bar ("5G" + 2 of 4 bars).
@@ -3811,7 +5094,9 @@
         card.append(icon, body, close);
         card.addEventListener('click', () => {
           dismissToast(card);
-          if (notifPop && !notifPop.classList.contains('open') && notifBtn) notifBtn.click();
+          notifClearedKeys.add(notifKey(n));
+          renderNotificationList(notifItems || [], notifAccessEnabled);
+          openNotificationApp(n);
         });
 
         toastStack.append(card);
@@ -3848,19 +5133,115 @@
         notifModal.style.display = 'flex';
       }
 
+      // New users start without the phone companion, and that is what supplies
+      // app icons and notifications. Offer to install it as soon as it is missing.
+      let companionInstallBusy = false;
+
+      function showCompanionInstallPrompt(device, apkAvailable) {
+        const modal = document.getElementById('t0-companion-modal');
+        const btn = document.getElementById('t0-comp-install');
+        const skip = document.getElementById('t0-comp-skip');
+        const msg = document.getElementById('t0-companion-msg');
+        if (!modal || !btn || !skip || !msg) return;
+        const serial = device && device.serial;
+        const deviceName = (device && device.model) || 'your phone';
+        msg.textContent = apkAvailable
+          ? `DeX One Companion is not installed on ${deviceName}. Install it to load your phone's apps, icons and notifications on this desktop.`
+          : `DeX One Companion is not installed on ${deviceName}. Reinstall DeX One so the companion app is included, then try again.`;
+        btn.textContent = 'Install';
+        btn.hidden = !apkAvailable;
+        btn.disabled = !apkAvailable;
+        modal.style.display = 'flex';
+        skip.onclick = () => {
+          modal.style.display = 'none';
+          // The phone may get the app by hand; look once more instead of nagging.
+          setTimeout(async () => {
+            if (!serial) return;
+            try {
+              const cst = await (await fetch(`/api/companion_status?serial=${encodeURIComponent(serial)}`)).json();
+              if (cst.installed) {
+                appsLoadedForSerial = null;
+                refreshNotifications(serial);
+              }
+            } catch {}
+          }, 45000);
+        };
+        btn.onclick = async () => {
+          if (companionInstallBusy || !serial) return;
+          companionInstallBusy = true;
+          btn.disabled = true;
+          btn.textContent = 'Installing\u2026';
+          msg.textContent = `Installing DeX One Companion on ${deviceName}\u2026 keep the phone unlocked and allow the install if it asks.`;
+          let ok = false;
+          try {
+            const res = await fetch('/api/install_companion', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ serial })
+            });
+            const data = await res.json().catch(() => ({}));
+            ok = Boolean(data.ok || data.installed);
+          } catch {}
+          companionInstallBusy = false;
+          btn.textContent = 'Install';
+          btn.disabled = false;
+          if (ok) {
+            modal.style.display = 'none';
+            appsLoadedForSerial = null;
+            refreshNotifications(serial);
+          } else {
+            msg.textContent = `Could not install on ${deviceName}. Unlock the phone, allow "Install via USB" for this computer in Developer options, then press Install again.`;
+          }
+        };
+      }
+
+      // When Quick Settings is open, the notifications card stacks below it
+      // as a separate card (like the Android shade); on its own it docks at
+      // the usual top-right spot.
+      function layoutNotifPop() {
+        if (!notifPop || !notifPop.classList.contains('open')) return;
+        const u = Math.min(window.innerWidth / 1024, window.innerHeight / 640) || 1;
+        if (qsPopEl && qsPopEl.classList.contains('open')) {
+          const qsRect = qsPopEl.getBoundingClientRect();
+          const gap = 8 * u;
+          notifPop.style.top = `${qsRect.bottom + gap}px`;
+          // Stop above the taskbar (34u) with a 10u bottom margin so the
+          // stacked shade never runs off the bottom of the screen; the
+          // list scrolls inside the panel when space runs out.
+          const avail = window.innerHeight - (qsRect.bottom + gap) - 44 * u;
+          notifPop.style.maxHeight = `${Math.max(0, avail)}px`;
+        } else {
+          notifPop.style.top = '';
+          notifPop.style.maxHeight = '';
+        }
+      }
+      window.addEventListener('resize', layoutNotifPop);
+
+      // The whole right side of the status bar is one trigger for the
+      // combined shade (Quick Settings on top, Notifications below).
+      function setShadeOpen(open) {
+        qsPopEl.classList.toggle('open', open);
+        if (notifPop) notifPop.classList.toggle('open', open);
+        if (notifBtn) notifBtn.setAttribute('aria-expanded', String(open));
+        if (open) {
+          if (activeDevice && isHttpBackend) refreshNotifications(activeDevice.serial);
+          layoutNotifPop();
+          setTimeout(layoutNotifPop, 240);
+        } else if (notifPop) {
+          notifPop.style.top = '';
+          notifPop.style.maxHeight = '';
+        }
+      }
+
       if (notifBtn) {
         notifBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const open = notifPop.classList.toggle('open');
-          notifBtn.setAttribute('aria-expanded', String(open));
-          if (open) {
-            qsPopEl.classList.remove('open');
-            if (activeDevice && isHttpBackend) refreshNotifications(activeDevice.serial);
-          }
+          setShadeOpen(!(qsPopEl.classList.contains('open') || notifPop.classList.contains('open')));
         });
       }
-      document.getElementById('t0-notif-close')?.addEventListener('click', () => {
-        if (notifPop) notifPop.classList.remove('open');
+      document.getElementById('t0-notif-clear')?.addEventListener('click', () => {
+        (notifItems || []).forEach((n) => notifClearedKeys.add(notifKey(n)));
+        renderNotificationList(notifItems || [], notifAccessEnabled);
       });
 
       const notifAllowBtn = document.getElementById('t0-notif-allow');
@@ -3903,16 +5284,23 @@
       const qsVolVal = document.getElementById('t0-qs-vol-val');
 
       function setDarkUi(on) {
+        document.body.classList.toggle('t0-dark', on);
         [qsThemeBtn, qsMoonBtn, qsDarkBtn].forEach((btn) => {
           if (!btn) return;
           btn.classList.toggle('active', on);
           btn.setAttribute('aria-pressed', String(on));
         });
+        const setDarkTile = document.querySelector('.t0-set [data-set="dark"]');
+        if (setDarkTile) setDarkTile.setAttribute('aria-pressed', String(on));
+        window.dispatchEvent(new CustomEvent('t0-theme-changed', { detail: { dark: on } }));
       }
 
       function toggleDarkTheme() {
         darkTheme = !darkTheme;
+        darkThemePreferenceSaved = true;
         setDarkUi(darkTheme);
+        try { localStorage.setItem('t0_dark_theme', darkTheme ? '1' : '0'); } catch {}
+        saveDesktopSettings({ dark: darkTheme });
         if (activeDevice && hasBackend) bridgeInvoke('adb_theme', { serial: activeDevice.serial, dark: darkTheme }).catch(() => {});
       }
 
@@ -3984,7 +5372,13 @@
       });
 
       document.getElementById('t0-qs-collapse')?.addEventListener('click', () => {
-        qsPopEl.classList.remove('open');
+        setShadeOpen(false);
+      });
+
+      // The gear in Quick Settings opens the One Settings app (PC-only).
+      document.querySelector('.t0-qs-ic-settings')?.addEventListener('click', () => {
+        setShadeOpen(false);
+        openAppWindow(DEX_SETTINGS_APP);
       });
 
       // Display size: the first pill is the EDID-derived density control.  Its
@@ -4074,8 +5468,131 @@
       const taskbarEl = document.getElementById('t0-taskbar');
       const taskbarHoverZone = document.getElementById('t0-tb-hover-zone');
       let autoHideTaskbarOnMax = false;
+      try { autoHideTaskbarOnMax = localStorage.getItem('t0_autohide_taskbar') === '1'; } catch {}
       let zCounter = 50;
       let openOffset = 0;
+
+      // ============================================================
+      // Split Screen (Window Snapping) — Googlebook OS feature
+      // ============================================================
+      const SPLIT_THRESH = 80; // px from edge to trigger snap (increased for easier snapping)
+      const snapGroups = new Map(); // win -> partner win
+      const snapLayouts = new Map(); // win -> {type: 'split'|'partial', ratio?: number}
+
+      // Split screen UI elements (created once, reused)
+      const splitEdgeGuides = {
+        left: createSplitEdgeGuide('left'),
+        right: createSplitEdgeGuide('right')
+      };
+      const splitSuggestionsEl = document.createElement('div');
+      splitSuggestionsEl.className = 't0-split-suggestions';
+      windowsLayer.appendChild(splitSuggestionsEl);
+
+      // Virtual Desktops
+      const desktops = [{ id: 0, name: 'Desktop 1', windows: new Set() }];
+      let activeDesktopId = 0;
+      let desktopSwitcherBtn = null;
+      let desktopPopEl = null;
+
+      function createSplitEdgeGuide(side) {
+        const el = document.createElement('div');
+        el.className = `t0-split-edge-guide ${side}`;
+        windowsLayer.appendChild(el);
+        return el;
+      }
+
+      function createDesktopSwitcher() {
+        const btn = document.createElement('button');
+        btn.className = 't0-desktop-switcher';
+        btn.innerHTML = `
+          <svg class="t0-desktop-grid-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+          </svg>
+        `;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          desktopPopEl?.classList.toggle('open');
+        });
+        return btn;
+      }
+
+      function createDesktopPop() {
+        const pop = document.createElement('div');
+        pop.className = 't0-desktop-pop';
+        pop.innerHTML = `
+          <div class="t0-desktop-pop-title">Desktops</div>
+          <div class="t0-desktop-list" id="t0-desktop-list"></div>
+          <button class="t0-desktop-add-btn" id="t0-desktop-add">
+            <svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="6" y1="2" x2="6" y2="10"/><line x1="2" y1="6" x2="10" y2="6"/></svg>
+            New Desktop
+          </button>
+        `;
+        pop.querySelector('#t0-desktop-add')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          addDesktop();
+        });
+        return pop;
+      }
+
+      function addDesktop() {
+        const id = desktops.length;
+        const name = `Desktop ${id + 1}`;
+        desktops.push({ id, name, windows: new Set() });
+        renderDesktopList();
+        desktopPopEl?.classList.remove('open');
+      }
+
+      function renderDesktopList() {
+        const list = desktopPopEl?.querySelector('#t0-desktop-list');
+        if (!list) return;
+        list.innerHTML = '';
+        desktops.forEach((d) => {
+          const item = document.createElement('button');
+          item.className = `t0-desktop-item ${d.id === activeDesktopId ? 'active' : ''}`;
+          item.innerHTML = `
+            <div class="t0-desktop-item-icon">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2">
+                <rect x="1" y="1" width="10" height="10" rx="1"/>
+              </svg>
+            </div>
+            <span class="t0-desktop-item-label">${d.name}</span>
+            <span class="t0-desktop-item-shortcut">${d.id === 0 ? '' : 'Alt+' + d.id}</span>
+          `;
+          item.addEventListener('click', () => switchDesktop(d.id));
+          list.appendChild(item);
+        });
+      }
+
+      function switchDesktop(id) {
+        if (id === activeDesktopId) return;
+        const prevDesktop = desktops.find(d => d.id === activeDesktopId);
+        const newDesktop = desktops.find(d => d.id === id);
+        if (!prevDesktop || !newDesktop) return;
+
+        // Move windows between desktops
+        [...prevDesktop.windows].forEach(winId => {
+          const win = windowsLayer.querySelector(`[data-win-app="${winId}"]`);
+          if (win) {
+            const wasSnapped = isSnapped(win);
+            if (wasSnapped) unpairWindows(win);
+            win.dataset.desktop = id;
+            newDesktop.windows.add(winId);
+          }
+        });
+
+        activeDesktopId = id;
+        renderDesktopList();
+        desktopPopEl?.classList.remove('open');
+
+        // Show only windows on this desktop
+        windowsLayer.querySelectorAll('.t0-app-window').forEach(win => {
+          const winDesktop = Number(win.dataset.desktop) || 0;
+          win.style.display = (winDesktop === id || !win.dataset.desktop) ? 'flex' : 'none';
+        });
+
+        updateSplitSuggestions(null);
+      }
 
       // The window visually on top of the stack (highest z-index that is showing).
       function topVisibleWindow() {
@@ -4120,20 +5637,461 @@
 
       function updateTaskbarAutoHide() {
         const visible = Array.from(windowsLayer.querySelectorAll('.t0-app-window')).filter((w) => w.style.display !== 'none');
-        const top = topVisibleWindow();
-        // The status bar only steps aside when the window covering the screen is
-        // the active one.  A floating window brought up over a maximized app
-        // brings the bar back, so it never hides while you have windows to manage.
-        const hasMax = Boolean(top && top.classList.contains('maximized'));
-        if (hasMax && !statusBarEl.classList.contains('hidden')) qsPopEl.classList.remove('open');
+        // A maximized window anywhere in the stack (not just on top) keeps
+        // the shell in maximized mode: floating windows opened over a
+        // maximized app do not bring the status bar back, and with
+        // auto-hide on they do not bring the taskbar back either.
+        const hasMax = visible.some((w) => w.classList.contains('maximized'));
+        if (hasMax && !statusBarEl.classList.contains('hidden')) setShadeOpen(false);
         statusBarEl.classList.toggle('hidden', hasMax);
         if (!hasMax) statusBarEl.classList.remove('revealed');
-        visible.forEach((w) => w.classList.toggle('autohide-tb', hasMax && w === top && autoHideTaskbarOnMax));
+        visible.forEach((w) => w.classList.toggle('autohide-tb', autoHideTaskbarOnMax && w.classList.contains('maximized')));
         const shouldHide = hasMax && autoHideTaskbarOnMax;
         taskbarEl.classList.toggle('autohide', shouldHide);
         taskbarHoverZone.classList.toggle('active', shouldHide);
         if (!shouldHide) taskbarEl.classList.remove('revealed');
       }
+
+      // ============================================================
+      // Split Screen: Global functions
+      // ============================================================
+
+      function isSnapped(win) {
+        return win.dataset.snapped === 'left' || win.dataset.snapped === 'right';
+      }
+
+      function findSnappedWindow(side) {
+        const wins = windowsLayer.querySelectorAll('.t0-app-window');
+        for (const win of wins) {
+          if (win.dataset.snapped === side && win.style.display !== 'none') {
+            return win;
+          }
+        }
+        return null;
+      }
+
+      // Persist every window's bounds. Snap/divider flows live outside the
+      // per-window closure that defines its own saveWinBounds, so they need
+      // this IIFE-level version (without it they threw ReferenceError and
+      // pairing never completed).
+      function saveWinBounds() {
+        try {
+          const allBounds = JSON.parse(localStorage.getItem('t0_win_bounds') || '{}');
+          windowsLayer.querySelectorAll('.t0-app-window').forEach((w) => {
+            if (w.classList.contains('maximized') || !w.dataset.winApp) return;
+            allBounds[w.dataset.winApp] = {
+              width: w.style.width,
+              height: w.style.height,
+              left: w.style.left,
+              top: w.style.top,
+              phoneOnly: allBounds[w.dataset.winApp]?.phoneOnly || false
+            };
+          });
+          localStorage.setItem('t0_win_bounds', JSON.stringify(allBounds));
+          syncT0LayoutToServer();
+        } catch {}
+      }
+
+      function clearSnapState(win) {
+        win.classList.remove('snap-left', 'snap-right', 'snap-partner');
+        win.dataset.snapped = '';
+        win.style.borderRadius = '';
+      }
+
+      function pairWindows(win1, win2, side1) {
+        const side2 = side1 === 'left' ? 'right' : 'left';
+        
+        // Update snap states
+        win1.dataset.snapped = side1;
+        win2.dataset.snapped = side2;
+        
+        // Update classes
+        win1.classList.add(side1 === 'left' ? 'snap-left' : 'snap-right', 'snap-partner');
+        win2.classList.add(side2 === 'left' ? 'snap-left' : 'snap-right', 'snap-partner');
+        win1.style.borderRadius = '';
+        win2.style.borderRadius = '';
+        
+        // Position windows
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const taskbarH = 34 * statusUnit();
+        const titlebarH = 24 * statusUnit();
+        const dividerW = 8 * statusUnit();
+        const availableH = screenH - taskbarH;
+        
+        if (side1 === 'left') {
+          win1.style.left = '0px';
+          win1.style.top = `${titlebarH}px`;
+          win1.style.width = `${(screenW - dividerW) / 2}px`;
+          win1.style.height = `${availableH}px`;
+          
+          win2.style.left = `${(screenW + dividerW) / 2}px`;
+          win2.style.top = `${titlebarH}px`;
+          win2.style.width = `${(screenW - dividerW) / 2}px`;
+          win2.style.height = `${availableH}px`;
+        } else {
+          win2.style.left = '0px';
+          win2.style.top = `${titlebarH}px`;
+          win2.style.width = `${(screenW - dividerW) / 2}px`;
+          win2.style.height = `${availableH}px`;
+          
+          win1.style.left = `${(screenW + dividerW) / 2}px`;
+          win1.style.top = `${titlebarH}px`;
+          win1.style.width = `${(screenW - dividerW) / 2}px`;
+          win1.style.height = `${availableH}px`;
+        }
+
+        // Create snap group
+        snapGroups.set(win1, win2);
+        snapGroups.set(win2, win1);
+        createDivider(side1 === 'left' ? win1 : win2, side1 === 'left' ? win2 : win1);
+
+        // Show snap group indicator
+        showSnapGroupIndicator(win1, win2);
+
+        // Hide suggestions
+        updateSplitSuggestions(null);
+
+        focusWindow(win1);
+      }
+
+      function unpairWindows(win) {
+        const partner = snapGroups.get(win);
+        if (!partner) return;
+
+        clearSnapState(win);
+        clearSnapState(partner);
+        partner.dataset.snapped = '';
+        partner.style.display = 'flex';
+        partner.style.width = '';
+        partner.style.height = '';
+        partner.style.left = '';
+        partner.style.top = '';
+
+        snapGroups.delete(win);
+        snapGroups.delete(partner);
+
+        if (dividerEl && (dividerEl._leftWin === win || dividerEl._leftWin === partner
+            || dividerEl._rightWin === win || dividerEl._rightWin === partner)) {
+          dividerEl.remove();
+          dividerEl = null;
+        }
+
+        hideSnapGroupIndicator();
+        updateSplitSuggestions(null);
+      }
+
+      function showSplitSuggestions(side) {
+        const otherSide = side === 'left' ? 'right' : 'left';
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const taskbarH = 34 * statusUnit();
+        
+        // Get open windows that aren't already snapped
+        const openWins = [...windowsLayer.querySelectorAll('.t0-app-window')]
+          .filter(w => w.style.display !== 'none' && !isSnapped(w));
+        
+        if (openWins.length === 0) {
+          splitSuggestionsEl.classList.remove('visible');
+          return;
+        }
+
+        splitSuggestionsEl.innerHTML = '';
+        splitSuggestionsEl.style.left = side === 'left' ? '50%' : '0';
+        splitSuggestionsEl.style.right = side === 'right' ? '50%' : 'auto';
+        splitSuggestionsEl.style.transform = side === 'left' ? 'translateX(-50%)' : 'none';
+        splitSuggestionsEl.style.top = `${taskbarH}px`;
+        splitSuggestionsEl.style.height = `${screenH - taskbarH - 24 * statusUnit()}px`;
+        
+        openWins.slice(0, 4).forEach(win => {
+          const suggestion = document.createElement('div');
+          suggestion.className = 't0-split-suggestion';
+          const iconEl = win.querySelector('.t0-win-title-ico') || win.querySelector('.t0-app-circle') || win.querySelector('.vd-status');
+          suggestion.innerHTML = `
+            <div class="t0-split-suggestion-icon">
+              ${iconEl ? iconEl.innerHTML : '<span style="color:#68567E;font-weight:600;">App</span>'}
+            </div>
+            <span class="t0-split-suggestion-label">${win.dataset.winApp || 'Window'}</span>
+          `;
+          suggestion.addEventListener('click', () => {
+            if (dragState?.win) {
+              pairWindows(dragState.win, win, side);
+              dragState = null;
+            }
+          });
+          splitSuggestionsEl.appendChild(suggestion);
+        });
+        
+        splitSuggestionsEl.classList.add('visible');
+      }
+
+      function updateSplitSuggestions(side) {
+        if (side) {
+          showSplitSuggestions(side);
+        } else {
+          splitSuggestionsEl.classList.remove('visible');
+          splitSuggestionsEl.innerHTML = '';
+        }
+      }
+
+      // Snap group indicator
+      let snapGroupIndicatorEl = null;
+      function showSnapGroupIndicator(win1, win2) {
+        hideSnapGroupIndicator();
+        snapGroupIndicatorEl = document.createElement('div');
+        snapGroupIndicatorEl.className = 't0-snap-group-indicator visible';
+        snapGroupIndicatorEl.innerHTML = `
+          <span class="t0-snap-group-dot"></span>
+          <span class="t0-snap-group-dot"></span>
+        `;
+        document.body.appendChild(snapGroupIndicatorEl);
+      }
+
+      function hideSnapGroupIndicator() {
+        if (snapGroupIndicatorEl) {
+          snapGroupIndicatorEl.remove();
+          snapGroupIndicatorEl = null;
+        }
+      }
+
+      // Divider bar with resize and swap
+      let dividerEl = null;
+
+      function createDivider(leftWin, rightWin) {
+        if (dividerEl) dividerEl.remove();
+        
+        dividerEl = document.createElement('div');
+        dividerEl.className = 't0-split-divider';
+        dividerEl._leftWin = leftWin;
+        dividerEl._rightWin = rightWin;
+        windowsLayer.appendChild(dividerEl);
+        
+        // Position divider on the seam between the two windows, above
+        // both (windows carry large inline z-indexes from focusing).
+        const taskbarH = 34 * statusUnit();
+        dividerEl.style.zIndex = '999999';
+        dividerEl.style.left = `${leftWin.getBoundingClientRect().right + 4 * statusUnit() - 10 * statusUnit()}px`;
+        dividerEl.style.top = `${24 * statusUnit()}px`;
+        dividerEl.style.height = `${window.innerHeight - taskbarH}px`;
+
+        // Swap on double-click
+        dividerEl.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          swapSplitWindows(leftWin, rightWin);
+        });
+
+        // Drag to resize
+        dividerEl.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          
+          dividerEl.classList.add('dragging');
+          const startX = e.clientX;
+          const initialLeftWidth = leftWin.style.width;
+          const screenW = window.innerWidth;
+          const dividerW = 8 * statusUnit();
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const minSize = 280 * statusUnit();
+            const maxLeftWidth = screenW - dividerW - minSize;
+            const newLeftWidth = Math.max(minSize, Math.min(maxLeftWidth, 
+              Number(initialLeftWidth.replace('px', '')) + dx));
+            
+            // Resize both windows
+            leftWin.style.width = `${newLeftWidth}px`;
+            rightWin.style.width = `${screenW - dividerW - newLeftWidth}px`;
+            leftWin.style.left = '0px';
+            rightWin.style.left = `${newLeftWidth + dividerW}px`;
+            
+            // Update divider position (centered on the seam gap)
+            dividerEl.style.left = `${newLeftWidth + dividerW / 2 - 10 * statusUnit()}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            dividerEl.classList.remove('dragging');
+            saveWinBounds();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+      }
+
+      function swapSplitWindows(leftWin, rightWin) {
+        const leftRect = leftWin.getBoundingClientRect();
+        const rightRect = rightWin.getBoundingClientRect();
+        const dividerW = 8 * statusUnit();
+        
+        // Swap positions and sizes
+        leftWin.style.left = `${rightRect.left}px`;
+        leftWin.style.width = `${rightRect.width}px`;
+        rightWin.style.left = `${leftRect.left}px`;
+        rightWin.style.width = `${leftRect.width}px`;
+        
+        // Update divider position
+        dividerEl.style.left = `${leftRect.left + leftRect.width + dividerW / 2 - 10 * statusUnit()}px`;
+        
+        // Update snap classes
+        leftWin.classList.remove('snap-left');
+        leftWin.classList.add('snap-right');
+        rightWin.classList.remove('snap-right');
+        rightWin.classList.add('snap-left');
+        
+        // Update dataset
+        leftWin.dataset.snapped = 'right';
+        rightWin.dataset.snapped = 'left';
+        
+        saveWinBounds();
+      }
+
+      function snapToSplit(win, side) {
+        if (isSnapped(win)) unpairWindows(win);
+        
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const taskbarH = 34 * statusUnit();
+        const titlebarH = 24 * statusUnit();
+        const availableH = screenH - taskbarH;
+        const halfWidth = screenW / 2;
+
+        // Check for existing partner
+        const otherSide = side === 'left' ? 'right' : 'left';
+        const existingPartner = findSnappedWindow(otherSide);
+        
+        if (existingPartner && existingPartner !== win) {
+          // Pair with existing
+          pairWindows(win, existingPartner, side);
+        } else {
+          // Just snap to side, show suggestions
+          clearSnapState(win);
+          win.style.left = side === 'left' ? '0px' : `${screenW / 2}px`;
+          win.style.top = `${titlebarH}px`;
+          win.style.width = `${halfWidth}px`;
+          win.style.height = `${availableH}px`;
+          win.dataset.snapped = side;
+          win.classList.add(side === 'left' ? 'snap-left' : 'snap-right');
+          win.classList.remove('maximized');
+          win.style.borderRadius = '';
+          saveWinBounds();
+          showSplitSuggestions(side);
+        }
+
+        focusWindow(win);
+      }
+
+      function snapToPartial(win, side, ratio) {
+        if (isSnapped(win)) unpairWindows(win);
+        
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const taskbarH = 34 * statusUnit();
+        const titlebarH = 24 * statusUnit();
+        const dividerW = 8 * statusUnit();
+        const availableH = screenH - taskbarH;
+        
+        // Large side gets ratio, small side gets 1-ratio
+        const largeWidth = screenW * ratio;
+        const smallWidth = screenW - largeWidth - dividerW;
+        
+        const otherSide = side === 'left' ? 'right' : 'left';
+        const existingPartner = findSnappedWindow(otherSide);
+        
+        if (existingPartner && existingPartner !== win) {
+          // Pair with existing, win gets the larger portion
+          if (side === 'left') {
+            win.style.left = '0px';
+            win.style.width = `${largeWidth}px`;
+            existingPartner.style.left = `${largeWidth + dividerW}px`;
+            existingPartner.style.width = `${smallWidth}px`;
+          } else {
+            existingPartner.style.left = '0px';
+            existingPartner.style.width = `${smallWidth}px`;
+            win.style.left = `${smallWidth + dividerW}px`;
+            win.style.width = `${largeWidth}px`;
+          }
+          
+          win.style.top = `${titlebarH}px`;
+          win.style.height = `${availableH}px`;
+          existingPartner.style.top = `${titlebarH}px`;
+          existingPartner.style.height = `${availableH}px`;
+          
+          win.dataset.snapped = side;
+          existingPartner.dataset.snapped = otherSide;
+          
+          win.classList.add(side === 'left' ? 'snap-left' : 'snap-right', 'snap-partner');
+          existingPartner.classList.add(otherSide === 'left' ? 'snap-left' : 'snap-right', 'snap-partner');
+          
+          pairWindows(win, existingPartner, side);
+          saveWinBounds();
+        } else {
+          // Just snap with partial ratio
+          clearSnapState(win);
+          if (side === 'left') {
+            win.style.left = '0px';
+            win.style.width = `${largeWidth}px`;
+          } else {
+            win.style.left = `${screenW - largeWidth}px`;
+            win.style.width = `${largeWidth}px`;
+          }
+          win.style.top = `${titlebarH}px`;
+          win.style.height = `${availableH}px`;
+          win.dataset.snapped = side;
+          win.classList.add(side === 'left' ? 'snap-left' : 'snap-right');
+          win.classList.remove('maximized');
+          win.style.borderRadius = '';
+          saveWinBounds();
+          showSplitSuggestions(side);
+        }
+
+        focusWindow(win);
+      }
+
+      function snapToEdge(win, side) {
+        const screenW = window.innerWidth;
+        const screenH = window.innerHeight;
+        const taskbarH = 34 * statusUnit();
+        const titlebarH = 24 * statusUnit();
+        const availableH = screenH - taskbarH - titlebarH;
+        
+        if (side === 'left') {
+          win.style.left = '0px';
+          win.style.top = `${titlebarH}px`;
+          win.style.width = `${screenW / 2}px`;
+          win.style.height = `${availableH}px`;
+          win.classList.add('snap-left');
+        } else {
+          win.style.left = `${screenW / 2}px`;
+          win.style.top = `${titlebarH}px`;
+          win.style.width = `${screenW / 2}px`;
+          win.style.height = `${availableH}px`;
+          win.classList.add('snap-right');
+        }
+
+        win.dataset.snapped = side;
+        win.classList.remove('maximized');
+        win.style.borderRadius = '';
+        saveWinBounds();
+
+        // Check for existing snapped window on the other side
+        const otherSide = side === 'left' ? 'right' : 'left';
+        const existingPartner = findSnappedWindow(otherSide);
+        
+        if (existingPartner && existingPartner !== win) {
+          // Pair with existing window
+          pairWindows(win, existingPartner, side);
+        } else {
+          // Show suggestions for partner window
+          showSplitSuggestions(side);
+        }
+
+        focusWindow(win);
+      }
+
+            // Global drag state for split snapping
+      let dragState = null;
 
       // A press anywhere in a window raises it first.  This is captured so it runs
       // before the streamed canvas's pointerdown, which calls preventDefault() and
@@ -4191,7 +6149,7 @@
       });
       document.getElementById('t0-dpi-tip-open')?.addEventListener('click', () => {
         hideDpiTip();
-        qsPopEl.classList.add('open');
+        setShadeOpen(true);
         if (statusBarEl.classList.contains('hidden')) statusBarEl.classList.add('revealed');
       });
 
@@ -4252,6 +6210,7 @@
             name: app.name,
             pkg: app.pkg,
             iconUrl: app.iconUrl,
+            virtual: app.virtual,
             running: true,
             isTemp: true,
             badge: Boolean(app.badge),
@@ -4268,6 +6227,889 @@
         return { entry, isTemp };
       }
 
+      /* ------------------------------------------------------------------
+         One Settings — a virtual, PC-only app.  It borrows the Quick
+         Settings tile language for wallpaper, live wallpaper, display size
+         and the other DeX One desktop preferences.  Nothing is installed on
+         or launched from the phone.
+         ------------------------------------------------------------------ */
+      /* ------------------------------------------------------------------
+         Cursor customisation.  The shell already draws its own SVG pointer,
+         so the settings below simply regenerate that SVG as a data URL and
+         feed it back into the --t0-cursor variables.  Wheel speed is applied
+         to the nearest scrollable panel instead of the browser's scrollbar.
+         ------------------------------------------------------------------ */
+      const CURSOR_KEY = 't0_cursor_settings';
+      const CURSOR_DEFAULTS = Object.freeze({
+        size: 22,
+        color: '#111114',
+        outline: true,
+        outlineColor: '#FFFFFF',
+        outlineWidth: 1.8,
+        themeColors: true,
+        scrollSpeed: 1
+      });
+
+      function normalizeCursorSettings(value) {
+        const source = value && typeof value === 'object' ? value : {};
+        const clamp = (input, min, max, fallback) => {
+          const number = Number(input);
+          return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+        };
+        const hex = (input, fallback) => {
+          const text = String(input || '');
+          return /^#[0-9a-f]{6}$/i.test(text) ? text : fallback;
+        };
+        return {
+          size: Math.round(clamp(source.size, 16, 48, CURSOR_DEFAULTS.size)),
+          color: hex(source.color, CURSOR_DEFAULTS.color),
+          outline: source.outline !== false,
+          outlineColor: hex(source.outlineColor, CURSOR_DEFAULTS.outlineColor),
+          outlineWidth: Math.round(clamp(source.outlineWidth, 0, 6, CURSOR_DEFAULTS.outlineWidth) * 10) / 10,
+          themeColors: source.themeColors !== false,
+          scrollSpeed: Math.round(clamp(source.scrollSpeed, 0.5, 3, CURSOR_DEFAULTS.scrollSpeed) * 10) / 10
+        };
+      }
+
+      function readCursorSettings() {
+        try {
+          const raw = localStorage.getItem(CURSOR_KEY);
+          return normalizeCursorSettings(raw ? JSON.parse(raw) : null);
+        } catch {
+          return normalizeCursorSettings(null);
+        }
+      }
+
+      function saveCursorSettings(settings) {
+        try { localStorage.setItem(CURSOR_KEY, JSON.stringify(settings)); } catch {}
+      }
+
+      const CURSOR_ENDPOINT = '/api/cursor_settings';
+      let cursorSettingsDirty = false;
+      let cursorServerTimer = 0;
+
+      function cursorApiAvailable() {
+        return location.protocol === 'http:' || location.protocol === 'https:';
+      }
+
+      function pushCursorSettings(settings) {
+        if (!cursorApiAvailable()) return;
+        try {
+          fetch(CURSOR_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(normalizeCursorSettings(settings))
+          }).catch(() => {});
+        } catch {}
+      }
+
+      function queueCursorServerSave(settings) {
+        if (!cursorApiAvailable()) return;
+        clearTimeout(cursorServerTimer);
+        cursorServerTimer = setTimeout(() => {
+          cursorServerTimer = 0;
+          pushCursorSettings(settings);
+        }, 180);
+      }
+
+      function flushCursorServerSave() {
+        if (!cursorApiAvailable() || !cursorSettingsDirty) return;
+        if (cursorServerTimer) {
+          clearTimeout(cursorServerTimer);
+          cursorServerTimer = 0;
+        }
+        try {
+          fetch(CURSOR_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(normalizeCursorSettings(cursorSettings)),
+            keepalive: true
+          }).catch(() => {});
+        } catch {}
+      }
+
+      function loadCursorSettingsFromServer() {
+        if (!cursorApiAvailable()) return;
+        fetch(CURSOR_ENDPOINT, { cache: 'no-store' })
+          .then((response) => response.ok ? response.json() : null)
+          .then((data) => {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+            if (!Object.keys(data).length) {
+              pushCursorSettings(cursorSettings);
+              return;
+            }
+            if (cursorSettingsDirty) return;
+            const saved = normalizeCursorSettings(data);
+            if (JSON.stringify(saved) === JSON.stringify(cursorSettings)) return;
+            cursorSettings = saved;
+            applyCursorSettings(cursorSettings);
+            saveCursorSettings(cursorSettings);
+            window.dispatchEvent(new CustomEvent('t0-cursor-settings', { detail: cursorSettings }));
+          })
+          .catch(() => {});
+      }
+
+      const CURSOR_META = {
+        arrow:       { viewBox: [24, 24], ratio: [1, 1], hotspot: [4.9, 3.8], fallback: 'default' },
+        progress:    { viewBox: [24, 24], ratio: [1, 1], hotspot: [4.5, 3.4], fallback: 'progress' },
+        busy:        { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'wait' },
+        help:        { viewBox: [24, 24], ratio: [1, 1], hotspot: [4.4, 3.3], fallback: 'help' },
+        unavailable: { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'not-allowed' },
+        pointer:     { viewBox: [24, 24], ratio: [1, 1], hotspot: [8.6, 2.9], fallback: 'pointer' },
+        location:    { viewBox: [24, 24], ratio: [1, 1], hotspot: [8.4, 2.9], fallback: 'pointer' },
+        person:      { viewBox: [24, 24], ratio: [1, 1], hotspot: [8.4, 2.9], fallback: 'pointer' },
+        pen:         { viewBox: [24, 24], ratio: [1, 1], hotspot: [6.2, 20.6], fallback: 'default' },
+        move:        { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'move' },
+        nwse:        { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'nwse-resize' },
+        nesw:        { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'nesw-resize' },
+        ns:          { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'ns-resize' },
+        ew:          { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 12], fallback: 'ew-resize' },
+        alternate:   { viewBox: [24, 24], ratio: [1, 1], hotspot: [12, 2.6], fallback: 'default' },
+        text:        { viewBox: [16, 22], ratio: [16 / 22, 1], hotspot: [8, 3], fallback: 'text' }
+      };
+
+      const CURSOR_ARROW_PATH = 'M4.9 3.8C4.9 3 5.8 2.4 6.5 2.8L18 10C18.9 10.6 18.7 11.9 17.7 12.2L11.8 13.8L9 19.1C8.4 20.1 7 19.8 6.8 18.6L4.9 3.8Z';
+      const CURSOR_HAND_PATH = 'M8.6 2.6c-.9 0-1.6.7-1.6 1.6v7.2l-1.2-1.1c-.7-.6-1.7-.6-2.3.1-.6.6-.5 1.6.2 2.2l4.1 3.7c.6.5 1.3.8 2.1.8h4.4c1.8 0 3.2-1.4 3.2-3.2v-4.3c0-.8-.6-1.4-1.4-1.4-.5 0-1 .3-1.2.7V8.6c0-.8-.6-1.4-1.4-1.4-.5 0-1 .3-1.2.7V7.1c0-.8-.6-1.4-1.4-1.4-.5 0-1 .3-1.2.7V4.2c0-.9-.7-1.6-1.6-1.6z';
+
+      function cursorPalette(s) {
+        const dark = document.body.classList.contains('t0-dark');
+        const hasOutline = s.outline;
+        return {
+          fill: s.color,
+          stroke: s.outlineColor,
+          outline: hasOutline,
+          width: hasOutline ? s.outlineWidth : 0,
+          detail: hasOutline ? s.outlineColor : (dark ? '#FFFFFF' : '#111114'),
+          accent: dark ? '#63A9FF' : '#2F7FDB',
+          danger: '#E5484D'
+        };
+      }
+
+      function cursorStrokeAttr(p, width) {
+        return p.outline
+          ? ` stroke="${p.stroke}" stroke-width="${Number(width).toFixed(2)}"`
+          : ' stroke="none"';
+      }
+
+      function cursorFilled(d, p) {
+        return `<path d="${d}" fill="${p.fill}"${cursorStrokeAttr(p, p.width)} stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+
+      function cursorArrowMarkup(p, scale = 1) {
+        const transform = scale === 1
+          ? ''
+          : ` transform="translate(${((1 - scale) * 2.2).toFixed(2)} ${((1 - scale) * 2.2).toFixed(2)}) scale(${scale})"`;
+        return `<g${transform}>${cursorFilled(CURSOR_ARROW_PATH, p)}</g>`;
+      }
+
+      function cursorHandMarkup(p) {
+        return cursorFilled(CURSOR_HAND_PATH, p);
+      }
+
+      function cursorSvgBody(kind, p) {
+        switch (kind) {
+          case 'progress':
+            return `${cursorArrowMarkup(p, 0.74)}<circle cx="18" cy="17" r="4.5" fill="none" stroke="${p.accent}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="19 9" transform="rotate(-38 18 17)"/>`;
+          case 'busy':
+            return `<circle cx="12" cy="12" r="8.3" fill="none" stroke="${p.accent}" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="41 12" transform="rotate(-40 12 12)"/>`;
+          case 'help':
+            return `${cursorArrowMarkup(p, 0.73)}<text x="17.1" y="16.4" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12.4" font-weight="700" fill="${p.fill}" stroke="${p.outline ? p.stroke : 'none'}" stroke-width="${p.outline ? 1.2 : 0}" paint-order="stroke">?</text>`;
+          case 'unavailable':
+            return `<circle cx="12" cy="12" r="8.5" fill="${p.danger}"${cursorStrokeAttr(p, p.width)}/>`
+              + `<path d="M7.6 7.6 16.4 16.4" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>`;
+          case 'pointer':
+            return cursorHandMarkup(p);
+          case 'location':
+            return `${cursorHandMarkup(p)}<circle cx="16.9" cy="8.4" r="2.25" fill="${p.fill}"${cursorStrokeAttr(p, p.width)}/><circle cx="16.9" cy="8.4" r="0.8" fill="${p.detail}"/>`;
+          case 'person':
+            return `${cursorHandMarkup(p)}<circle cx="17.2" cy="7.1" r="2.05" fill="${p.detail}"/><path d="M13.5 12.1c0-1.8 1.65-2.9 3.7-2.9s3.7 1.1 3.7 2.9" fill="${p.detail}"/>`;
+          case 'pen':
+            return `<path d="M18.1 3.2c.6-.6 1.6-.6 2.2 0 .6.6.6 1.6 0 2.2L9.2 16.5l-3.1.9.9-3.1L18.1 3.2Z" fill="${p.fill}"${cursorStrokeAttr(p, p.width)} stroke-linejoin="round"/>`
+              + `<path d="M16.5 4.8 19.2 7.5" fill="none" stroke="${p.detail}" stroke-width="0.9" stroke-linecap="round"/>`
+              + `<path d="m6.1 17.4-1.2 3 3-1.2" fill="${p.detail}"/>`;
+          case 'move':
+            return cursorFilled('M12 2.6 14.8 5.6h-1.7v4.4h-2.2V5.6H9.2L12 2.6Z', p)
+              + cursorFilled('M12 21.4 9.2 18.4h1.7v-4.4h2.2v4.4H14.8L12 21.4Z', p)
+              + cursorFilled('M2.6 12 5.6 9.2v1.7h4.4v2.2H5.6V14.8L2.6 12Z', p)
+              + cursorFilled('M21.4 12 18.4 14.8v-1.7h-4.4v-2.2h4.4V9.2L21.4 12Z', p);
+          case 'nwse':
+            return cursorFilled('M3 3h7L7.1 5.9 11 9.8 9.8 11 5.9 7.1 3 10V3Z', p)
+              + cursorFilled('M21 21h-7l2.9-2.9L13 14.2 14.2 13l3.9 3.9L21 14v7Z', p);
+          case 'nesw':
+            return cursorFilled('M21 3h-7l2.9 2.9L13 9.8 14.2 11l3.9-3.9L21 10V3Z', p)
+              + cursorFilled('M3 21h7l-2.9-2.9L11 14.2 9.8 13 5.9 16.9 3 14v7Z', p);
+          case 'ns':
+            return cursorFilled('M12 2.6 15 5.6h-1.8v5h-2.4v-5H9L12 2.6Z', p)
+              + cursorFilled('M12 21.4 9 18.4h1.8v-5h2.4v5H15L12 21.4Z', p);
+          case 'ew':
+            return cursorFilled('M2.6 12 5.6 9v1.8h5v2.4h-5V15L2.6 12Z', p)
+              + cursorFilled('M21.4 12 18.4 15v-1.8h-5v-2.4h5V9L21.4 12Z', p);
+          case 'alternate':
+            return cursorFilled('M12 2.4 15.6 6.4h-2.4v14h-2.4v-14H8.4L12 2.4Z', p);
+          case 'text': {
+            const outline = p.outline
+              ? `<path d="M4.5 2.8h7M8 2.8v16.4M4.5 19.2h7" fill="none" stroke="${p.stroke}" stroke-width="${(p.width * 1.8).toFixed(2)}" stroke-linecap="round"/>`
+              : '';
+            return `${outline}<path d="M4.5 2.8h7M8 2.8v16.4M4.5 19.2h7" fill="none" stroke="${p.fill}" stroke-width="1.5" stroke-linecap="round"/>`;
+          }
+          case 'arrow':
+          default:
+            return cursorArrowMarkup(p);
+        }
+      }
+
+      function resolveCursorSettings(settings) {
+        const s = normalizeCursorSettings(settings);
+        if (!s.themeColors) return s;
+        const dark = document.body.classList.contains('t0-dark');
+        if (!s.outline) {
+          return { ...s, color: dark ? '#FFFFFF' : '#111114', outlineColor: dark ? '#FFFFFF' : '#111114' };
+        }
+        return {
+          ...s,
+          color: dark ? '#111114' : '#FFFFFF',
+          outlineColor: dark ? '#FFFFFF' : '#111114'
+        };
+      }
+
+      function cursorSvg(kind, settings) {
+        const s = resolveCursorSettings(settings);
+        const meta = CURSOR_META[kind] || CURSOR_META.arrow;
+        const p = cursorPalette(s);
+        const width = Math.max(12, Math.round(s.size * meta.ratio[0]));
+        const height = Math.max(12, Math.round(s.size * meta.ratio[1]));
+        const body = cursorSvgBody(kind, p);
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${meta.viewBox[0]} ${meta.viewBox[1]}">${body}</svg>`;
+      }
+
+      function cursorCssValue(kind, settings) {
+        const s = resolveCursorSettings(settings);
+        const meta = CURSOR_META[kind] || CURSOR_META.arrow;
+        const width = Math.max(12, Math.round(s.size * meta.ratio[0]));
+        const height = Math.max(12, Math.round(s.size * meta.ratio[1]));
+        const x = Math.round(meta.hotspot[0] * width / meta.viewBox[0]);
+        const y = Math.round(meta.hotspot[1] * height / meta.viewBox[1]);
+        return `url("data:image/svg+xml,${encodeURIComponent(cursorSvg(kind, s))}") ${x} ${y}`;
+      }
+
+      const CURSOR_VARIABLES = {
+        arrow: '--t0-cursor',
+        progress: '--t0-cursor-progress',
+        busy: '--t0-cursor-busy',
+        help: '--t0-cursor-help',
+        unavailable: '--t0-cursor-unavailable',
+        pointer: '--t0-cursor-pointer',
+        location: '--t0-cursor-location',
+        person: '--t0-cursor-person',
+        pen: '--t0-cursor-pen',
+        move: '--t0-cursor-move',
+        nwse: '--t0-cursor-nwse',
+        nesw: '--t0-cursor-nesw',
+        ns: '--t0-cursor-ns',
+        ew: '--t0-cursor-ew',
+        alternate: '--t0-cursor-alternate',
+        text: '--t0-cursor-text'
+      };
+
+      function applyCursorSettings(settings) {
+        const s = normalizeCursorSettings(settings);
+        const root = document.documentElement;
+        Object.entries(CURSOR_VARIABLES).forEach(([kind, variable]) => {
+          root.style.setProperty(variable, cursorCssValue(kind, s));
+        });
+      }
+
+      function findScrollableAncestor(start) {
+        let el = start instanceof Element ? start : null;
+        while (el && el !== document.documentElement) {
+          const style = getComputedStyle(el);
+          const canScrollY = /(auto|scroll|overlay)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
+          const canScrollX = /(auto|scroll|overlay)/.test(style.overflowX) && el.scrollWidth > el.clientWidth + 1;
+          if (canScrollY || canScrollX) return el;
+          el = el.parentElement;
+        }
+        return null;
+      }
+
+      function updateRangeFill(input) {
+        if (!input || input.type !== 'range') return;
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const value = Number(input.value);
+        const pct = max === min ? 0 : ((value - (Number.isFinite(min) ? min : 0)) / (max - min)) * 100;
+        input.style.setProperty('--set-range-pct', `${Math.max(0, Math.min(100, pct))}%`);
+      }
+
+      document.addEventListener('input', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.classList.contains('t0-set-range')) {
+          updateRangeFill(event.target);
+        }
+      });
+
+      let cursorSettings = readCursorSettings();
+      applyCursorSettings(cursorSettings);
+      loadCursorSettingsFromServer();
+      window.addEventListener('t0-theme-changed', () => applyCursorSettings(cursorSettings));
+      window.addEventListener('pagehide', flushCursorServerSave);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushCursorServerSave();
+      });
+
+      window.addEventListener('wheel', (event) => {
+        const speed = normalizeCursorSettings(cursorSettings).scrollSpeed;
+        if (Math.abs(speed - 1) < 0.001 || event.ctrlKey) return;
+        const scroller = findScrollableAncestor(event.target);
+        if (!scroller) return;
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scroller.clientHeight : 1;
+        const beforeTop = scroller.scrollTop;
+        const beforeLeft = scroller.scrollLeft;
+        scroller.scrollBy({
+          top: event.deltaY * unit * speed,
+          left: event.deltaX * unit * speed,
+          behavior: 'auto'
+        });
+        if (scroller.scrollTop !== beforeTop || scroller.scrollLeft !== beforeLeft) {
+          event.preventDefault();
+        }
+      }, { passive: false, capture: true });
+
+      // Server-backed desktop settings (One Settings): dark theme, auto-hide
+      // taskbar and wallpaper choice. localStorage alone is per-origin
+      // (Edge kiosk on 127.0.0.1 vs the Tauri webview, port changes), so
+      // these also persist to desktop_settings.json like the cursor settings.
+      const DESKTOP_SETTINGS_ENDPOINT = '/api/desktop_settings';
+      const DESKTOP_SETTINGS_KEY = 't0_desktop_settings';
+      let desktopSettings = {};
+      try { desktopSettings = JSON.parse(localStorage.getItem(DESKTOP_SETTINGS_KEY) || '{}') || {}; } catch { desktopSettings = {}; }
+      // Seed from the pre-existing per-setting localStorage keys so choices
+      // made before server persistence existed migrate on first load.
+      try {
+        const seededDark = localStorage.getItem('t0_dark_theme');
+        if (seededDark !== null && typeof desktopSettings.dark !== 'boolean') desktopSettings.dark = seededDark === '1';
+        const seededTb = localStorage.getItem('t0_autohide_taskbar');
+        if (seededTb !== null && typeof desktopSettings.autohideTaskbar !== 'boolean') desktopSettings.autohideTaskbar = seededTb === '1';
+        const seededWp = JSON.parse(localStorage.getItem('t0_wallpaper_choice') || 'null');
+        if (seededWp && typeof seededWp === 'object' && !desktopSettings.wallpaperChoice) desktopSettings.wallpaperChoice = seededWp;
+      } catch {}
+      let desktopSettingsDirty = false;
+      let desktopServerTimer = 0;
+
+      function desktopApiAvailable() {
+        return location.protocol === 'http:' || location.protocol === 'https:';
+      }
+
+      function pushDesktopSettings(keepalive) {
+        if (!desktopApiAvailable()) return;
+        desktopSettingsDirty = false;
+        try {
+          fetch(DESKTOP_SETTINGS_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(desktopSettings),
+            keepalive: Boolean(keepalive)
+          }).catch(() => {});
+        } catch {}
+      }
+
+      function saveDesktopSettings(patch) {
+        if (!patch || typeof patch !== 'object') return;
+        desktopSettings = { ...desktopSettings, ...patch };
+        desktopSettingsDirty = true;
+        try { localStorage.setItem(DESKTOP_SETTINGS_KEY, JSON.stringify(desktopSettings)); } catch {}
+        if (!desktopApiAvailable()) return;
+        clearTimeout(desktopServerTimer);
+        desktopServerTimer = setTimeout(() => pushDesktopSettings(false), 180);
+      }
+
+      function flushDesktopSettings() {
+        if (!desktopSettingsDirty) return;
+        if (desktopServerTimer) clearTimeout(desktopServerTimer);
+        pushDesktopSettings(true);
+      }
+      window.addEventListener('pagehide', flushDesktopSettings);
+
+      function applyDesktopSettings(data) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return;
+        desktopSettings = { ...desktopSettings, ...data };
+        try { localStorage.setItem(DESKTOP_SETTINGS_KEY, JSON.stringify(desktopSettings)); } catch {}
+        if (typeof data.dark === 'boolean') {
+          darkThemePreferenceSaved = true;
+          try { localStorage.setItem('t0_dark_theme', data.dark ? '1' : '0'); } catch {}
+          if (data.dark !== darkTheme) { darkTheme = data.dark; setDarkUi(darkTheme); }
+        }
+        if (typeof data.autohideTaskbar === 'boolean') {
+          autoHideTaskbarOnMax = data.autohideTaskbar;
+          try { localStorage.setItem('t0_autohide_taskbar', data.autohideTaskbar ? '1' : '0'); } catch {}
+          updateTaskbarAutoHide();
+          const tbTile = document.querySelector('.t0-set [data-set="taskbar"]');
+          if (tbTile) tbTile.setAttribute('aria-pressed', String(autoHideTaskbarOnMax));
+        }
+        if (data.wallpaperChoice && typeof data.wallpaperChoice === 'object') {
+          saveWallpaperChoice(data.wallpaperChoice);
+          applyDesktopWallpaper(data.wallpaperChoice);
+        }
+      }
+
+      function loadDesktopSettingsFromServer() {
+        if (!desktopApiAvailable()) return;
+        fetch(DESKTOP_SETTINGS_ENDPOINT, { cache: 'no-store' })
+          .then((response) => response.ok ? response.json() : null)
+          .then((data) => {
+            if (data && typeof data === 'object' && Object.keys(data).length) {
+              applyDesktopSettings(data);
+            } else if (Object.keys(desktopSettings).length) {
+              pushDesktopSettings(false);
+            }
+          })
+          .catch(() => {});
+      }
+      loadDesktopSettingsFromServer();
+
+      const WALLPAPER_KEY = 't0_wallpaper_choice';
+
+      function readWallpaperChoice() {
+        try {
+          const raw = localStorage.getItem(WALLPAPER_KEY);
+          if (!raw) return null;
+          const value = JSON.parse(raw);
+          return value && typeof value === 'object' ? value : null;
+        } catch { return null; }
+      }
+
+      function saveWallpaperChoice(choice) {
+        try {
+          if (choice) localStorage.setItem(WALLPAPER_KEY, JSON.stringify(choice));
+          else localStorage.removeItem(WALLPAPER_KEY);
+        } catch {}
+      }
+
+      function wallpaperLabel(name) {
+        return String(name || '')
+          .replace(/\.(mp4|webm|png|jpe?g)$/i, '')
+          .replace(/-live$/i, '')
+          .replace(/[-_]+/g, ' ')
+          .replace(/\b\w/g, (c) => c.toUpperCase())
+          .trim();
+      }
+
+      function applyDesktopWallpaper(choice) {
+        const liveEl = document.getElementById('t0-live-wallpaper');
+        const wpEl = document.getElementById('t0-custom-wallpaper');
+        if (!liveEl || !wpEl) return;
+        const mode = choice && choice.mode ? choice.mode : 'companion';
+        if (mode === 'silk') {
+          liveEl.style.display = 'none';
+          wpEl.style.display = 'none';
+          try { liveEl.pause(); } catch {}
+          return;
+        }
+        if (mode === 'live' && choice.live) {
+          const src = `/wallpapers/${encodeURIComponent(choice.live)}`;
+          if (liveEl.getAttribute('src') !== src) liveEl.src = src;
+          liveEl.onerror = () => { liveEl.style.display = 'none'; };
+          liveEl.style.display = 'block';
+          wpEl.style.display = 'none';
+          const p = liveEl.play();
+          if (p && p.catch) p.catch(() => {});
+          return;
+        }
+        if (mode === 'phone' && activeDevice) {
+          liveEl.style.display = 'none';
+          try { liveEl.pause(); } catch {}
+          wpEl.onerror = () => { wpEl.style.display = 'none'; };
+          wpEl.onload = () => { wpEl.style.display = 'block'; };
+          wpEl.src = `/api/wallpaper?serial=${encodeURIComponent(activeDevice.serial)}&t=${Date.now()}`;
+        }
+      }
+
+      // Restore the wallpaper choice immediately, even before/without a phone.
+      const savedWallpaperChoice = readWallpaperChoice();
+      if (savedWallpaperChoice && savedWallpaperChoice.mode && savedWallpaperChoice.mode !== 'companion') {
+        applyDesktopWallpaper(savedWallpaperChoice);
+      }
+
+      // Live wallpaper watchdog: the looped 4K source can stall at loop
+      // restart, get paused when the window is deactivated/occluded, or
+      // stay paused after a rejected play(). Resume (or reload when the
+      // position has been frozen for seconds) instead of sitting on a
+      // still frame. Silk/phone modes hide the element, so they opt out.
+      let lastLiveTime = -1;
+      let lastLiveProgressAt = Date.now();
+      function ensureLiveWallpaperPlaying() {
+        const liveEl = document.getElementById('t0-live-wallpaper');
+        if (!liveEl || liveEl.style.display === 'none' || !liveEl.getAttribute('src')) return;
+        const now = Date.now();
+        if (liveEl.currentTime < lastLiveTime) {
+          lastLiveProgressAt = now; // looped back to the start
+        } else if (liveEl.currentTime !== lastLiveTime) {
+          lastLiveProgressAt = now;
+        }
+        lastLiveTime = liveEl.currentTime;
+        const stalled = !liveEl.paused && liveEl.readyState < 3 && now - lastLiveProgressAt > 6000;
+        if (liveEl.paused || stalled) {
+          if (stalled) { try { liveEl.load(); } catch {} }
+          const p = liveEl.play();
+          if (p && p.catch) p.catch(() => {});
+          lastLiveProgressAt = now;
+        }
+      }
+      setInterval(ensureLiveWallpaperPlaying, 4000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) ensureLiveWallpaperPlaying(); });
+      window.addEventListener('focus', ensureLiveWallpaperPlaying);
+      document.getElementById('t0-live-wallpaper')?.addEventListener('waiting', ensureLiveWallpaperPlaying);
+      document.getElementById('t0-live-wallpaper')?.addEventListener('stalled', ensureLiveWallpaperPlaying);
+
+      function dexSettingsMarkup() {
+        const icon = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+        return `
+          <div class="t0-win-body t0-set-body">
+            <div class="t0-set">
+              <div class="t0-set-head">
+                <span class="t0-set-head-ico">${SVG_ICONS.dexsettings}</span>
+                <span class="t0-set-head-text">
+                  <span class="t0-set-title">One Settings</span>
+                  <span class="t0-set-sub">Desktop appearance &amp; behaviour</span>
+                </span>
+                <span class="t0-set-pill" title="These settings only affect the DeX One desktop">PC only</span>
+              </div>
+
+              <div class="t0-set-label">Appearance</div>
+              <div class="t0-set-grid">
+                <button class="t0-set-tile" type="button" data-set="live" aria-pressed="false">
+                  <span class="t0-set-tile-ico">${icon('<circle cx="12" cy="12" r="8.6"/><path d="M10.2 8.6 15.8 12l-5.6 3.4z" fill="currentColor" stroke="none"/>')}</span>
+                  <span class="t0-set-tile-text"><span>Live wallpaper</span><span class="sub" data-ref="live-sub">Choose a scene</span></span>
+                </button>
+                <button class="t0-set-tile" type="button" data-set="dark" aria-pressed="false">
+                  <span class="t0-set-tile-ico">${icon('<path d="M20.4 14.3A8.7 8.7 0 0 1 9.7 3.6a8.7 8.7 0 1 0 10.7 10.7z" fill="currentColor" stroke="none"/>')}</span>
+                  <span class="t0-set-tile-text"><span>Dark theme</span><span class="sub">Phone &amp; desktop</span></span>
+                </button>
+              </div>
+
+              <div class="t0-set-card">
+                <div class="t0-set-card-head"><span>Display size</span><span class="val" data-ref="dpi-val">Auto</span></div>
+                <input class="t0-set-range" type="range" min="120" max="320" step="1" value="210" data-ref="dpi" aria-label="Display size" />
+                <div class="t0-set-card-foot"><span>Density for streamed phone apps</span><button class="t0-set-mini" type="button" data-ref="dpi-auto">Auto</button></div>
+              </div>
+
+              <div class="t0-set-label">Pointer</div>
+              <div class="t0-set-card">
+                <div class="t0-set-card-head"><span>Cursor size</span><span class="val" data-ref="cursor-size-val">22 px</span></div>
+                <div class="t0-set-cursor-preview">
+                  <img data-ref="cursor-preview" alt="" aria-hidden="true" />
+                  <span>Live preview</span>
+                </div>
+                <input class="t0-set-range" type="range" min="16" max="48" step="1" value="22" data-ref="cursor-size" aria-label="Cursor size" />
+                <div class="t0-set-card-head" style="margin-top: calc(4 * var(--u));"><span>Outline size</span><span class="val" data-ref="cursor-outline-size-val">1.8 px</span></div>
+                <input class="t0-set-range" type="range" min="0" max="6" step="0.1" value="1.8" data-ref="cursor-outline-size" aria-label="Cursor outline size" />
+                <div class="t0-set-cursor-colors">
+                  <label class="t0-set-field" data-ref="cursor-color-field">Cursor color
+                    <input class="t0-set-color-input" type="color" data-ref="cursor-color" value="#111114" aria-label="Cursor color" />
+                  </label>
+                  <label class="t0-set-field" data-ref="cursor-outline-field">Outline color
+                    <input class="t0-set-color-input" type="color" data-ref="cursor-outline-color" value="#FFFFFF" aria-label="Cursor outline color" />
+                  </label>
+                </div>
+                <div class="t0-set-switch-row">
+                  <span>Match theme colors</span>
+                  <button class="t0-set-switch" type="button" data-set="cursor-theme" aria-pressed="true" aria-label="Match cursor colors to the theme"></button>
+                </div>
+                <div class="t0-set-switch-row">
+                  <span>Cursor outline</span>
+                  <button class="t0-set-switch" type="button" data-set="cursor-outline" aria-pressed="true" aria-label="Toggle cursor outline"></button>
+                </div>
+                <div class="t0-set-card-foot" style="margin-top: calc(8 * var(--u));">
+                  <span>Applies across DeX One</span>
+                  <button class="t0-set-mini" type="button" data-ref="cursor-reset">Reset</button>
+                </div>
+              </div>
+
+              <div class="t0-set-card">
+                <div class="t0-set-card-head"><span>Mouse wheel speed</span><span class="val" data-ref="scroll-speed-val">1.0&times;</span></div>
+                <input class="t0-set-range" type="range" min="0.5" max="3" step="0.1" value="1" data-ref="scroll-speed" aria-label="Mouse wheel speed" />
+                <div class="t0-set-card-foot"><span>Scroll speed inside windows and panels</span></div>
+              </div>
+
+              <div class="t0-set-card" data-ref="live-panel" hidden>
+                <div class="t0-set-card-head"><span>Live wallpapers</span><span class="val" data-ref="live-count"></span></div>
+                <div class="t0-set-gallery" data-ref="gallery"><div class="t0-set-empty">Open Live wallpaper to load scenes.</div></div>
+              </div>
+
+              <div class="t0-set-label">Device</div>
+              <div class="t0-set-grid">
+                <button class="t0-set-tile" type="button" data-set="notifications" aria-pressed="false">
+                  <span class="t0-set-tile-ico">${icon('<path d="M8 4.6a4 4 0 0 1 8 0v4.2l1.7 2.6c.4.6 0 1.4-.8 1.4H7.1c-.8 0-1.2-.8-.8-1.4L8 8.8z"/><path d="M10.2 16.4a1.9 1.9 0 0 0 3.6 0"/>')}</span>
+                  <span class="t0-set-tile-text"><span>Notification access</span><span class="sub">Off</span></span>
+                </button>
+                <button class="t0-set-tile" type="button" data-set="taskbar" aria-pressed="false">
+                  <span class="t0-set-tile-ico">${icon('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M3 14.5h18"/>')}</span>
+                  <span class="t0-set-tile-text"><span>Auto-hide taskbar</span><span class="sub">Fullscreen windows</span></span>
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function mountDexSettings(win) {
+        const ref = (name) => win.querySelector(`[data-ref="${name}"]`);
+        const tile = (name) => win.querySelector(`[data-set="${name}"]`);
+        const gallery = ref('gallery');
+        const livePanel = ref('live-panel');
+        const liveSub = ref('live-sub');
+        const dpiRange = ref('dpi');
+        const dpiVal = ref('dpi-val');
+        const liveTile = tile('live');
+        const darkTile = tile('dark');
+        const notifTile = tile('notifications');
+        const taskbarTile = tile('taskbar');
+        const cursorSize = ref('cursor-size');
+        const cursorSizeVal = ref('cursor-size-val');
+        const cursorColor = ref('cursor-color');
+        const cursorColorField = ref('cursor-color-field');
+        const cursorOutlineColor = ref('cursor-outline-color');
+        const cursorOutlineSize = ref('cursor-outline-size');
+        const cursorOutlineSizeVal = ref('cursor-outline-size-val');
+        const cursorOutlineField = ref('cursor-outline-field');
+        const cursorThemeToggle = tile('cursor-theme');
+        const cursorOutlineToggle = tile('cursor-outline');
+        const cursorPreview = ref('cursor-preview');
+        const scrollSpeed = ref('scroll-speed');
+        const scrollSpeedVal = ref('scroll-speed-val');
+
+        win.querySelectorAll('input[type="range"].t0-set-range').forEach(updateRangeFill);
+
+        function syncCursorUi() {
+          const s = normalizeCursorSettings(cursorSettings);
+          cursorSize.value = s.size;
+          cursorSizeVal.textContent = `${s.size} px`;
+          cursorColor.value = s.color;
+          cursorColor.disabled = s.themeColors;
+          cursorColorField.classList.toggle('disabled', s.themeColors);
+          cursorOutlineSize.value = s.outlineWidth;
+          cursorOutlineSizeVal.textContent = `${s.outlineWidth.toFixed(1)} px`;
+          cursorOutlineSize.disabled = !s.outline;
+          cursorOutlineColor.value = s.outlineColor;
+          cursorOutlineColor.disabled = !s.outline || s.themeColors;
+          cursorOutlineField.classList.toggle('disabled', !s.outline || s.themeColors);
+          cursorThemeToggle.setAttribute('aria-pressed', String(s.themeColors));
+          cursorOutlineToggle.setAttribute('aria-pressed', String(s.outline));
+          scrollSpeed.value = s.scrollSpeed;
+          scrollSpeedVal.textContent = `${s.scrollSpeed.toFixed(1)}\u00d7`;
+          cursorPreview.src = `data:image/svg+xml,${encodeURIComponent(cursorSvg('arrow', s))}`;
+          const previewSize = Math.max(22, Math.min(46, s.size));
+          cursorPreview.style.width = `calc(${previewSize} * var(--u))`;
+          cursorPreview.style.height = `calc(${previewSize} * var(--u))`;
+          [cursorSize, cursorOutlineSize, scrollSpeed].forEach(updateRangeFill);
+        }
+
+        function updateCursor(patch) {
+          cursorSettings = normalizeCursorSettings({ ...cursorSettings, ...patch });
+          cursorSettingsDirty = true;
+          applyCursorSettings(cursorSettings);
+          saveCursorSettings(cursorSettings);
+          queueCursorServerSave(cursorSettings);
+          syncCursorUi();
+        }
+
+        window.addEventListener('t0-cursor-settings', () => syncCursorUi());
+        window.addEventListener('t0-theme-changed', () => syncCursorUi());
+
+        cursorSize.addEventListener('input', () => updateCursor({ size: Number(cursorSize.value) }));
+        cursorOutlineSize.addEventListener('input', () => updateCursor({ outlineWidth: Number(cursorOutlineSize.value) }));
+        cursorColor.addEventListener('input', () => updateCursor({ color: cursorColor.value }));
+        cursorOutlineColor.addEventListener('input', () => updateCursor({ outlineColor: cursorOutlineColor.value }));
+        cursorThemeToggle.addEventListener('click', () => updateCursor({ themeColors: !cursorSettings.themeColors }));
+        cursorOutlineToggle.addEventListener('click', () => updateCursor({ outline: !cursorSettings.outline }));
+        scrollSpeed.addEventListener('input', () => updateCursor({ scrollSpeed: Number(scrollSpeed.value) }));
+        ref('cursor-reset').addEventListener('click', () => updateCursor(CURSOR_DEFAULTS));
+
+        function markGallerySelection() {
+          const choice = readWallpaperChoice();
+          const current = choice && choice.mode === 'live' ? choice.live : '';
+          gallery.querySelectorAll('[data-live]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.dataset.live === current));
+          });
+        }
+
+        function refreshChoiceUi() {
+          const choice = readWallpaperChoice();
+          const mode = choice && choice.mode ? choice.mode : 'companion';
+          liveTile.setAttribute('aria-pressed', String(mode === 'live'));
+          liveSub.textContent = mode === 'live' && choice.live ? wallpaperLabel(choice.live) : 'Choose a scene';
+          darkTile.setAttribute('aria-pressed', String(darkTheme));
+          notifTile.setAttribute('aria-pressed', String(notifAccessEnabled));
+          notifTile.querySelector('.sub').textContent = notifAccessEnabled ? 'On' : (activeDevice ? 'Off' : 'No phone');
+          taskbarTile.setAttribute('aria-pressed', String(autoHideTaskbarOnMax));
+          markGallerySelection();
+        }
+
+        function chooseWallpaper(choice) {
+          saveWallpaperChoice(choice);
+          saveDesktopSettings({ wallpaperChoice: choice });
+          applyDesktopWallpaper(choice);
+          refreshChoiceUi();
+        }
+
+        let galleryLoaded = false;
+        liveTile.addEventListener('click', () => {
+          livePanel.hidden = !livePanel.hidden;
+          if (livePanel.hidden) {
+            stopGalleryPreviews();
+            return;
+          }
+          // Load the gallery only when it is first opened.  Building ten video
+          // elements up front made the kiosk buffer every clip at once and
+          // froze the desktop while a phone stream was running.
+          if (!galleryLoaded) {
+            galleryLoaded = true;
+            loadGallery();
+          }
+          livePanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+        darkTile.addEventListener('click', () => {
+          toggleDarkTheme();
+          darkTile.setAttribute('aria-pressed', String(darkTheme));
+        });
+
+        notifTile.addEventListener('click', async () => {
+          if (!activeDevice || !isHttpBackend) {
+            notifTile.querySelector('.sub').textContent = 'No phone connected';
+            return;
+          }
+          const serial = activeDevice.serial;
+          const next = !notifAccessEnabled;
+          notifTile.disabled = true;
+          try {
+            const res = await fetch('/api/notification_access', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ serial, enabled: next })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (data.ok !== false) notifAccessEnabled = next;
+          } catch {}
+          notifTile.disabled = false;
+          notifTile.setAttribute('aria-pressed', String(notifAccessEnabled));
+          notifTile.querySelector('.sub').textContent = notifAccessEnabled ? 'On' : 'Off';
+          if (notifAccessEnabled) refreshNotifications(serial);
+        });
+
+        taskbarTile.addEventListener('click', () => {
+          autoHideTaskbarOnMax = !autoHideTaskbarOnMax;
+          taskbarTile.setAttribute('aria-pressed', String(autoHideTaskbarOnMax));
+          try { localStorage.setItem('t0_autohide_taskbar', autoHideTaskbarOnMax ? '1' : '0'); } catch {}
+          saveDesktopSettings({ autohideTaskbar: autoHideTaskbarOnMax });
+          updateTaskbarAutoHide();
+        });
+
+        function applyDpiInfo(info) {
+          if (!info) return;
+          dpiRange.min = info.min_dpi || 120;
+          dpiRange.max = info.max_dpi || 320;
+          dpiRange.value = info.effective_dpi || 210;
+          updateRangeFill(dpiRange);
+          dpiVal.textContent = info.override_dpi != null ? `${info.effective_dpi} dpi` : `Auto \u00b7 ${info.effective_dpi}`;
+        }
+
+        if (window.DeXDisplay) {
+          applyDpiInfo(window.DeXDisplay.info);
+          window.DeXDisplay.load().then(applyDpiInfo);
+          window.DeXDisplay.onChange(applyDpiInfo);
+          dpiRange.addEventListener('input', () => { dpiVal.textContent = `${dpiRange.value} dpi`; });
+          dpiRange.addEventListener('change', async () => {
+            const info = await window.DeXDisplay.setDpi(dpiRange.value);
+            if (info) {
+              applyDpiInfo(info);
+              renderDisplayInfo(info);
+              reconfigureOpenStreams();
+            }
+          });
+          ref('dpi-auto').addEventListener('click', async () => {
+            const info = await window.DeXDisplay.setDpi(null);
+            if (info) {
+              applyDpiInfo(info);
+              renderDisplayInfo(info);
+              reconfigureOpenStreams();
+            }
+          });
+        } else {
+          dpiRange.disabled = true;
+          ref('dpi-auto').disabled = true;
+          dpiVal.textContent = 'Unavailable';
+        }
+
+        // Only one preview video may exist at a time: hover creates it, leaving
+        // the tile (or closing the gallery) tears it back down.
+        function stopGalleryPreviews() {
+          gallery.querySelectorAll('video').forEach((video) => {
+            try { video.pause(); } catch {}
+            video.removeAttribute('src');
+            try { video.load(); } catch {}
+            video.remove();
+          });
+        }
+
+        function previewScene(btn, url) {
+          stopGalleryPreviews();
+          const video = document.createElement('video');
+          video.muted = true;
+          video.loop = true;
+          video.playsInline = true;
+          video.preload = 'auto';
+          video.src = url;
+          btn.appendChild(video);
+          const p = video.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+
+        function renderGallery(items) {
+          gallery.textContent = '';
+          if (!items.length) {
+            const empty = document.createElement('div');
+            empty.className = 't0-set-empty';
+            empty.textContent = 'No live wallpapers found in the wallpapers folder.';
+            gallery.appendChild(empty);
+            return;
+          }
+          ref('live-count').textContent = `${items.length} scenes`;
+          items.forEach((w) => {
+            const btn = document.createElement('button');
+            btn.className = 't0-set-wp';
+            btn.type = 'button';
+            btn.dataset.live = w.name;
+            btn.setAttribute('aria-label', wallpaperLabel(w.name));
+            const play = document.createElement('span');
+            play.className = 't0-set-wp-play';
+            play.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 1.9 10 6l-6.8 4.1z"/></svg>';
+            const label = document.createElement('span');
+            label.textContent = wallpaperLabel(w.name);
+            btn.append(play, label);
+            btn.addEventListener('mouseenter', () => previewScene(btn, w.url));
+            btn.addEventListener('mouseleave', stopGalleryPreviews);
+            btn.addEventListener('click', () => {
+              stopGalleryPreviews();
+              chooseWallpaper({ mode: 'live', live: w.name });
+              markGallerySelection();
+            });
+            gallery.appendChild(btn);
+          });
+          markGallerySelection();
+        }
+
+        function loadGallery() {
+          if (!isHttpBackend) {
+            renderGallery([]);
+            return;
+          }
+          fetch('/api/wallpapers', { cache: 'no-store' })
+            .then((r) => r.json())
+            .then((list) => renderGallery((Array.isArray(list) ? list : []).filter((w) => w && w.live)))
+            .catch(() => renderGallery([]));
+        }
+
+        refreshChoiceUi();
+        syncCursorUi();
+      }
+
       async function openAppWindow(app) {
         const existing = windowsLayer.querySelector(`[data-win-app="${app.id}"]`);
         if (existing) {
@@ -4279,7 +7121,10 @@
 
         const { entry, isTemp } = ensureTaskbarEntry(app);
         const pkg = app.pkg || entry.pkg;
-        const useVirtual = Boolean(hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
+        // One Settings is recognised by id as well as its flag: entries restored
+        // from an older saved desktop/taskbar layout only carry the id.
+        const isDexSettings = app.virtual === 'settings' || app.id === DEX_SETTINGS_APP.id;
+        const useVirtual = Boolean(!isDexSettings && hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
 
         const win = document.createElement('div');
         win.className = 't0-app-window';
@@ -4318,6 +7163,11 @@
           win.style.height = savedBounds.height;
           win.style.left = savedBounds.left || '20vw';
           win.style.top = savedBounds.top || '8vh';
+        } else if (isDexSettings) {
+          win.style.width = '44vw';
+          win.style.height = '72vh';
+          win.style.left = '28vw';
+          win.style.top = '8vh';
         } else if (isTabletApp || !useVirtual) {
           const wPct = useVirtual ? 68 : 56;
           const hPct = useVirtual ? 74 : 62;
@@ -4355,19 +7205,21 @@
         };
 
         const iconHtml = getAppVisual(app);
-        const bodyHtml = useVirtual
+        const bodyHtml = isDexSettings
+          ? dexSettingsMarkup()
+          : useVirtual
           ? `<div class="t0-win-body" style="padding:0; background:#0D0B12;">
-               <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:fill; display:block; touch-action:none;"></canvas>
+               <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:contain; display:block; touch-action:none;"></canvas>
                <div class="vd-status" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; background:#F5EFF8;">
                  <div class="t0-app-circle" style="width:calc(38*var(--u)); height:calc(38*var(--u));">${iconHtml}</div>
-                 <div style="font-size:calc(9.5*var(--u)); color:#49454F;">Starting ${app.name} â€¢ DeX One...</div>
+                 <div style="font-size:calc(9.5*var(--u)); color:#49454F;">Starting ${app.name} • DeX One...</div>
                </div>
              </div>`
           : `<div class="t0-win-body">
                <div class="t0-app-circle" style="width:calc(44*var(--u)); height:calc(44*var(--u));">${iconHtml}</div>
                <div style="font-size:calc(12*var(--u)); font-weight:600; color:#1D1B20;">${app.name}</div>
                <div style="font-size:calc(8.8*var(--u)); color:#49454F; text-align:center; max-width:75%;">
-                 ${hasBackend ? 'Connect an Android phone via USB Debugging (ADB) to stream this app at 60fps.' : 'Freeform Android window â€¢ Drag titlebar or resize edges/corner'}
+                 ${hasBackend ? 'Connect an Android phone via USB Debugging (ADB) to stream this app at 60fps.' : 'Freeform Android window • Drag titlebar or resize edges/corner'}
                </div>
              </div>`;
 
@@ -4390,7 +7242,7 @@
                 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>
               </button>
               <button class="t0-win-ctrl close" title="Close" aria-label="Close">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>
               </button>
             </div>
           </div>
@@ -4398,7 +7250,11 @@
           <div class="t0-win-resize"></div>
           <div class="t0-win-resize-r"></div>
           <div class="t0-win-resize-b"></div>
+          <div class="t0-win-resize-t"></div>
+          <div class="t0-win-resize-l"></div>
         `;
+
+        if (isDexSettings) mountDexSettings(win);
 
         let ws = null;
         let decoder = null;
@@ -4439,7 +7295,7 @@
           }
 
           const calcDpi = (rw, rh) => {
-            if (window.DeXDisplay) return window.DeXDisplay.calcDpi(rw, rh, { fallback: 190 });
+            if (window.DeXDisplay) return window.DeXDisplay.calcDpi(rw, rh, { fallback: 210 });
             return rw >= 1600 && rh >= 900 ? 240 : (rw < rh ? 360 : 280);
           };
           const connectStream = (reqW = 1920, reqH = 1080) => {
@@ -4447,6 +7303,7 @@
             if (decoder && decoder.state !== 'closed') { try { decoder.close(); } catch {} decoder = null; }
             sawKey = false;
             statusEl.style.display = 'flex';
+            win.classList.add('t0-cursor-progress');
             const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
             ws = new WebSocket(`${wsProto}//${location.host}/ws/vd?serial=${encodeURIComponent(serial)}&pkg=${encodeURIComponent(pkg)}&w=${reqW}&h=${reqH}&dpi=${calcDpi(reqW, reqH)}`);
             ws.binaryType = 'arraybuffer';
@@ -4454,7 +7311,11 @@
               if (typeof ev.data === 'string') {
                 const msg = JSON.parse(ev.data);
                 if (msg.type === 'error') {
-                  statusEl.innerHTML = `<div style="color:#fca5a5; padding:16px; text-align:center;">${msg.message}</div>`;
+                  const safeMsg = /scrcpy|socket|adb/i.test(msg.message || '')
+                    ? 'Could not connect to your phone. Please check the connection and try again.'
+                    : msg.message;
+                  statusEl.innerHTML = `<div style="color:#fca5a5; padding:16px; text-align:center;">${safeMsg}</div>`;
+                  win.classList.remove('t0-cursor-progress');
                   return;
                 }
                 if (msg.type === 'meta') {
@@ -4466,6 +7327,7 @@
                       ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
                       frame.close();
                       if (statusEl.style.display !== 'none') statusEl.style.display = 'none';
+                      win.classList.remove('t0-cursor-progress');
                     },
                     error: (err) => console.error('VideoDecoder error:', err)
                   });
@@ -4516,6 +7378,22 @@
             const dims = win._getVdDims();
             if (dims) connectStream(dims.w, dims.h);
           };
+          // Re-negotiate stream size whenever the window body changes size
+          // (drag-resize, maximize/restore, snap split, saved-bounds restore).
+          // object-fit:contain prevents distortion while the new stream is
+          // still connecting; debounce so a drag does not reconnect per-frame.
+          const vdBodyEl = win.querySelector('.t0-win-body');
+          if (vdBodyEl && typeof ResizeObserver !== 'undefined') {
+            let reflowTimer = 0;
+            let vdInitialFire = true;
+            const vdObserver = new ResizeObserver(() => {
+              if (!win.isConnected) { vdObserver.disconnect(); return; }
+              if (vdInitialFire) { vdInitialFire = false; return; }
+              clearTimeout(reflowTimer);
+              reflowTimer = setTimeout(reflowStreamIfNeeded, 250);
+            });
+            vdObserver.observe(vdBodyEl);
+          }
           requestAnimationFrame(() => {
             const initDims = getTargetStreamDims();
             connectStream(initDims.w, initDims.h);
@@ -4572,16 +7450,118 @@
           win._sendKey = (keycode) => sendWs({ type: 'key', keycode });
         }
 
-        // Dragging
+        // ============================================================
+        // Split Screen: Drag to snap functionality
+        // ============================================================
         const titlebar = win.querySelector('.t0-win-titlebar');
-        titlebar.addEventListener('mousedown', (e) => {
-          if (e.target.closest('.t0-win-ctrl') || win.classList.contains('maximized')) return;
-          const rect = win.getBoundingClientRect();
-          const sx = e.clientX, sy = e.clientY;
+        const maxBtn = win.querySelector('.t0-win-ctrl.max');
+        const minBtn = win.querySelector('.t0-win-ctrl.min');
+        const closeBtn = win.querySelector('.t0-win-ctrl.close');
+        // Maximize button shows the restore (overlapping squares) glyph while
+        // maximized. Sync from the window class so snap/restore paths that
+        // toggle 'maximized' outside the button handler stay in step.
+        const MAX_ICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>';
+        const RESTORE_ICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="1.8" y="3.8" width="6.8" height="6.8" rx="1"/><path d="M4.2 3.8V2.6a1 1 0 0 1 1-1h4.2a1 1 0 0 1 1 1v4.2a1 1 0 0 1-1 1H8.6"/></svg>';
+        let lastMaxState = null;
+        const syncMaxBtnIcon = () => {
+          const isMax = win.classList.contains('maximized');
+          if (lastMaxState === isMax) return;
+          lastMaxState = isMax;
+          maxBtn.innerHTML = isMax ? RESTORE_ICON : MAX_ICON;
+          maxBtn.title = isMax ? 'Restore' : 'Maximize';
+          maxBtn.setAttribute('aria-label', maxBtn.title);
+        };
+        syncMaxBtnIcon();
+        new MutationObserver(syncMaxBtnIcon).observe(win, { attributes: true, attributeFilter: ['class'] });
+        let dragState = null;
+        let edgeDetectActive = false;
+
+        // Minimize button handler
+        // Minimize button handler
+        minBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          win.style.display = 'none';
+          win.classList.remove('focused');
+          hideDpiTip();
+          focusTopWindow();
+        });
+
+        // Window resize handlers
+        const resizeHandle = win.querySelector('.t0-win-resize');
+        const resizeHandleR = win.querySelector('.t0-win-resize-r');
+        const resizeHandleB = win.querySelector('.t0-win-resize-b');
+        const resizeHandleT = win.querySelector('.t0-win-resize-t');
+        const resizeHandleL = win.querySelector('.t0-win-resize-l');
+
+        const scale = statusUnit();
+        const minW = 280 * scale;
+        const minH = 200 * scale;
+        const edgeMargin = 40 * scale;
+        const maxW = window.innerWidth - edgeMargin;
+        const maxH = window.innerHeight - edgeMargin;
+
+        resizeHandle.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const startX = e.clientX, startY = e.clientY;
+          const origW = parseFloat(win.style.width) || win.getBoundingClientRect().width;
+          const origH = parseFloat(win.style.height) || win.getBoundingClientRect().height;
+          const origX = parseFloat(win.style.left) || win.getBoundingClientRect().left;
+          const origY = parseFloat(win.style.top) || win.getBoundingClientRect().top;
+
           const onMove = (ev) => {
-            win.style.left = `${rect.left + (ev.clientX - sx)}px`;
-            win.style.top = `${Math.max(24, rect.top + (ev.clientY - sy))}px`;
+            const dx = ev.clientX - startX;
+            const dy = ev.clientY - startY;
+            const newW = Math.max(minW, origW + dx / scale);
+            const newH = Math.max(minH, origH + dy / scale);
+            win.style.width = `${newW}px`;
+            win.style.height = `${newH}px`;
           };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveWinBounds();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        resizeHandleR.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const startX = e.clientX;
+          const origW = parseFloat(win.style.width) || win.getBoundingClientRect().width;
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const newW = Math.max(minW, Math.min(maxW, origW + dx / scale));
+            win.style.width = `${newW}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveWinBounds();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        resizeHandleB.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const startY = e.clientY;
+          const origH = parseFloat(win.style.height) || win.getBoundingClientRect().height;
+
+          const onMove = (ev) => {
+            const dy = ev.clientY - startY;
+            const newH = Math.max(minH, Math.min(maxH, origH + dy / scale));
+            win.style.height = `${newH}px`;
+          };
+
           const onUp = () => {
             window.removeEventListener('mousemove', onMove);
             window.removeEventListener('mouseup', onUp);
@@ -4591,71 +7571,130 @@
           window.addEventListener('mouseup', onUp);
         });
 
-        // Resizing (corner + right + bottom edges)
-        function bindResize(handle, horiz, vert) {
-          handle.addEventListener('mousedown', (e) => {
-            e.stopPropagation();
-            const rect = win.getBoundingClientRect();
-            const sx = e.clientX, sy = e.clientY;
-            const onMove = (ev) => {
-              if (horiz) win.style.width = `${Math.max(320, rect.width + (ev.clientX - sx))}px`;
-              if (vert) win.style.height = `${Math.max(220, rect.height + (ev.clientY - sy))}px`;
-            };
-            const onUp = () => {
-              window.removeEventListener('mousemove', onMove);
-              window.removeEventListener('mouseup', onUp);
-              saveWinBounds();
-              if (win._reflowStream) win._reflowStream();
-            };
-            window.addEventListener('mousemove', onMove);
-            window.addEventListener('mouseup', onUp);
-          });
-        }
-        bindResize(win.querySelector('.t0-win-resize'), true, true);
-        bindResize(win.querySelector('.t0-win-resize-r'), true, false);
-        bindResize(win.querySelector('.t0-win-resize-b'), false, true);
+        resizeHandleT.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const startY = e.clientY;
+          const origRect = win.getBoundingClientRect();
+          const origH = origRect.height;
+          const origY = origRect.top;
 
-        const maxBtn = win.querySelector('.max');
-        const RESTORE_GLYPH = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2" y="4" width="6" height="6" rx="0.6"/><path d="M4.2 4V2.5C4.2 2.2 4.4 2 4.7 2H9.5C9.8 2 10 2.2 10 2.5V7.3C10 7.6 9.8 7.8 9.5 7.8H8"/></svg>';
-        const MAX_GLYPH = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"><rect x="2.5" y="2.5" width="7" height="7" rx="0.8"/></svg>';
-        const toggleMaximize = () => {
-          const isMax = win.classList.toggle('maximized');
-          maxBtn.innerHTML = isMax ? RESTORE_GLYPH : MAX_GLYPH;
-          maxBtn.title = isMax ? 'Restore' : 'Maximize';
-          // Maximizing also raises the window, and restoring hands the status bar back.
-          focusWindow(win);
-          if (win._reflowStream) {
-            // Match the stream aspect to the new window box so the video fills it
-            // edge-to-edge (the old 1920x1072 stream letterboxed on wide screens).
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-              if (win._reflowStream) win._reflowStream();
-            }));
-            if (isMax) showDpiTip();
-            else hideDpiTip();
-          }
-        };
+          const onMove = (ev) => {
+            const dy = ev.clientY - startY;
+            const newH = Math.max(minH, Math.min(maxH, origH - dy));
+            const newY = origY + (origH - newH);
+            win.style.height = `${newH}px`;
+            win.style.top = `${newY}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveWinBounds();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        resizeHandleL.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          const startX = e.clientX;
+          const origRect = win.getBoundingClientRect();
+          const origW = origRect.width;
+          const origX = origRect.left;
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            const newW = Math.max(minW, Math.min(maxW, origW - dx));
+            const newX = origX + (origW - newW);
+            win.style.width = `${newW}px`;
+            win.style.left = `${newX}px`;
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            saveWinBounds();
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
+        // Maximize button handler
         maxBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          toggleMaximize();
-        });
-        // Desktop convention: double-clicking the titlebar toggles maximize.
-        titlebar.addEventListener('dblclick', (e) => {
-          if (e.target.closest('.t0-win-ctrl')) return;
-          toggleMaximize();
+          const isMax = win.classList.toggle('maximized');
+          if (isMax) {
+            win.style.left = '0px';
+            win.style.top = '0px';
+            win.style.width = '100vw';
+            win.style.height = `calc(100vh - 34px)`;
+            win.style.borderRadius = '0';
+            // Clear any snap state
+            if (isSnapped(win)) {
+              const partner = snapGroups.get(win);
+              if (partner) unpairWindows(win);
+              clearSnapState(win);
+              if (dividerEl && (dividerEl._leftWin === win || dividerEl._rightWin === win)) {
+                dividerEl.remove();
+                dividerEl = null;
+              }
+            }
+            updateSplitSuggestions(null);
+          } else {
+            // Restore position - try to restore from saved bounds or default
+            const savedBounds = JSON.parse(localStorage.getItem('t0_win_bounds') || '{}')[app.id];
+            if (savedBounds && !savedBounds.phoneOnly) {
+              win.style.left = savedBounds.left;
+              win.style.top = savedBounds.top;
+              win.style.width = savedBounds.width;
+              win.style.height = savedBounds.height;
+            } else {
+              // Default restore position
+              win.style.left = '20vw';
+              win.style.top = '8vh';
+              win.style.width = '56vw';
+              win.style.height = '62vh';
+            }
+            win.style.borderRadius = '';
+          }
+          focusWindow(win);
+          saveWinBounds();
+          updateTaskbarAutoHide();
         });
 
-        win.querySelector('.min').addEventListener('click', () => {
+        // Minimize button handler
+        minBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           win.style.display = 'none';
           win.classList.remove('focused');
           hideDpiTip();
           focusTopWindow();
         });
 
-        win.querySelector('.close').addEventListener('click', () => {
+        // Close button handler
+        closeBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
           hideDpiTip();
           if (ws) try { ws.close(); } catch {}
           if (decoder && decoder.state !== 'closed') try { decoder.close(); } catch {}
           if (audioCtx && audioCtx.state !== 'closed') try { audioCtx.close(); } catch {}
+          // Clean up split screen elements
+          if (dividerEl && (dividerEl._leftWin === win || dividerEl._rightWin === win)) {
+            dividerEl.remove();
+            dividerEl = null;
+          }
+          // Unpair if snapped
+          if (isSnapped(win)) {
+            const partner = snapGroups.get(win);
+            if (partner) {
+              unpairWindows(win);
+              partner.style.display = 'flex';
+            }
+          }
           win.remove();
           if (isTemp) {
             const idx = RECENT_APPS.findIndex((a) => a.id === app.id);
@@ -4668,6 +7707,97 @@
           focusTopWindow();
         });
 
+        // Titlebar double-click to toggle maximize
+        titlebar.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.t0-win-ctrl')) return;
+          maxBtn.click();
+        });
+
+        titlebar.addEventListener('mousedown', (e) => {
+          if (e.target.closest('.t0-win-ctrl') || win.classList.contains('maximized')) return;
+          
+          // Remove any existing snap state when starting a drag
+          if (isSnapped(win)) {
+            unpairWindows(win);
+            clearSnapState(win);
+          }
+
+          const rect = win.getBoundingClientRect();
+          const sx = e.clientX, sy = e.clientY;
+          const startLeft = rect.left;
+          const startTop = rect.top;
+
+          dragState = {
+            startLeft,
+            startTop,
+            sx,
+            sy,
+            currentLeft: rect.left,
+            currentTop: rect.top,
+            snapCandidate: null
+          };
+
+          const onMove = (ev) => {
+            if (!dragState) return;
+            const dx = ev.clientX - sx;
+            const dy = ev.clientY - sy;
+            let newLeft = dragState.startLeft + dx;
+            let newTop = Math.max(24, dragState.startTop + dy);
+
+            // Detect edge proximity for snap preview
+            const screenW = window.innerWidth;
+            const edgeDistLeft = newLeft;
+            const edgeDistRight = screenW - (newLeft + rect.width);
+            
+            // Show edge guides
+            if (edgeDistLeft < SPLIT_THRESH) {
+              splitEdgeGuides.left.classList.add('visible');
+              dragState.snapCandidate = 'left';
+            } else if (edgeDistRight < SPLIT_THRESH) {
+              splitEdgeGuides.right.classList.add('visible');
+              dragState.snapCandidate = 'right';
+            } else {
+              splitEdgeGuides.left.classList.remove('visible');
+              splitEdgeGuides.right.classList.remove('visible');
+              dragState.snapCandidate = null;
+            }
+
+            // Move window
+            win.style.left = `${newLeft}px`;
+            win.style.top = `${newTop}px`;
+            dragState.currentLeft = newLeft;
+            dragState.currentTop = newTop;
+
+            // Update partner suggestions if dragging to edge
+            if (dragState.snapCandidate) {
+              updateSplitSuggestions(dragState.snapCandidate === 'left' ? 'right' : 'left');
+            } else {
+              updateSplitSuggestions(null);
+            }
+          };
+
+          const onUp = (ev) => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            splitEdgeGuides.left.classList.remove('visible');
+            splitEdgeGuides.right.classList.remove('visible');
+            updateSplitSuggestions(null);
+
+            if (dragState && dragState.snapCandidate) {
+              // Snap to edge
+              const side = dragState.snapCandidate;
+              snapToEdge(win, side);
+            } else {
+              saveWinBounds();
+            }
+
+            dragState = null;
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        });
+
         windowsLayer.appendChild(win);
         // A newly opened window always lands on top of the existing stack, even
         // when another app is currently maximized.
@@ -4675,6 +7805,24 @@
       }
 
       // Live ADB Device Polling (syncs Battery, Wi-Fi/Data/BT/Hotspot, Theme, Custom Wallpaper, Phone Apps)
+      // Hide the startup splash once the first device/apps load settles
+      // (with a minimum display time and a hard fallback timeout).
+      let splashHidden = false;
+      const splashStartAt = Date.now();
+      function hideSplash() {
+        if (splashHidden) return;
+        splashHidden = true;
+        const el = document.getElementById('t0-splash');
+        if (!el) return;
+        const wait = Math.max(0, 1000 - (Date.now() - splashStartAt));
+        setTimeout(() => {
+          el.classList.add('hide');
+          setTimeout(() => el.remove(), 650);
+        }, wait);
+      }
+      setTimeout(hideSplash, 8000);
+      if (!hasBackend) setTimeout(hideSplash, 1200);
+
       async function pollAdbDevice() {
         if (!hasBackend) return;
         try {
@@ -4688,6 +7836,7 @@
             renderNotificationBadge(0, false);
             renderNotificationList([], false);
             renderCellular(null);
+            hideSplash();
             return;
           }
           document.getElementById('t0-qs-device').textContent = ready.model || 'Android Device';
@@ -4700,8 +7849,17 @@
 
           if (bat && typeof bat.level === 'number') batEl.textContent = String(bat.level);
           if (th && typeof th.dark === 'boolean') {
-            darkTheme = th.dark;
-            setDarkUi(darkTheme);
+            if (darkThemePreferenceSaved) {
+              // A saved desktop preference wins over the phone's current
+              // uimode; push it to the phone instead of overwriting the
+              // desktop choice the user made in One Settings.
+              if (th.dark !== darkTheme && hasBackend) {
+                bridgeInvoke('adb_theme', { serial: ready.serial, dark: darkTheme }).catch(() => {});
+              }
+            } else {
+              darkTheme = th.dark;
+              setDarkUi(darkTheme);
+            }
           }
           if (st && !st.error) {
             wifiEnabled = Boolean(st.wifi);
@@ -4730,7 +7888,12 @@
             const wpEl = document.getElementById('t0-custom-wallpaper');
             const liveWpEl = document.getElementById('t0-live-wallpaper');
             const liveName = (cs.live || '').trim();
-            if (cs.mode === 'live' && liveName) {
+            // A live wallpaper picked in One Settings is a PC-only override and
+            // wins over whatever the phone's companion reports.
+            const wallChoice = readWallpaperChoice();
+            if (wallChoice && wallChoice.mode && wallChoice.mode !== 'companion') {
+              applyDesktopWallpaper(wallChoice);
+            } else if (cs.mode === 'live' && liveName) {
               const liveSrc = `/wallpapers/${encodeURIComponent(liveName)}`;
               if (liveWpEl) {
                 if (liveWpEl.getAttribute('src') !== liveSrc) {
@@ -4740,16 +7903,18 @@
                 }
                 liveWpEl.style.display = 'block';
               }
-              wpEl.style.display = 'none';
+              if (wpEl) wpEl.style.display = 'none';
               lastWpMtime = 0;
             } else if (cs.wp_mtime && cs.wp_mtime !== lastWpMtime) {
               lastWpMtime = cs.wp_mtime;
-              wpEl.onload = () => { wpEl.style.display = 'block'; if (liveWpEl) liveWpEl.style.display = 'none'; };
-              wpEl.onerror = () => { wpEl.style.display = 'none'; if (liveWpEl) liveWpEl.style.display = 'block'; };
-              wpEl.src = `/api/wallpaper?serial=${encodeURIComponent(ready.serial)}&t=${cs.wp_mtime}`;
+              if (wpEl) {
+                wpEl.onload = () => { wpEl.style.display = 'block'; if (liveWpEl) liveWpEl.style.display = 'none'; };
+                wpEl.onerror = () => { wpEl.style.display = 'none'; if (liveWpEl) liveWpEl.style.display = 'block'; };
+                wpEl.src = `/api/wallpaper?serial=${encodeURIComponent(ready.serial)}&t=${cs.wp_mtime}`;
+              }
             } else if (!cs.wp_mtime && lastWpMtime !== 0) {
               lastWpMtime = 0;
-              wpEl.style.display = 'none';
+              if (wpEl) wpEl.style.display = 'none';
               if (liveWpEl) liveWpEl.style.display = 'block';
             }
           } catch {}
@@ -4759,38 +7924,10 @@
           refreshNotifications(ready.serial);
 
           if (companionPromptedFor !== ready.serial) {
+            companionPromptedFor = ready.serial;
             try {
               const cst = await (await fetch(`/api/companion_status?serial=${encodeURIComponent(ready.serial)}`)).json();
-              if (!cst.installed && cst.apkAvailable) {
-                companionPromptedFor = ready.serial;
-                const modal = document.getElementById('t0-companion-modal');
-                const btn = document.getElementById('t0-comp-install');
-                btn.textContent = 'Install';
-                btn.disabled = false;
-                document.getElementById('t0-companion-msg').textContent = `DeX One Companion is not installed on ${ready.model || 'this device'}. Install it now via ADB to fetch all installed apps, names, icons, and settings?`;
-                modal.style.display = 'flex';
-                document.getElementById('t0-comp-skip').onclick = () => { modal.style.display = 'none'; };
-                btn.onclick = async () => {
-                  btn.textContent = 'Installing...';
-                  btn.disabled = true;
-                  const ctrl = new AbortController();
-                  const tmr = setTimeout(() => ctrl.abort(), 20000);
-                  try {
-                    await fetch('/api/install_companion', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ serial: ready.serial }),
-                      signal: ctrl.signal
-                    });
-                  } catch {} finally {
-                    clearTimeout(tmr);
-                  }
-                  modal.style.display = 'none';
-                  appsLoadedForSerial = null;
-                };
-              } else {
-                companionPromptedFor = ready.serial;
-              }
+              if (!cst.installed) showCompanionInstallPrompt(ready, Boolean(cst.apkAvailable));
             } catch {}
           }
 
@@ -4810,7 +7947,9 @@
                 });
               });
               DRAWER_APPS.sort((a, b) => a.name.localeCompare(b.name));
-              if (!PINNED_APPS.length && !customDesktopApps.length) {
+              // Keep the PC-only Settings app at the top of the drawer.
+              if (!DRAWER_APPS.some((a) => a.id === DEX_SETTINGS_APP.id)) DRAWER_APPS.unshift(DEX_SETTINGS_APP);
+              if (!PINNED_APPS.length && !customDesktopApps.some((a) => a.pkg)) {
                 const googleApps = DRAWER_APPS.filter((a) => a.pkg && (a.pkg.startsWith('com.google.') || a.pkg === 'com.android.vending')).slice(0, 6);
                 googleApps.forEach((a) => {
                   PINNED_APPS.push({ id: a.id, name: a.name, pkg: a.pkg, iconUrl: a.iconUrl, running: false });
@@ -4826,8 +7965,10 @@
               renderDrawer(drawerSearchEl.value);
             }
           }
+          hideSplash();
         } catch (err) {
           console.warn('ADB poll error:', err);
+          hideSplash();
         }
       }
 

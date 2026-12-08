@@ -38,6 +38,12 @@
       justify-content: center;
     }
 
+    /* Never paint the browser's focus ring on the DeX One shell. */
+    :focus,
+    :focus-visible {
+      outline: none !important;
+    }
+
     /* 1920x1080 Proportional Stage */
     .stage-viewport {
       width: 100vw;
@@ -285,6 +291,8 @@
       justify-content: center;
       position: relative;
       outline: none;
+      width: 38px;
+      height: 30px;
     }
 
     .taskbar-squircle-shadow {
@@ -317,8 +325,12 @@
     }
 
     .taskbar-utility-bg {
-      background: rgba(255, 255, 255, 0.18);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      background: transparent;
+      box-shadow: none;
+    }
+    #btn-drawer .taskbar-squircle.taskbar-utility-bg {
+      background: transparent !important;
+      box-shadow: none !important;
     }
 
     .taskbar-btn.active::after {
@@ -459,8 +471,14 @@
       color: #ffffff;
     }
 
+    /* Close: transparent by default; the red tile shows only on hover. */
+    .win-ctrl-btn.close {
+      background: transparent;
+    }
+
     .win-ctrl-btn.close:hover {
-      background: rgba(239, 68, 68, 0.75);
+      background: #EF4444;
+      color: #ffffff;
     }
 
     .win-body {
@@ -833,8 +851,11 @@
       background: rgba(0, 0, 0, 0.14);
       color: #000000;
     }
+    body.light-theme .win-ctrl-btn.close {
+      background: transparent;
+    }
     body.light-theme .win-ctrl-btn.close:hover {
-      background: rgba(239, 68, 68, 0.85);
+      background: #EF4444;
       color: #ffffff;
     }
     body.light-theme .win-body {
@@ -946,7 +967,7 @@
           </div>
           <div class="island-display-slider">
             <span>Small</span>
-            <input id="island-dpi-slider" type="range" min="120" max="320" step="1" value="160" />
+            <input id="island-dpi-slider" type="range" min="120" max="320" step="1" value="210" />
             <span>Large</span>
           </div>
           <div class="island-display-meta" id="island-display-meta">Detecting monitor…</div>
@@ -999,12 +1020,7 @@
         <!-- App Drawer (9 Dots) -->
         <button class="taskbar-btn" id="btn-drawer" title="App Drawer" aria-label="App Drawer">
           <span class="taskbar-squircle-shadow">
-            <span class="taskbar-squircle taskbar-utility-bg">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="white" fill-opacity="0.92">
-                <circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="16" cy="4" r="1.7"/>
-                <circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="16" cy="10" r="1.7"/>
-                <circle cx="4" cy="16" r="1.7"/><circle cx="10" cy="16" r="1.7"/><circle cx="16" cy="16" r="1.7"/>
-              </svg>
+            <span class="taskbar-squircle" style="background:transparent !important; box-shadow:none !important;">
             </span>
           </span>
         </button>
@@ -1924,7 +1940,7 @@
         let connectStream = null;
 
         const calcDpi = (rw, rh) => {
-          if (window.DeXDisplay) return window.DeXDisplay.calcDpi(rw, rh, { fallback: 160 });
+          if (window.DeXDisplay) return window.DeXDisplay.calcDpi(rw, rh, { fallback: 210 });
           if (rw >= 1800 && rh >= 980) return 240; // Maximized desktop density
           if (rw < rh) return 320;                 // Portrait phone density
           return 280;                              // Freeform landscape density

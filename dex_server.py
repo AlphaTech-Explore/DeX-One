@@ -26,6 +26,8 @@ ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(ROOT_DIR, "dist")
 WALLPAPERS_DIR = os.path.join(ROOT_DIR, "wallpapers")
 LAYOUT_FILE = os.path.join(ROOT_DIR, "layout.json")
+CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
+DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
 
@@ -48,6 +50,7 @@ WS_MAGIC = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 PUSHED_DEVICES = set()
 COMPANION_READY = {}
+COMPANION_RETRY_AFTER = {}
 APPS_CACHE = {}
 ACTIVE_SESSIONS = {}
 PORT_LOCK = threading.Lock()
@@ -57,12 +60,20 @@ NEXT_PORT = 27200
 # The keyboard's Windows (Start) key never reaches a web page: the OS eats it.
 # A low-level hook swallows it while the DeX One kiosk window covers the screen
 # and bumps a counter the UI polls, so the UI can open All Apps instead.
+# Start+Shift+S / Start+Shift+R are replayed to Windows (Snipping Tool) so the
+# kiosk passes those two system shortcuts through instead of eating them.
 HK_LOCK = threading.Lock()
-HK_STATE = {"seq": 0, "swallow_up": False}
+HK_STATE = {"seq": 0, "swallow_up": False, "win_down": False, "shift_down": False}
 HK_HOOK_PROC = None
 
 VK_LWIN = 0x5B
 VK_RWIN = 0x5C
+VK_SHIFT = 0x10
+VK_LSHIFT = 0xA0
+VK_RSHIFT = 0xA1
+VK_S = 0x53
+VK_R = 0x52
+KEYEVENTF_KEYUP = 0x0002
 WH_KEYBOARD_LL = 13
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
@@ -145,22 +156,77 @@ def _kiosk_is_foreground():
         return False
 
 
+def _shift_is_down():
+    try:
+        return bool(ctypes.windll.user32.GetAsyncKeyState(VK_SHIFT) & 0x8000)
+    except Exception:
+        return False
+
+
+def _replay_win_shift(vk):
+    """Send Start+Shift+<vk> to Windows so its own shortcut handles it."""
+    user32 = ctypes.windll.user32
+    keys = (VK_LWIN, VK_SHIFT, vk)
+    for key in keys:
+        user32.keybd_event(key, 0, 0, 0)
+        time.sleep(0.03)
+    for key in reversed(keys):
+        user32.keybd_event(key, 0, KEYEVENTF_KEYUP, 0)
+        time.sleep(0.03)
+
+
+def _fire_win_shift(vk):
+    """Replay off the hook thread: a low-level hook must return fast."""
+
+    def _run():
+        try:
+            time.sleep(0.02)
+            _replay_win_shift(vk)
+        except Exception as exc:
+            print("DeX One: Start+Shift shortcut failed:", exc, flush=True)
+
+    threading.Thread(target=_run, name="win-shift-shortcut", daemon=True).start()
+
+
 def _start_key_proc(nCode, wParam, lParam):
     try:
         if nCode == 0 and lParam:
-            vk = ctypes.cast(lParam, ctypes.POINTER(_KbdLlHookStruct)).contents.vkCode
+            info = ctypes.cast(lParam, ctypes.POINTER(_KbdLlHookStruct)).contents
+            if info.flags & 0x10:  # LLKHF_INJECTED: our own replays pass through
+                return ctypes.windll.user32.CallNextHookEx(None, nCode, wParam, lParam)
+            vk = info.vkCode
+            down = wParam in (WM_KEYDOWN, WM_SYSKEYDOWN)
+            up = wParam in (WM_KEYUP, WM_SYSKEYUP)
+            if vk in (VK_SHIFT, VK_LSHIFT, VK_RSHIFT):
+                if down or up:
+                    with HK_LOCK:
+                        HK_STATE["shift_down"] = down
+                return ctypes.windll.user32.CallNextHookEx(None, nCode, wParam, lParam)
             if vk in (VK_LWIN, VK_RWIN):
-                if wParam in (WM_KEYDOWN, WM_SYSKEYDOWN):
+                if down:
                     if _kiosk_is_foreground():
                         with HK_LOCK:
-                            HK_STATE["seq"] += 1
+                            HK_STATE["win_down"] = True
                             HK_STATE["swallow_up"] = True
                         return 1
-                elif wParam in (WM_KEYUP, WM_SYSKEYUP):
+                elif up:
                     with HK_LOCK:
                         if HK_STATE["swallow_up"]:
                             HK_STATE["swallow_up"] = False
+                            # A plain Start tap opens All Apps; a chord does not.
+                            if HK_STATE["win_down"]:
+                                HK_STATE["seq"] += 1
+                            HK_STATE["win_down"] = False
                             return 1
+                return ctypes.windll.user32.CallNextHookEx(None, nCode, wParam, lParam)
+            if down and vk in (VK_S, VK_R):
+                with HK_LOCK:
+                    chord = HK_STATE["win_down"] and (HK_STATE["shift_down"] or _shift_is_down())
+                    if chord:
+                        HK_STATE["win_down"] = False
+                if chord:
+                    _fire_win_shift(vk)
+                    return 1
     except Exception:
         pass
     return ctypes.windll.user32.CallNextHookEx(None, nCode, wParam, lParam)
@@ -197,6 +263,10 @@ def start_start_key_hook():
             print("DeX One: Start-key hook failed:", exc, flush=True)
 
     threading.Thread(target=_run, name="start-key-hook", daemon=True).start()
+
+# Win+Shift+S (snip) and Win+Shift+R (record) are handed back to Windows by the
+# Start-key hook above, so no capture code lives in the server.
+
 
 KNOWN_NAMES = {
     "com.android.chrome": "Chrome",
@@ -763,20 +833,35 @@ def _vector_xml_to_svg(xml_path: str, bg_color: str = "", colors: dict | None = 
         return None
 
 
-def ensure_companion_installed(serial) -> bool:
-    if serial in COMPANION_READY:
-        return COMPANION_READY[serial]
+def companion_apk_path():
+    return next((p for p in COMPANION_APK_CANDIDATES if os.path.exists(p)), None)
+
+
+def companion_installed(serial) -> bool:
     chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=5)
-    if "package:" in chk.stdout:
+    return "package:" in (chk.stdout or "")
+
+
+def ensure_companion_installed(serial) -> bool:
+    """Install the phone companion. A failed attempt is retried after a pause."""
+    if COMPANION_READY.get(serial):
+        return True
+    if time.time() < COMPANION_RETRY_AFTER.get(serial, 0):
+        return False
+    if companion_installed(serial):
         COMPANION_READY[serial] = True
         return True
-    apk = next((p for p in COMPANION_APK_CANDIDATES if os.path.exists(p)), None)
+    apk = companion_apk_path()
     if apk:
-        ins = run_adb(["-s", serial, "install", "-r", apk], timeout=30)
-        if ins.returncode == 0:
+        ins = run_adb(["-s", serial, "install", "-r", apk], timeout=60)
+        out = (ins.stdout or "") + (ins.stderr or "")
+        if ins.returncode == 0 and "Success" in out and companion_installed(serial):
             COMPANION_READY[serial] = True
             return True
-    COMPANION_READY[serial] = False
+    # Never cache the failure: the phone may still ask to allow installs, and the
+    # user can grant that and hit Install again from the desktop.
+    COMPANION_READY.pop(serial, None)
+    COMPANION_RETRY_AFTER[serial] = time.time() + 20
     return False
 
 
@@ -934,7 +1019,7 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
         if proc.poll() is None:
             proc.terminate()
         run_adb(["-s", serial, "forward", "--remove", f"tcp:{port}"], timeout=3)
-        raise RuntimeError("Failed to connect to scrcpy-server sockets")
+        raise RuntimeError("Could not connect to your phone. Please make sure it is unlocked and connected, then try again.")
 
     def _launch_when_ready():
         if display_ready.wait(timeout=4.0) and display_id_holder["id"] is not None:
@@ -983,6 +1068,15 @@ class DexHandler(SimpleHTTPRequestHandler):
 
     def log_message(self, format, *args):
         pass
+
+    def end_headers(self):
+        # Never let the kiosk profile heuristic-cache the shell assets:
+        # without explicit headers Edge can serve a stale Theme_0.html
+        # for hours, making client fixes appear to not apply.
+        path = self.path.split("?", 1)[0]
+        if path in ("", "/") or path.lower().endswith((".html", ".htm", ".js", ".css")):
+            self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
     def _send_json(self, data, status=200):
         body = json.dumps(data).encode("utf-8")
@@ -1263,17 +1357,42 @@ class DexHandler(SimpleHTTPRequestHandler):
             self._send_json({})
             return
 
+        if parsed.path == "/api/cursor_settings":
+            if os.path.exists(CURSOR_SETTINGS_FILE):
+                try:
+                    with open(CURSOR_SETTINGS_FILE, "r", encoding="utf-8") as f:
+                        self._send_json(json.load(f))
+                        return
+                except Exception:
+                    pass
+            self._send_json({})
+            return
+
+        if parsed.path == "/api/desktop_settings":
+            if os.path.exists(DESKTOP_SETTINGS_FILE):
+                try:
+                    with open(DESKTOP_SETTINGS_FILE, "r", encoding="utf-8") as f:
+                        self._send_json(json.load(f))
+                        return
+                except Exception:
+                    pass
+            self._send_json({})
+            return
+
         if parsed.path == "/api/companion_status" and serial:
-            chk = run_adb(["-s", serial, "shell", "pm", "path", COMPANION_PKG], timeout=4)
-            installed = (chk.returncode == 0 and "package:" in chk.stdout)
-            apk_path = next((p for p in COMPANION_APK_CANDIDATES if os.path.exists(p)), None)
+            installed = companion_installed(serial)
+            apk_path = companion_apk_path()
             apk_available = apk_path is not None
             if installed and apk_path:
                 apk_mtime = os.path.getmtime(apk_path)
                 if COMPANION_READY.get(serial) != apk_mtime:
                     COMPANION_READY[serial] = apk_mtime
                     threading.Thread(target=lambda: run_adb(["-s", serial, "install", "-r", apk_path], timeout=25), daemon=True).start()
-            self._send_json({"installed": installed, "apkAvailable": apk_available})
+            self._send_json({
+                "installed": installed,
+                "apkAvailable": apk_available,
+                "enabled": notification_access_enabled(serial) if installed else False,
+            })
             return
 
         if parsed.path == "/api/companion_settings" and serial:
@@ -1398,6 +1517,32 @@ class DexHandler(SimpleHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
+        if parsed.path == "/api/cursor_settings":
+            try:
+                if not isinstance(payload, dict):
+                    raise ValueError("cursor settings must be a JSON object")
+                temp_file = CURSOR_SETTINGS_FILE + ".tmp"
+                with open(temp_file, "w", encoding="utf-8") as f:
+                    json.dump(payload, f)
+                os.replace(temp_file, CURSOR_SETTINGS_FILE)
+                self._send_json({"ok": True})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/desktop_settings":
+            try:
+                if not isinstance(payload, dict):
+                    raise ValueError("desktop settings must be a JSON object")
+                temp_file = DESKTOP_SETTINGS_FILE + ".tmp"
+                with open(temp_file, "w", encoding="utf-8") as f:
+                    json.dump(payload, f)
+                os.replace(temp_file, DESKTOP_SETTINGS_FILE)
+                self._send_json({"ok": True})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
         if parsed.path == "/api/wifi" and serial:
             enabled = bool(payload.get("enabled", True))
             run_adb(["-s", serial, "shell", "svc", "wifi", "enable" if enabled else "disable"])
@@ -1451,8 +1596,13 @@ class DexHandler(SimpleHTTPRequestHandler):
             return
 
         if parsed.path == "/api/install_companion" and serial:
+            # An explicit Install click always retries, even after a failed try.
+            COMPANION_READY.pop(serial, None)
+            COMPANION_RETRY_AFTER.pop(serial, None)
             ok = ensure_companion_installed(serial)
-            self._send_json({"ok": ok})
+            if ok:
+                APPS_CACHE.pop(serial, None)
+            self._send_json({"ok": ok, "installed": companion_installed(serial)})
             return
 
         if parsed.path == "/api/quit":
