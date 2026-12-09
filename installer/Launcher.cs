@@ -219,7 +219,9 @@ namespace DeXOneLauncher
             Directory.CreateDirectory(edgeProfile);
 
             string edgeArgs = "--kiosk http://127.0.0.1:8765 --edge-kiosk-type=fullscreen " +
-                              "--user-data-dir=\"" + edgeProfile + "\" --no-first-run";
+                              "--user-data-dir=\"" + edgeProfile + "\" --no-first-run " +
+                              "--disable-features=msVisualSearch,VisualSearch,msVisualSearchHover,msEdgeSidebarV2,EdgeSidebar,msUndersideButton,EdgeShopping,msEdgeShopping,QuickSearchShowMiniMenu,msQuickSearchMiniMenu,Translate " +
+                              "--disable-sidebar";
 
             string[] edgePaths = new[]
             {

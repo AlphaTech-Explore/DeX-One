@@ -39,4 +39,4 @@ timeout /t 1 /nobreak >nul
 goto :waitloop
 :ready
 
-start "" msedge --kiosk http://127.0.0.1:8765 --edge-kiosk-type=fullscreen --no-first-run
+start "" msedge --kiosk http://127.0.0.1:8765 --edge-kiosk-type=fullscreen --user-data-dir="%~dp0.edge_profile" --no-first-run --disable-features=msVisualSearch,VisualSearch,msVisualSearchHover,msEdgeSidebarV2,EdgeSidebar,msUndersideButton,EdgeShopping,msEdgeShopping,QuickSearchShowMiniMenu,msQuickSearchMiniMenu,Translate --disable-sidebar

@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -681,6 +681,11 @@ def _save_desktop_settings(settings):
     os.replace(temp_file, DESKTOP_SETTINGS_FILE)
 
 
+def _audio_output_mode():
+    """Media audio routing: 'pc' (stream to the desktop) or 'phone' (play on device)."""
+    return "phone" if _load_desktop_settings().get("audioOutput") == "phone" else "pc"
+
+
 def _dismissed_notification_keys(settings=None):
     """Phone-notification keys cleared from DeX One (kept 7 days)."""
     if settings is None:
@@ -803,6 +808,37 @@ def check_for_update():
     result["assetName"] = (asset or {}).get("name")
     result["updateAvailable"] = bool(latest) and _version_tuple(latest) > _version_tuple(APP_VERSION)
     return result
+
+
+def _maybe_notify_update_on_phone(serial, latest, release_url):
+    """Push an update notification to the phone via the companion, once per
+    version per device (recorded in desktop_settings.json)."""
+    if not serial or not latest:
+        return
+    settings = _load_desktop_settings()
+    notified = settings.get("updateNotified") if isinstance(settings.get("updateNotified"), dict) else {}
+    serials = notified.get("serials") if isinstance(notified.get("serials"), list) else []
+    if notified.get("version") == latest and serial in serials:
+        return
+    payload = {
+        "title": f"DeX One V{latest} is available",
+        "text": "Open DeX One on your PC to update.",
+        "url": release_url or f"https://github.com/{GITHUB_REPO}/releases/latest",
+    }
+    token = base64.urlsafe_b64encode(json.dumps(payload).encode("utf-8")).decode("ascii").rstrip("=")
+    uri = f"content://{COMPANION_PKG}.icons/update_notify/{token}"
+    try:
+        run_adb(["-s", serial, "shell", "content", "delete", "--uri", uri], timeout=10)
+    except Exception:
+        pass
+    settings["updateNotified"] = {
+        "version": latest,
+        "serials": list(dict.fromkeys([*(serials or []), serial])),
+    }
+    try:
+        _save_desktop_settings(settings)
+    except Exception:
+        pass
 
 
 def get_companion_notifications(serial):
@@ -990,20 +1026,26 @@ def companion_installed(serial) -> bool:
 
 
 def ensure_companion_installed(serial) -> bool:
-    """Install the phone companion. A failed attempt is retried after a pause."""
-    if COMPANION_READY.get(serial):
+    """Install/update the phone companion to the bundled APK version.
+
+    COMPANION_READY caches the bundled APK's mtime: when a newer DeX One
+    release ships a rebuilt companion, the next call reinstalls (-r) it
+    automatically, even if an older companion is already on the phone.
+    A failed attempt is retried after a pause."""
+    apk = companion_apk_path()
+    apk_mtime = os.path.getmtime(apk) if apk else None
+    if apk_mtime is not None and COMPANION_READY.get(serial) == apk_mtime:
         return True
     if time.time() < COMPANION_RETRY_AFTER.get(serial, 0):
         return False
-    if companion_installed(serial):
-        COMPANION_READY[serial] = True
+    if companion_installed(serial) and apk_mtime is None:
+        COMPANION_READY[serial] = None
         return True
-    apk = companion_apk_path()
     if apk:
         ins = run_adb(["-s", serial, "install", "-r", apk], timeout=60)
         out = (ins.stdout or "") + (ins.stderr or "")
         if ins.returncode == 0 and "Success" in out and companion_installed(serial):
-            COMPANION_READY[serial] = True
+            COMPANION_READY[serial] = apk_mtime
             return True
     # Never cache the failure: the phone may still ask to allow installs, and the
     # user can grant that and hit Install again from the desktop.
@@ -1101,6 +1143,9 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
     if dpi is None or (isinstance(dpi, str) and dpi.strip().lower() in ("", "auto")):
         dpi = dynamic_dpi_for_stream(width, height)
     dpi = max(120, min(320, int(dpi)))
+    # Media audio routing from One Settings: with 'phone', scrcpy does not
+    # capture audio at all and the phone plays through its own speaker.
+    audio_enabled = _audio_output_mode() != "phone"
 
     scid = f"{random.randint(0x10000000, 0x7FFFFFFF):08x}"
     port = alloc_port()
@@ -1110,7 +1155,7 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
         ADB_PATH, "-s", serial, "shell",
         f"CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 5.0.1 "
         f"scid={scid} log_level=info cleanup=false tunnel_forward=true "
-        f"video_codec=h264 video_bit_rate=10000000 max_fps=60 audio=true audio_codec=raw "
+        f"video_codec=h264 video_bit_rate=10000000 max_fps=60 audio={'true' if audio_enabled else 'false'} audio_codec=raw "
         f"new_display={width}x{height}/{dpi}",
     ]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=CREATE_NO_WINDOW)
@@ -1148,9 +1193,10 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
                 time.sleep(0.1)
                 continue
             s_vid.settimeout(None)
-            s_aud = socket.create_connection(("127.0.0.1", port), timeout=3)
-            s_aud.settimeout(None)
-            s_aud.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            if audio_enabled:
+                s_aud = socket.create_connection(("127.0.0.1", port), timeout=3)
+                s_aud.settimeout(None)
+                s_aud.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
             s_ctrl = socket.create_connection(("127.0.0.1", port), timeout=3)
             s_ctrl.settimeout(None)
             s_ctrl.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -1162,7 +1208,7 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
             s_vid = s_aud = None
             time.sleep(0.1)
 
-    if not s_vid or not s_aud or not s_ctrl or not dummy:
+    if not s_vid or (audio_enabled and not s_aud) or not s_ctrl or not dummy:
         if proc.poll() is None:
             proc.terminate()
         run_adb(["-s", serial, "forward", "--remove", f"tcp:{port}"], timeout=3)
@@ -1175,7 +1221,7 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
 
     threading.Thread(target=_launch_when_ready, daemon=True).start()
 
-    return {"proc": proc, "s_vid": s_vid, "s_aud": s_aud, "s_ctrl": s_ctrl, "port": port, "serial": serial}
+    return {"proc": proc, "s_vid": s_vid, "s_aud": s_aud, "s_ctrl": s_ctrl, "port": port, "serial": serial, "audio": audio_enabled}
 
 
 def stop_scrcpy_session(sess):
@@ -1328,9 +1374,10 @@ class DexHandler(SimpleHTTPRequestHandler):
                 pass
 
         t_vid = threading.Thread(target=video_pump, daemon=True)
-        t_aud = threading.Thread(target=audio_pump, daemon=True)
         t_vid.start()
-        t_aud.start()
+        if sess.get("audio", True) and s_aud is not None:
+            t_aud = threading.Thread(target=audio_pump, daemon=True)
+            t_aud.start()
 
         try:
             while not stop_event.is_set():
@@ -1691,7 +1738,10 @@ class DexHandler(SimpleHTTPRequestHandler):
             return
 
         if parsed.path == "/api/update_check":
-            self._send_json(check_for_update())
+            result = check_for_update()
+            if result.get("updateAvailable"):
+                _maybe_notify_update_on_phone(serial, result.get("latest"), result.get("releaseUrl"))
+            self._send_json(result)
             return
 
         if parsed.path == "/api/phone_media" and serial:

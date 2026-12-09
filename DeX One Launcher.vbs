@@ -53,4 +53,4 @@ For i = 1 To 30
 Next
 
 ' Open Edge kiosk
-WshShell.Run "msedge --kiosk http://127.0.0.1:8765 --edge-kiosk-type=fullscreen --user-data-dir=""" & appDir & "\.edge_profile"" --no-first-run", 1, False
+WshShell.Run "msedge --kiosk http://127.0.0.1:8765 --edge-kiosk-type=fullscreen --user-data-dir=""" & appDir & "\.edge_profile"" --no-first-run --disable-features=msVisualSearch,VisualSearch,msVisualSearchHover,msEdgeSidebarV2,EdgeSidebar,msUndersideButton,EdgeShopping,msEdgeShopping,QuickSearchShowMiniMenu,msQuickSearchMiniMenu,Translate --disable-sidebar", 1, False

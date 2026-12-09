@@ -96,9 +96,19 @@ public class IconProvider extends ContentProvider {
     @Override public String getType(Uri u) { return "image/png"; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] sa) {
-        // Dismiss channel used by the PC server:
-        //   content delete --uri content://<pkg>.icons/dismiss/<sbnKey|all>
+        // PC-server channels (via `content delete`):
+        //   .../dismiss/<sbnKey|all>        cancel notification(s) on the phone
+        //   .../update_notify/<base64url>   post an update notification
         try {
+            java.util.List<String> updSeg = u.getPathSegments();
+            if (updSeg.size() >= 2 && "update_notify".equals(updSeg.get(0)) && getContext() != null) {
+                String json = new String(android.util.Base64.decode(updSeg.get(1), android.util.Base64.URL_SAFE),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                org.json.JSONObject o = new org.json.JSONObject(json);
+                DexNotificationListener.postUpdateNotification(
+                        o.optString("title"), o.optString("text"), o.optString("url"));
+                return 1;
+            }
             java.util.List<String> seg = u.getPathSegments();
             if (seg.size() >= 2 && "dismiss".equals(seg.get(0)) && getContext() != null) {
                 String key = seg.get(1);

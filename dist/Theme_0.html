@@ -2829,6 +2829,41 @@
     .t0-set-row-pad .sub { color: #5B5563; }
     body.t0-dark .t0-set-row-pad .sub { color: #B3A9C0; }
 
+    /* Segmented control (audio output) */
+    .t0-set-seg {
+      flex: 0 0 auto;
+      margin-left: auto;
+      display: inline-flex;
+      gap: calc(2 * var(--u));
+      padding: calc(3 * var(--u));
+      border-radius: 9999px;
+      background: #EDE5F4;
+    }
+
+    .t0-set-seg button {
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: #5B4A73;
+      font-family: var(--font-sans);
+      font-size: calc(8.4 * var(--u));
+      font-weight: 700;
+      line-height: 1;
+      padding: calc(5 * var(--u)) calc(12 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .t0-set-seg button[aria-pressed="true"] {
+      background: #68567E;
+      color: #FFFFFF;
+      box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.22);
+    }
+
+    body.t0-dark .t0-set-seg { background: #241E2E; }
+    body.t0-dark .t0-set-seg button { color: #C4BBCF; }
+    body.t0-dark .t0-set-seg button[aria-pressed="true"] { background: #675A87; color: #FFFFFF; }
+
     .t0-set-tile-ico {
       flex: 0 0 auto;
       width: calc(25 * var(--u));
@@ -7008,16 +7043,18 @@
       }
 
       function pushDesktopSettings(keepalive) {
-        if (!desktopApiAvailable()) return;
+        if (!desktopApiAvailable()) return Promise.resolve();
         desktopSettingsDirty = false;
         try {
-          fetch(DESKTOP_SETTINGS_ENDPOINT, {
+          return fetch(DESKTOP_SETTINGS_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(desktopSettings),
             keepalive: Boolean(keepalive)
           }).catch(() => {});
-        } catch {}
+        } catch {
+          return Promise.resolve();
+        }
       }
 
       function saveDesktopSettings(patch) {
@@ -7052,6 +7089,14 @@
           updateTaskbarAutoHide();
           const tbTile = document.querySelector('.t0-set [data-set="taskbar"]');
           if (tbTile) tbTile.setAttribute('aria-pressed', String(autoHideTaskbarOnMax));
+        }
+        if (typeof data.audioOutput === 'string') {
+          const mode = data.audioOutput === 'phone' ? 'phone' : 'pc';
+          document.querySelectorAll('[data-audio-output]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.audioOutput === mode));
+          });
+          const audioStatus = document.querySelector('[data-ref="audio-output-status"]');
+          if (audioStatus) audioStatus.textContent = mode === 'phone' ? 'Phone speaker' : 'PC speakers';
         }
         if (data.wallpaperChoice && typeof data.wallpaperChoice === 'object') {
           saveWallpaperChoice(data.wallpaperChoice);
@@ -7331,7 +7376,14 @@
                       <span class="t0-set-tile-text"><span>Auto-hide taskbar</span><span class="sub">Fullscreen windows</span></span>
                     </button>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.1.0</span></span>
+                      <span class="t0-set-tile-text"><span>Media audio output</span><span class="sub" data-ref="audio-output-status">PC speakers</span></span>
+                      <span class="t0-set-seg" role="group" aria-label="Media audio output">
+                        <button type="button" data-audio-output="pc" aria-pressed="true">PC</button>
+                        <button type="button" data-audio-output="phone" aria-pressed="false">Phone</button>
+                      </span>
+                    </div>
+                    <div class="t0-set-row-pad">
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.2.0</span></span>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
                   </div>
@@ -7565,6 +7617,30 @@
           try { localStorage.setItem('t0_autohide_taskbar', autoHideTaskbarOnMax ? '1' : '0'); } catch {}
           saveDesktopSettings({ autohideTaskbar: autoHideTaskbarOnMax });
           updateTaskbarAutoHide();
+        });
+
+        // Media audio output: PC speakers (streamed) or the phone speaker
+        // (scrcpy does not capture audio; applied on stream reconnect).
+        const audioBtns = [...win.querySelectorAll('[data-audio-output]')];
+        function syncAudioOutputUi() {
+          const mode = desktopSettings.audioOutput === 'phone' ? 'phone' : 'pc';
+          audioBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.audioOutput === mode)));
+          const st = ref('audio-output-status');
+          if (st) st.textContent = mode === 'phone' ? 'Phone speaker' : 'PC speakers';
+        }
+        syncAudioOutputUi();
+        audioBtns.forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const mode = btn.dataset.audioOutput === 'phone' ? 'phone' : 'pc';
+            if (desktopSettings.audioOutput === mode) return;
+            saveDesktopSettings({ audioOutput: mode });
+            syncAudioOutputUi();
+            // Persist BEFORE reconnecting: streams read the mode from the
+            // server at session start, so reconnecting first would restart
+            // them with the opposite (previous) routing.
+            await pushDesktopSettings(false);
+            reconfigureOpenStreams();
+          });
         });
 
         function applyDpiInfo(info) {
@@ -7896,6 +7972,9 @@
           let nextAudioTime = 0;
 
           function playPcmFrame(arrayBuf) {
+            // Phone output mode: never play streamed audio on the PC, even
+            // in the gap before the reconnected session stops sending it.
+            if (desktopSettings.audioOutput === 'phone') return;
             if (!audioCtx || audioCtx.state === 'closed') return;
             if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
             const evenLen = (arrayBuf.byteLength - 1) & ~1;
@@ -8462,8 +8541,9 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.1.0'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.2.0'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
+      let updateCheckedSerial = null;
       async function checkForUpdates(manual) {
         const statusEl = document.querySelector('[data-ref="update-status"]');
         if (!isHttpBackend) {
@@ -8471,7 +8551,9 @@
           return null;
         }
         try {
-          const res = await fetch('/api/update_check', { cache: 'no-store' });
+          const updateUrl = '/api/update_check' + (activeDevice && activeDevice.serial
+            ? '?serial=' + encodeURIComponent(activeDevice.serial) : '');
+          const res = await fetch(updateUrl, { cache: 'no-store' });
           const data = await res.json().catch(() => null);
           if (!data) {
             if (statusEl) statusEl.textContent = `Version ${DEXONE_VERSION}`;
@@ -8651,6 +8733,10 @@
               renderCustomDesktopApps();
               renderDrawer(drawerSearchEl.value);
             }
+          }
+          if (updateCheckedSerial !== ready.serial) {
+            updateCheckedSerial = ready.serial;
+            checkForUpdates(false);
           }
           hideSplash();
         } catch (err) {
