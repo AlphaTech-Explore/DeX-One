@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import shutil
 import socket
 import struct
 import subprocess
@@ -14,7 +15,8 @@ import tempfile
 import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+import urllib.request
+from urllib.parse import parse_qs, quote, urlparse
 
 from display_profile import (
     dynamic_dpi_for_stream,
@@ -28,6 +30,10 @@ WALLPAPERS_DIR = os.path.join(ROOT_DIR, "wallpapers")
 LAYOUT_FILE = os.path.join(ROOT_DIR, "layout.json")
 CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
+# App version for the GitHub Releases updater. Bump together with the
+# release tag (vX.Y.Z) when publishing a new version.
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
 
@@ -659,6 +665,146 @@ def get_companion_state(serial):
     return state
 
 
+def _load_desktop_settings():
+    try:
+        with open(DESKTOP_SETTINGS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_desktop_settings(settings):
+    temp_file = DESKTOP_SETTINGS_FILE + ".tmp"
+    with open(temp_file, "w", encoding="utf-8") as f:
+        json.dump(settings, f)
+    os.replace(temp_file, DESKTOP_SETTINGS_FILE)
+
+
+def _dismissed_notification_keys(settings=None):
+    """Phone-notification keys cleared from DeX One (kept 7 days)."""
+    if settings is None:
+        settings = _load_desktop_settings()
+    entries = settings.get("dismissedNotifications")
+    keys = set()
+    if isinstance(entries, list):
+        cutoff = time.time() - 7 * 24 * 3600
+        for e in entries:
+            if isinstance(e, dict) and e.get("key") and float(e.get("at") or 0) >= cutoff:
+                keys.add(e["key"])
+            elif isinstance(e, str):
+                keys.add(e)
+    return keys
+
+
+def record_dismissed_notifications(keys):
+    settings = _load_desktop_settings()
+    now = time.time()
+    existing = [e for e in (settings.get("dismissedNotifications") or [])
+                if isinstance(e, dict) and float(e.get("at") or 0) >= now - 7 * 24 * 3600]
+    seen = {e.get("key") for e in existing}
+    for k in keys:
+        if k and k not in seen:
+            existing.append({"key": k, "at": now})
+            seen.add(k)
+    settings["dismissedNotifications"] = existing[-300:]
+    _save_desktop_settings(settings)
+    return settings
+
+
+def dismiss_on_phone(serial, keys):
+    """Best-effort: ask the companion listener to cancel these on the phone."""
+    if not serial:
+        return
+    for key in keys:
+        uri = f"content://{COMPANION_PKG}.icons/dismiss/{quote(str(key), safe='')}"
+        try:
+            run_adb(["-s", serial, "shell", "content", "delete", "--uri", uri], timeout=10)
+        except Exception:
+            pass
+
+
+def _phone_media_items(serial):
+    """Latest photos/videos on the phone, via MediaStore content queries."""
+    items = []
+    for kind, uri in (("image", "content://media/external/images/media"),
+                      ("video", "content://media/external/video/media")):
+        try:
+            res = run_adb(["-s", serial, "shell",
+                           f"content query --uri {uri} --projection _id:_display_name:_data:_size:date_added --sort 'date_added DESC' | head -n 60"],
+                          timeout=20)
+        except Exception:
+            continue
+        for line in (res.stdout or "").splitlines():
+            if not line.startswith("Row:"):
+                continue
+            fields = {}
+            for k, v in re.findall(r"(_\w+)=([^,]*?)(?=, _\w+=|$)", line):
+                fields[k] = v.strip()
+            path = fields.get("_data") or ""
+            name = fields.get("_display_name") or os.path.basename(path)
+            if path.startswith("/storage/") and name:
+                items.append({"kind": kind, "name": name, "path": path})
+            if len(items) >= 60:
+                return items
+    return items
+
+
+def _phone_media_blob(serial, path):
+    try:
+        res = run_adb(["-s", serial, "exec-out", "cat", path], binary=True, timeout=60)
+    except Exception:
+        return None
+    if res.returncode != 0 or not res.stdout:
+        return None
+    return res.stdout
+
+
+def _make_thumb_jpeg(blob, is_video):
+    ffmpeg = shutil.which("ffmpeg") or (r"D:\tools\ffmpeg\bin\ffmpeg.exe" if os.path.exists(r"D:\tools\ffmpeg\bin\ffmpeg.exe") else None)
+    if not ffmpeg:
+        return None
+    args = [ffmpeg, "-y", "-v", "error"]
+    if is_video:
+        args += ["-ss", "1"]
+    args += ["-i", "pipe:0", "-frames:v", "1", "-vf", "scale=320:-1", "-q:v", "5", "-f", "image2pipe", "pipe:1"]
+    try:
+        res = subprocess.run(args, input=blob, capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+    except Exception:
+        return None
+    return res.stdout if res.returncode == 0 and res.stdout else None
+
+
+def _version_tuple(version):
+    parts = []
+    for piece in str(version or "").lstrip("Vv").split("."):
+        digits = "".join(ch for ch in piece if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    return tuple(parts) + (0,) * (3 - len(parts))
+
+
+def check_for_update():
+    """Compare APP_VERSION against the latest GitHub Release."""
+    result = {"current": APP_VERSION, "latest": None, "updateAvailable": False,
+              "releaseUrl": None, "assetUrl": None, "assetName": None}
+    try:
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest",
+            headers={"User-Agent": "DeXOne-Updater", "Accept": "application/vnd.github+json"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            rel = json.load(resp)
+    except Exception:
+        return result
+    latest = str(rel.get("tag_name") or "").lstrip("Vv") or None
+    asset = next((a for a in rel.get("assets", []) if str(a.get("name", "")).lower().endswith(".exe")), None)
+    result["latest"] = latest
+    result["releaseUrl"] = rel.get("html_url")
+    result["assetUrl"] = (asset or {}).get("browser_download_url") or rel.get("html_url")
+    result["assetName"] = (asset or {}).get("name")
+    result["updateAvailable"] = bool(latest) and _version_tuple(latest) > _version_tuple(APP_VERSION)
+    return result
+
+
 def get_companion_notifications(serial):
     """Notification snapshot mirrored by the companion (never rendered in QS)."""
     data = read_companion_json(serial, "notifications", timeout=5)
@@ -667,10 +813,11 @@ def get_companion_notifications(serial):
     items = data.get("items")
     if not isinstance(items, list):
         items = []
+    dismissed = _dismissed_notification_keys()
     return {
         "installed": True,
         "enabled": bool(data.get("enabled")),
-        "items": [n for n in items if isinstance(n, dict)][:50],
+        "items": [n for n in items if isinstance(n, dict) and n.get("key") not in dismissed][:50],
     }
 
 
@@ -1261,25 +1408,76 @@ class DexHandler(SimpleHTTPRequestHandler):
                 self._send_json({"error": str(e)}, 500)
             return
 
+        if parsed.path == "/api/wallpaper_poster":
+            # Cached first-frame JPEG for a wallpaper video, extracted once
+            # with ffmpeg (when available) so the settings gallery never has
+            # to instantiate/decode ten 4K video elements at once.
+            name = qs.get("name", [""])[0]
+            rel = os.path.normpath(os.path.join(WALLPAPERS_DIR, name)) if name else ""
+            try:
+                inside = bool(name) and os.path.commonpath([rel, WALLPAPERS_DIR]) == WALLPAPERS_DIR
+            except ValueError:
+                inside = False
+            if not inside or not os.path.isfile(rel):
+                self._send_json({"error": "not found"}, 404)
+                return
+            thumbs_dir = os.path.join(WALLPAPERS_DIR, ".thumbs")
+            os.makedirs(thumbs_dir, exist_ok=True)
+            cache_path = os.path.join(thumbs_dir, name.replace("/", "_") + ".jpg")
+            if not (os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0):
+                ffmpeg = shutil.which("ffmpeg") or (r"D:\tools\ffmpeg\bin\ffmpeg.exe" if os.path.exists(r"D:\tools\ffmpeg\bin\ffmpeg.exe") else None)
+                if not ffmpeg:
+                    self._send_json({"error": "unavailable"}, 404)
+                    return
+                tmp_path = cache_path + ".tmp.jpg"
+                res = subprocess.run([ffmpeg, "-y", "-v", "error", "-ss", "1", "-i", rel, "-frames:v", "1", "-q:v", "5", tmp_path],
+                                     capture_output=True, timeout=30, creationflags=CREATE_NO_WINDOW)
+                if res.returncode != 0 or not os.path.isfile(tmp_path):
+                    self._send_json({"error": "poster failed"}, 404)
+                    return
+                os.replace(tmp_path, cache_path)
+            with open(cache_path, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+
         if parsed.path == "/api/wallpapers":
             items = []
             if os.path.isdir(WALLPAPERS_DIR):
                 for fn in sorted(os.listdir(WALLPAPERS_DIR)):
-                    if fn.lower().endswith((".mp4", ".webm", ".jpg", ".jpeg", ".png")):
+                    if fn.lower().endswith((".mp4", ".webm", ".jpg", ".jpeg", ".png", ".gif")):
                         try:
                             mt = int(os.path.getmtime(os.path.join(WALLPAPERS_DIR, fn)))
                         except OSError:
                             mt = 0
-                        items.append({"name": fn, "url": f"/wallpapers/{fn}", "live": fn.lower().endswith((".mp4", ".webm")), "mtime": mt})
+                        items.append({"name": fn, "url": f"/wallpapers/{quote(fn)}", "live": fn.lower().endswith((".mp4", ".webm")), "mtime": mt})
+                custom_dir = os.path.join(WALLPAPERS_DIR, "custom")
+                if os.path.isdir(custom_dir):
+                    for fn in sorted(os.listdir(custom_dir)):
+                        if fn.lower().endswith((".mp4", ".webm", ".jpg", ".jpeg", ".png", ".gif")):
+                            try:
+                                mt = int(os.path.getmtime(os.path.join(custom_dir, fn)))
+                            except OSError:
+                                mt = 0
+                            items.append({"name": f"custom/{fn}", "url": f"/wallpapers/custom/{quote(fn)}", "live": fn.lower().endswith((".mp4", ".webm")), "custom": True, "mtime": mt})
             self._send_json(items)
             return
 
         if parsed.path.startswith("/wallpapers/"):
-            fname = os.path.basename(parsed.path[len("/wallpapers/"):])
-            fpath = os.path.join(WALLPAPERS_DIR, fname)
-            if os.path.isfile(fpath):
+            rel = parsed.path[len("/wallpapers/"):]
+            fpath = os.path.normpath(os.path.join(WALLPAPERS_DIR, rel))
+            try:
+                inside = os.path.commonpath([fpath, WALLPAPERS_DIR]) == WALLPAPERS_DIR
+            except ValueError:
+                inside = False
+            if inside and os.path.isfile(fpath):
+                fname = os.path.basename(fpath)
                 ext = os.path.splitext(fname)[1].lower()
-                ctype = {".mp4": "video/mp4", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}.get(ext, "application/octet-stream")
+                ctype = {".mp4": "video/mp4", ".webm": "video/webm", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}.get(ext, "application/octet-stream")
                 size = os.path.getsize(fpath)
                 start, end = 0, size - 1
                 status = 200
@@ -1492,6 +1690,61 @@ class DexHandler(SimpleHTTPRequestHandler):
             self._send_json(get_companion_notifications(serial))
             return
 
+        if parsed.path == "/api/update_check":
+            self._send_json(check_for_update())
+            return
+
+        if parsed.path == "/api/phone_media" and serial:
+            self._send_json({"items": _phone_media_items(serial)})
+            return
+
+        if parsed.path == "/api/phone_media_thumb" and serial:
+            path = qs.get("path", [""])[0]
+            kind = qs.get("kind", ["image"])[0]
+            if not path.startswith("/storage/") or ".." in path:
+                self._send_json({"error": "not found"}, 404)
+                return
+            thumbs_dir = os.path.join(WALLPAPERS_DIR, ".thumbs")
+            os.makedirs(thumbs_dir, exist_ok=True)
+            cache_path = os.path.join(thumbs_dir, "phone_" + hashlib.md5(path.encode("utf-8")).hexdigest() + ".jpg")
+            if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+                with open(cache_path, "rb") as f:
+                    data = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            blob = _phone_media_blob(serial, path)
+            if not blob:
+                self._send_json({"error": "not found"}, 404)
+                return
+            thumb = _make_thumb_jpeg(blob, kind == "video")
+            if thumb:
+                try:
+                    with open(cache_path, "wb") as f:
+                        f.write(thumb)
+                except OSError:
+                    pass
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(thumb)))
+                self.end_headers()
+                self.wfile.write(thumb)
+                return
+            if kind == "video":
+                self._send_json({"error": "unavailable"}, 404)
+                return
+            ext = os.path.splitext(path)[1].lower()
+            ctype = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}.get(ext, "application/octet-stream")
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(blob)))
+            self.end_headers()
+            self.wfile.write(blob)
+            return
+
         super().do_GET()
 
     def do_POST(self):
@@ -1534,10 +1787,64 @@ class DexHandler(SimpleHTTPRequestHandler):
             try:
                 if not isinstance(payload, dict):
                     raise ValueError("desktop settings must be a JSON object")
-                temp_file = DESKTOP_SETTINGS_FILE + ".tmp"
-                with open(temp_file, "w", encoding="utf-8") as f:
-                    json.dump(payload, f)
-                os.replace(temp_file, DESKTOP_SETTINGS_FILE)
+                # Preserve server-side dismissal records a plain settings
+                # save from the client does not know about.
+                existing = _load_desktop_settings()
+                if "dismissedNotifications" not in payload and "dismissedNotifications" in existing:
+                    payload = {**payload, "dismissedNotifications": existing["dismissedNotifications"]}
+                _save_desktop_settings(payload)
+                self._send_json({"ok": True})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/wallpaper_upload":
+            try:
+                raw_name = os.path.basename(str(payload.get("name") or ""))
+                safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", raw_name) or "wallpaper.mp4"
+                if not safe_name.lower().endswith((".mp4", ".webm", ".png", ".jpg", ".jpeg", ".gif")):
+                    raise ValueError("Unsupported file type")
+                encoded = str(payload.get("data") or "")
+                if "," in encoded and encoded.startswith("data:"):
+                    encoded = encoded.split(",", 1)[1]
+                blob = base64.b64decode(encoded)
+                if not blob or len(blob) > 100 * 1024 * 1024:
+                    raise ValueError("File is empty or larger than 100 MB")
+                custom_dir = os.path.join(WALLPAPERS_DIR, "custom")
+                os.makedirs(custom_dir, exist_ok=True)
+                with open(os.path.join(custom_dir, safe_name), "wb") as fh:
+                    fh.write(blob)
+                self._send_json({"ok": True, "name": f"custom/{safe_name}", "url": f"/wallpapers/custom/{quote(safe_name)}"})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/phone_media_pick":
+            try:
+                path = str(payload.get("path") or "")
+                if not serial or not path.startswith("/storage/") or ".." in path:
+                    raise ValueError("Invalid phone media path")
+                blob = _phone_media_blob(serial, path)
+                if not blob or len(blob) > 100 * 1024 * 1024:
+                    raise ValueError("File is empty or larger than 100 MB")
+                safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", os.path.basename(path)) or "phone_wallpaper.jpg"
+                if not safe_name.lower().endswith((".mp4", ".webm", ".png", ".jpg", ".jpeg", ".gif")):
+                    raise ValueError("Unsupported file type")
+                custom_dir = os.path.join(WALLPAPERS_DIR, "custom")
+                os.makedirs(custom_dir, exist_ok=True)
+                with open(os.path.join(custom_dir, safe_name), "wb") as fh:
+                    fh.write(blob)
+                self._send_json({"ok": True, "name": f"custom/{safe_name}", "url": f"/wallpapers/custom/{quote(safe_name)}"})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/notifications_dismiss":
+            raw_keys = payload.get("keys") if isinstance(payload.get("keys"), list) else []
+            keys = [str(k) for k in raw_keys if k][:100]
+            try:
+                record_dismissed_notifications(keys)
+                dismiss_on_phone(serial, keys)
                 self._send_json({"ok": True})
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, 500)

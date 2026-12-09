@@ -175,6 +175,16 @@ powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
 Produces `DeX One Installer.exe` at the repo root (gitignored — attach it to
 a GitHub Release).
 
+### Updates
+
+DeX One checks GitHub Releases for a newer version (on startup, every 6 hours,
+and manually via **One Settings → Device → App updates → Check now**) and shows
+an in-app banner when one is available; the banner button downloads the new
+installer from the release. To publish an update: bump `APP_VERSION` in
+`dex_server.py` (keep `DEXONE_VERSION` in `dist/Theme_0.html` in sync), build
+the installer, commit, tag `vX.Y.Z`, push, and attach the installer to a
+GitHub Release.
+
 ### Project structure
 
 ```

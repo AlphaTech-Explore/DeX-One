@@ -95,6 +95,24 @@ public class IconProvider extends ContentProvider {
     @Override public Cursor query(Uri u, String[] p, String s, String[] sa, String so) { return null; }
     @Override public String getType(Uri u) { return "image/png"; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
-    @Override public int delete(Uri u, String s, String[] sa) { return 0; }
+    @Override public int delete(Uri u, String s, String[] sa) {
+        // Dismiss channel used by the PC server:
+        //   content delete --uri content://<pkg>.icons/dismiss/<sbnKey|all>
+        try {
+            java.util.List<String> seg = u.getPathSegments();
+            if (seg.size() >= 2 && "dismiss".equals(seg.get(0)) && getContext() != null) {
+                String key = seg.get(1);
+                if ("all".equals(key)) {
+                    DexNotificationListener.dismissKeys(null);
+                    DexNotificationStore.clear(getContext());
+                } else {
+                    DexNotificationListener.dismissKeys(new String[]{key});
+                    DexNotificationStore.remove(getContext(), key);
+                }
+                return 1;
+            }
+        } catch (Exception ignored) {}
+        return 0;
+    }
     @Override public int update(Uri u, ContentValues v, String s, String[] sa) { return 0; }
 }

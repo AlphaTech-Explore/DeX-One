@@ -134,14 +134,6 @@
       outline: none !important;
     }
 
-    /* The wallpaper picker keeps its selected ring while it holds focus. */
-    .t0-set-wp[aria-pressed="true"]:focus,
-    .t0-set-wp[aria-pressed="true"]:focus-visible {
-      outline-width: calc(2.4 * var(--u)) !important;
-      outline-style: solid !important;
-      outline-offset: calc(-2.4 * var(--u));
-    }
-
     /* Taskbar Right-Side Android Nav Controls */
     .t0-tb-nav {
       position: absolute;
@@ -276,6 +268,77 @@
       from { left: -40%; }
       to { left: 100%; }
     }
+
+    /* Update-available banner (GitHub Releases checker) */
+    .t0-update-banner {
+      position: absolute;
+      top: calc(34 * var(--u));
+      left: 50%;
+      transform: translate(-50%, -8px);
+      z-index: 260;
+      display: none;
+      align-items: center;
+      gap: calc(9 * var(--u));
+      max-width: calc(92vw);
+      padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u));
+      border-radius: 9999px;
+      background: #FFFFFF;
+      color: #1D1B20;
+      box-shadow:
+        0 calc(14 * var(--u)) calc(34 * var(--u)) rgba(24, 14, 38, 0.28),
+        0 0 0 1px rgba(104, 86, 126, 0.12);
+      font-family: var(--font-sans);
+      font-size: calc(9.3 * var(--u));
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .t0-update-banner.show {
+      display: flex;
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .t0-update-logo { width: calc(19 * var(--u)); height: calc(19 * var(--u)); border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+
+    .t0-update-btn {
+      flex: 0 0 auto;
+      padding: calc(5 * var(--u)) calc(12 * var(--u));
+      border-radius: 9999px;
+      background: #68567E;
+      color: #FFFFFF;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .t0-update-btn:hover { background: #5D4C73; }
+
+    .t0-update-close {
+      flex: 0 0 auto;
+      width: calc(18 * var(--u));
+      height: calc(18 * var(--u));
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #8A8198;
+      font-size: calc(8 * var(--u));
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+    }
+
+    .t0-update-close:hover { background: rgba(104, 86, 126, 0.12); color: #1D1B20; }
+
+    body.t0-dark .t0-update-banner { background: #2C2536; color: #EFEAF5; }
+    body.t0-dark .t0-update-btn { background: #675A87; }
+    body.t0-dark .t0-update-close { color: #B9B0C6; }
+    body.t0-dark .t0-update-close:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
 
     .t0-splash-sub {
       font-size: calc(9.5 * var(--u));
@@ -1031,17 +1094,25 @@
       min-height: 0;
       padding-right: calc(3 * var(--u));
       scrollbar-width: thin;
-      scrollbar-color: rgba(104, 86, 126, 0.4) transparent;
+      scrollbar-color: rgba(104, 86, 126, 0.25) transparent;
     }
 
-    .t0-notif-list::-webkit-scrollbar { width: calc(4 * var(--u)); }
-    .t0-notif-list::-webkit-scrollbar-thumb { background: rgba(104, 86, 126, 0.35); border-radius: 9999px; }
+    /* Minimal overlay-style scrollbar: a hairline pill that only fattens
+       slightly while hovering the list. */
+    .t0-notif-list::-webkit-scrollbar { width: calc(3 * var(--u)); }
+    .t0-notif-list:hover::-webkit-scrollbar { width: calc(4 * var(--u)); }
+    .t0-notif-list::-webkit-scrollbar-thumb {
+      background: rgba(104, 86, 126, 0.25);
+      border-radius: 9999px;
+    }
+    .t0-notif-list:hover::-webkit-scrollbar-thumb { background: rgba(104, 86, 126, 0.45); }
     .t0-notif-list::-webkit-scrollbar-track { background: transparent; }
 
     .t0-notif-item {
+      position: relative;
       background: #EFEDF3;
       border-radius: calc(14 * var(--u));
-      padding: calc(8 * var(--u)) calc(11 * var(--u));
+      padding: calc(8 * var(--u)) calc(24 * var(--u)) calc(8 * var(--u)) calc(11 * var(--u));
       display: flex;
       flex-direction: row;
       align-items: center;
@@ -1051,6 +1122,40 @@
     }
 
     .t0-notif-item:hover { background: #E6E2EE; }
+
+    /* Per-notification clear (dismiss) button */
+    .t0-notif-dismiss {
+      position: absolute;
+      top: calc(6 * var(--u));
+      right: calc(6 * var(--u));
+      width: calc(16 * var(--u));
+      height: calc(16 * var(--u));
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: #8A8198;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      opacity: 0.55;
+      transition: background-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .t0-notif-item:hover .t0-notif-dismiss { opacity: 1; }
+
+    .t0-notif-dismiss:hover {
+      background: rgba(104, 86, 126, 0.16);
+      color: #1D1B20;
+      opacity: 1;
+    }
+
+    .t0-notif-dismiss svg {
+      width: calc(8 * var(--u));
+      height: calc(8 * var(--u));
+      display: block;
+    }
 
     .t0-notif-fallback {
       flex: 0 0 auto;
@@ -2513,27 +2618,108 @@
     .t0-set-body {
       display: block;
       padding: 0;
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden;
       align-items: stretch;
       justify-content: flex-start;
       background: #F3EDF7;
-      scrollbar-width: thin;
-      scrollbar-color: #B7A8C7 transparent;
     }
 
-    .t0-set-body::-webkit-scrollbar { width: calc(6 * var(--u)); }
-    .t0-set-body::-webkit-scrollbar-thumb {
-      background: #B7A8C7;
-      border-radius: 9999px;
-    }
-
+    /* PC-style settings layout: navigation sidebar + scrolling content. */
     .t0-set {
       display: flex;
+      flex-direction: row;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .t0-set-sidebar {
+      flex: 0 0 auto;
+      width: calc(172 * var(--u));
+      display: flex;
       flex-direction: column;
-      gap: calc(9 * var(--u));
-      padding: calc(13 * var(--u)) calc(13 * var(--u)) calc(18 * var(--u));
-      min-height: 100%;
+      gap: calc(14 * var(--u));
+      padding: calc(16 * var(--u)) calc(12 * var(--u));
+      background: #EFE8F6;
+      border-right: 1px solid rgba(104, 86, 126, 0.14);
+      overflow-y: auto;
+    }
+
+    .t0-set-sidebar .t0-set-head {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: calc(6 * var(--u));
+      padding: calc(2 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));
+    }
+
+    .t0-set-sidebar .t0-set-pill { margin-left: 0; }
+
+    .t0-set-nav {
+      display: flex;
+      flex-direction: column;
+      gap: calc(3 * var(--u));
+    }
+
+    .t0-set-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: calc(8 * var(--u));
+      padding: calc(8 * var(--u)) calc(10 * var(--u));
+      border: none;
+      border-radius: calc(10 * var(--u));
+      background: transparent;
+      color: #4A4257;
+      font-family: var(--font-sans);
+      font-size: calc(9.3 * var(--u));
+      font-weight: 600;
+      text-align: left;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .t0-set-nav-btn svg { width: calc(15 * var(--u)); height: calc(15 * var(--u)); flex: 0 0 auto; }
+    .t0-set-nav-btn:hover { background: rgba(104, 86, 126, 0.10); }
+    .t0-set-nav-btn.active { background: #68567E; color: #FFFFFF; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(40, 20, 60, 0.18); }
+
+    .t0-set-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(28 * var(--u));
+      scrollbar-width: thin;
+      scrollbar-color: rgba(104, 86, 126, 0.35) transparent;
+    }
+
+    .t0-set-main::-webkit-scrollbar { width: calc(5 * var(--u)); }
+    .t0-set-main::-webkit-scrollbar-thumb { background: rgba(104, 86, 126, 0.32); border-radius: 9999px; }
+    .t0-set-main::-webkit-scrollbar-track { background: transparent; }
+
+    .t0-set-section {
+      max-width: calc(610 * var(--u));
+      margin-bottom: calc(26 * var(--u));
+      scroll-margin-top: calc(14 * var(--u));
+    }
+
+    .t0-set-h {
+      margin: 0;
+      font-size: calc(16 * var(--u));
+      font-weight: 700;
+      color: #1D1B20;
+    }
+
+    .t0-set-desc {
+      margin: calc(2 * var(--u)) 0 calc(12 * var(--u));
+      font-size: calc(9.3 * var(--u));
+      color: #6B6474;
+    }
+
+    /* Grouped setting rows inside one card (PC settings style) */
+    .t0-set-group {
+      background: #FFFFFF;
+      border-radius: calc(16 * var(--u));
+      box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.07);
+      overflow: hidden;
     }
 
     .t0-set-head {
@@ -2589,26 +2775,59 @@
       gap: calc(7 * var(--u));
     }
 
+    /* Setting rows inside a group card */
     .t0-set-tile {
       display: flex;
       align-items: center;
-      gap: calc(7 * var(--u));
+      gap: calc(10 * var(--u));
+      width: 100%;
       text-align: left;
       border: none;
-      border-radius: calc(14 * var(--u));
-      background: #EBE4F2;
-      padding: calc(8 * var(--u)) calc(9 * var(--u));
-      min-height: calc(42 * var(--u));
+      border-radius: 0;
+      background: transparent;
+      padding: calc(11 * var(--u)) calc(14 * var(--u));
       color: #1D1B20;
       font-family: var(--font-sans);
-      cursor: var(--t0-cursor), default;
-      transition: background-color 0.15s ease, transform 0.12s ease, color 0.15s ease;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.15s ease;
     }
 
-    .t0-set-tile:hover { background: #E3D9EE; }
-    .t0-set-tile:active { transform: scale(0.982); }
-    .t0-set-tile[aria-pressed="true"] { background: #68567E; color: #FFFFFF; }
-    .t0-set-tile[aria-pressed="true"]:hover { background: #5D4C73; }
+    .t0-set-group .t0-set-tile + .t0-set-tile { border-top: 1px solid rgba(104, 86, 126, 0.10); }
+    .t0-set-tile:hover { background: #F7F2FB; }
+    .t0-set-tile:active { background: #F1EAF8; }
+    .t0-set-tile[aria-pressed="true"] { background: #F0E9F7; }
+    .t0-set-tile[aria-pressed="true"]:hover { background: #EAE0F4; }
+
+    /* Switch pill on the right of each setting row */
+    .t0-set-tile::after {
+      content: '';
+      flex: 0 0 auto;
+      margin-left: auto;
+      width: calc(27 * var(--u));
+      height: calc(16 * var(--u));
+      border-radius: 9999px;
+      background:
+        radial-gradient(circle at 30% 50%, #FFFFFF calc(5 * var(--u)), transparent calc(5.6 * var(--u))),
+        #CFC4DE;
+      transition: background-color 0.15s ease;
+    }
+
+    .t0-set-tile[aria-pressed="true"]::after {
+      background:
+        radial-gradient(circle at 70% 50%, #FFFFFF calc(5 * var(--u)), transparent calc(5.6 * var(--u))),
+        #68567E;
+    }
+
+    .t0-set-row-pad {
+      display: flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      padding: calc(11 * var(--u)) calc(14 * var(--u));
+      border-top: 1px solid rgba(104, 86, 126, 0.10);
+    }
+
+    .t0-set-row-pad .sub { color: #5B5563; }
+    body.t0-dark .t0-set-row-pad .sub { color: #B3A9C0; }
 
     .t0-set-tile-ico {
       flex: 0 0 auto;
@@ -2623,7 +2842,7 @@
     }
 
     .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
-      background: rgba(255, 255, 255, 0.18);
+      background: #68567E;
       color: #FFFFFF;
     }
 
@@ -2652,7 +2871,7 @@
       text-overflow: ellipsis;
     }
 
-    .t0-set-tile[aria-pressed="true"] .sub { color: rgba(255, 255, 255, 0.82); }
+    .t0-set-tile[aria-pressed="true"] .sub { color: #5B5563; }
 
     .t0-set-card {
       background: #FFFFFF;
@@ -2673,64 +2892,64 @@
 
     .t0-set-card-head .val { color: #68567E; font-weight: 700; font-size: calc(8.6 * var(--u)); }
 
-    /* One Settings sliders use the same chunky pill track and floating
-       handle language as the Quick Settings sliders. */
+    /* Slim PC-style sliders: thin track, pill handle. */
     .t0-set-range {
       --set-range-fill: #68567E;
-      --set-range-rest: #EBE4F2;
+      --set-range-rest: #E7DFEF;
       --set-range-pct: 0%;
       appearance: none;
       -webkit-appearance: none;
       display: block;
       width: 100%;
-      height: calc(37 * var(--u));
-      margin: calc(4 * var(--u)) 0 calc(2 * var(--u));
+      height: calc(22 * var(--u));
+      margin: calc(3 * var(--u)) 0 calc(1 * var(--u));
       background: transparent;
       accent-color: #68567E;
       cursor: var(--t0-cursor), default;
     }
 
     .t0-set-range::-webkit-slider-runnable-track {
-      height: calc(30 * var(--u));
-      border-radius: calc(15 * var(--u));
+      height: calc(8 * var(--u));
+      border-radius: calc(4 * var(--u));
       background:
         linear-gradient(to right,
           var(--set-range-fill) 0,
-          var(--set-range-fill) calc(var(--set-range-pct) - calc(9 * var(--u))),
-          transparent calc(var(--set-range-pct) - calc(9 * var(--u))),
-          transparent calc(var(--set-range-pct) + calc(9 * var(--u))),
-          var(--set-range-rest) calc(var(--set-range-pct) + calc(9 * var(--u))),
+          var(--set-range-fill) calc(var(--set-range-pct) - calc(5 * var(--u))),
+          transparent calc(var(--set-range-pct) - calc(5 * var(--u))),
+          transparent calc(var(--set-range-pct) + calc(5 * var(--u))),
+          var(--set-range-rest) calc(var(--set-range-pct) + calc(5 * var(--u))),
           var(--set-range-rest) 100%);
     }
 
     .t0-set-range::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: calc(5.2 * var(--u));
-      height: calc(37 * var(--u));
-      margin-top: calc(-3.5 * var(--u));
+      width: calc(4.5 * var(--u));
+      height: calc(18 * var(--u));
+      margin-top: calc(-5 * var(--u));
       border: none;
-      border-radius: calc(2.6 * var(--u));
+      border-radius: calc(2.3 * var(--u));
       background: var(--set-range-fill);
+      box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.25);
     }
 
     .t0-set-range::-moz-range-track {
-      height: calc(30 * var(--u));
-      border-radius: calc(15 * var(--u));
+      height: calc(8 * var(--u));
+      border-radius: calc(4 * var(--u));
       background: var(--set-range-rest);
     }
 
     .t0-set-range::-moz-range-progress {
-      height: calc(30 * var(--u));
-      border-radius: calc(15 * var(--u));
+      height: calc(8 * var(--u));
+      border-radius: calc(4 * var(--u));
       background: var(--set-range-fill);
     }
 
     .t0-set-range::-moz-range-thumb {
-      width: calc(5.2 * var(--u));
-      height: calc(37 * var(--u));
+      width: calc(4.5 * var(--u));
+      height: calc(18 * var(--u));
       border: none;
-      border-radius: calc(2.6 * var(--u));
+      border-radius: calc(2.3 * var(--u));
       background: var(--set-range-fill);
     }
 
@@ -2761,14 +2980,30 @@
     .t0-set-mini:disabled { opacity: 0.5; }
 
     /* Cursor customiser */
-    .t0-set-cursor-preview {
+    .t0-set-cursor-top {
       display: flex;
+      align-items: stretch;
+      gap: calc(14 * var(--u));
+      margin-bottom: calc(4 * var(--u));
+    }
+
+    .t0-set-cursor-sliders {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .t0-set-cursor-preview {
+      flex: 0 0 calc(118 * var(--u));
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: calc(9 * var(--u));
-      min-height: calc(58 * var(--u));
-      margin-top: calc(7 * var(--u));
-      border-radius: calc(10 * var(--u));
+      gap: calc(4 * var(--u));
+      min-height: calc(64 * var(--u));
+      border-radius: calc(12 * var(--u));
       background:
         repeating-conic-gradient(#E9E2F0 0% 25%, #F8F5FB 0% 50%)
         50% / calc(10 * var(--u)) calc(10 * var(--u));
@@ -2869,40 +3104,157 @@
     .t0-set-switch[aria-pressed="true"] { background: #68567E; }
     .t0-set-switch[aria-pressed="true"]::after { transform: translateX(calc(14 * var(--u))); }
 
+    /* Wallpaper picker: custom-from-phone button + phone media panel + scene grid */
+    .t0-set-wall-custom {
+      display: flex;
+      align-items: center;
+      gap: calc(9 * var(--u));
+      width: 100%;
+      margin-top: calc(12 * var(--u));
+      padding: calc(10 * var(--u)) calc(14 * var(--u));
+      border: 1.5px dashed #C4B5D9;
+      border-radius: calc(12 * var(--u));
+      background: #F3EDF7;
+      color: #4F3F63;
+      font-family: var(--font-sans);
+      font-size: calc(9.3 * var(--u));
+      font-weight: 600;
+      text-align: left;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .t0-set-wall-custom svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); flex: 0 0 auto; }
+    .t0-set-wall-custom:hover { background: #EDE3F6; border-color: #68567E; }
+    .t0-set-wall-custom[aria-pressed="true"] { background: #68567E; border-color: #68567E; color: #FFFFFF; }
+
+    .t0-set-phone-panel {
+      margin-top: calc(12 * var(--u));
+      padding-top: calc(12 * var(--u));
+      border-top: 1px solid rgba(104, 86, 126, 0.14);
+    }
+
+    .t0-set-phone-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: calc(9.3 * var(--u));
+      font-weight: 600;
+      color: #1D1B20;
+      margin-bottom: calc(8 * var(--u));
+    }
+
+    .t0-set-phone-status { font-size: calc(8.6 * var(--u)); color: #5B5563; padding: calc(4 * var(--u)) 0; }
+
+    .t0-set-phone-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: calc(10 * var(--u)) calc(8 * var(--u));
+      max-height: calc(220 * var(--u));
+      overflow-y: auto;
+      padding-right: calc(2 * var(--u));
+      scrollbar-width: thin;
+      scrollbar-color: rgba(104, 86, 126, 0.25) transparent;
+    }
+
+    .t0-set-phone-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: calc(4 * var(--u));
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-family: var(--font-sans);
+      text-align: left;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+    }
+
+    .t0-set-phone-item img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      border-radius: calc(9 * var(--u));
+      background: #E7DFEF;
+    }
+
+    .t0-set-phone-item.no-thumb img { display: none; }
+    .t0-set-phone-item.no-thumb::before {
+      content: '';
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: calc(9 * var(--u));
+      background: linear-gradient(135deg, #7A6889, #3A3450);
+      display: block;
+    }
+
+    .t0-set-phone-vid {
+      position: absolute;
+      top: calc(4 * var(--u));
+      right: calc(4 * var(--u));
+      padding: calc(1.5 * var(--u)) calc(5 * var(--u));
+      border-radius: 9999px;
+      background: rgba(20, 12, 32, 0.72);
+      color: #FFFFFF;
+      font-size: calc(6.8 * var(--u));
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .t0-set-phone-name {
+      font-size: calc(7.6 * var(--u));
+      font-weight: 600;
+      color: #4A4257;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .t0-set-gallery {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: calc(6 * var(--u));
-      margin-top: calc(8 * var(--u));
-      max-height: calc(150 * var(--u));
-      overflow-y: auto;
-      padding-right: calc(2 * var(--u));
+      gap: calc(12 * var(--u)) calc(10 * var(--u));
+      margin-top: calc(14 * var(--u));
     }
 
     .t0-set-wp {
-      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: calc(6 * var(--u));
       border: none;
-      border-radius: calc(10 * var(--u));
-      overflow: hidden;
       padding: 0;
-      background: #241F2E;
-      aspect-ratio: 16 / 9;
-      cursor: var(--t0-cursor), default;
-      outline: 0 solid transparent;
-      transition: outline-color 0.15s ease;
+      background: transparent;
+      font-family: var(--font-sans);
+      text-align: left;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
-    .t0-set-wp::before {
-      content: '';
-      position: absolute;
-      inset: 0;
+    .t0-set-wp-thumb {
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 9;
+      border-radius: calc(12 * var(--u));
+      overflow: hidden;
       background: linear-gradient(135deg, #6E6684, #2D304D);
     }
 
-    .t0-set-wp:nth-child(3n + 2)::before { background: linear-gradient(135deg, #7A6889, #3A3450); }
-    .t0-set-wp:nth-child(3n)::before { background: linear-gradient(135deg, #595577, #242840); }
+    .t0-set-wp:nth-child(3n + 2) .t0-set-wp-thumb { background: linear-gradient(135deg, #7A6889, #3A3450); }
+    .t0-set-wp:nth-child(3n) .t0-set-wp-thumb { background: linear-gradient(135deg, #595577, #242840); }
 
-    .t0-set-wp video {
+    .t0-set-wp-thumb {
+      outline: calc(2.2 * var(--u)) solid transparent;
+      outline-offset: calc(2 * var(--u));
+      transition: outline-color 0.15s ease;
+    }
+
+    .t0-set-wp:hover .t0-set-wp-thumb { outline-color: rgba(104, 86, 126, 0.35); }
+    .t0-set-wp[aria-pressed="true"] .t0-set-wp-thumb { outline-color: #68567E; }
+
+    .t0-set-wp-thumb video,
+    .t0-set-wp-thumb img {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -2910,7 +3262,6 @@
       object-fit: cover;
       display: block;
       pointer-events: none;
-      z-index: 1;
     }
 
     .t0-set-wp-play {
@@ -2928,30 +3279,23 @@
       color: #FFFFFF;
       z-index: 2;
       pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
     }
 
+    .t0-set-wp:hover .t0-set-wp-play { opacity: 1; }
     .t0-set-wp-play svg { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
 
-    .t0-set-wp > span:last-child {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: calc(3 * var(--u)) calc(5 * var(--u));
-      font-family: var(--font-sans);
-      font-size: calc(7 * var(--u));
+    .t0-set-wp-name {
+      font-size: calc(8.4 * var(--u));
       font-weight: 600;
-      color: #FFFFFF;
-      text-align: left;
-      background: linear-gradient(transparent, rgba(0, 0, 0, 0.74));
+      color: #4A4257;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      z-index: 2;
-      pointer-events: none;
     }
 
-    .t0-set-wp[aria-pressed="true"] { outline: calc(2.4 * var(--u)) solid #68567E; outline-offset: calc(-2.4 * var(--u)); }
+    .t0-set-wp[aria-pressed="true"] .t0-set-wp-name { color: #68567E; }
     .t0-set-empty { grid-column: 1 / -1; font-size: calc(8 * var(--u)); color: #5B5563; padding: calc(6 * var(--u)) 0; }
 
     .t0-win-resize {
@@ -3158,8 +3502,18 @@
     }
     body.t0-dark .t0-set-mini { background: #362E43; color: #D8CBEF; }
     body.t0-dark .t0-set-mini:hover { background: #413650; }
-    body.t0-dark .t0-set-wp { background: #221C2B; }
-    body.t0-dark .t0-set-wp[aria-pressed="true"] { outline-color: #B9A5D9; }
+    body.t0-dark .t0-set-wp-thumb { outline-color: transparent; }
+    body.t0-dark .t0-set-wp[aria-pressed="true"] .t0-set-wp-thumb { outline-color: #B9A5D9; }
+    body.t0-dark .t0-set-wall-custom { background: #2C2536; border-color: #4A4157; color: #C8B4E6; }
+    body.t0-dark .t0-set-wall-custom:hover { background: #362E43; border-color: #675A87; }
+    body.t0-dark .t0-set-wall-custom[aria-pressed="true"] { background: #675A87; border-color: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-phone-panel { border-top-color: rgba(255, 255, 255, 0.08); }
+    body.t0-dark .t0-set-phone-head { color: #EFEAF5; }
+    body.t0-dark .t0-set-phone-status { color: #B9B0C6; }
+    body.t0-dark .t0-set-phone-item img { background: #3A3045; }
+    body.t0-dark .t0-set-phone-name { color: #C4BBCF; }
+    body.t0-dark .t0-set-wp-name { color: #C4BBCF; }
+    body.t0-dark .t0-set-wp[aria-pressed="true"] .t0-set-wp-name { color: #C8B4E6; }
     body.t0-dark .t0-set-empty { color: #B3A9C0; }
     body.t0-dark .t0-set-field,
     body.t0-dark .t0-set-switch-row { color: #C9C0D5; }
@@ -3171,6 +3525,24 @@
     body.t0-dark .t0-set-cursor-preview span { color: #B9B0C6; }
     body.t0-dark .t0-set-switch { background: #4A4157; }
     body.t0-dark .t0-set-switch[aria-pressed="true"] { background: #8C78AB; }
+    body.t0-dark .t0-set-sidebar { background: #241E2E; border-right-color: rgba(255, 255, 255, 0.08); }
+    body.t0-dark .t0-set-nav-btn { color: #C4BBCF; }
+    body.t0-dark .t0-set-nav-btn:hover { background: rgba(255, 255, 255, 0.08); }
+    body.t0-dark .t0-set-nav-btn.active { background: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-h { color: #EFEAF5; }
+    body.t0-dark .t0-set-desc { color: #B9B0C6; }
+    body.t0-dark .t0-set-group { background: #2C2536; }
+    body.t0-dark .t0-set-group .t0-set-tile + .t0-set-tile { border-top-color: rgba(255, 255, 255, 0.08); }
+    body.t0-dark .t0-set-tile { background: transparent; }
+    body.t0-dark .t0-set-tile:hover { background: #362E43; }
+    body.t0-dark .t0-set-tile:active { background: #3A3149; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: #352B44; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: #3D324F; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] .sub { color: #B3A9C0; }
+    body.t0-dark .t0-set-tile::after { background: radial-gradient(circle at 30% 50%, #241E2E calc(5 * var(--u)), transparent calc(5.6 * var(--u))), #4A4157; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]::after { background: radial-gradient(circle at 70% 50%, #FFFFFF calc(5 * var(--u)), transparent calc(5.6 * var(--u))), #8C78AB; }
+    body.t0-dark .t0-set-main { scrollbar-color: rgba(255, 255, 255, 0.22) transparent; }
+    body.t0-dark .t0-set-main::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); }
 
     /* Notification shade */
     body.t0-dark .t0-notif-pop { color: #EDE7F4; }
@@ -3181,6 +3553,8 @@
     body.t0-dark .t0-notif-heading { color: #C4BBCF; }
     body.t0-dark .t0-notif-item:hover { background: #352B44; }
     body.t0-dark .t0-notif-fallback { background: #6B5A8A; }
+    body.t0-dark .t0-notif-dismiss { color: #B9B0C6; }
+    body.t0-dark .t0-notif-dismiss:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
 
     /* Windows-style notification pop-ups */
     body.t0-dark .t0-toast {
@@ -3248,6 +3622,13 @@
       <div class="t0-splash-name">DeX One</div>
       <div class="t0-splash-bar"></div>
       <div class="t0-splash-sub">Starting up</div>
+    </div>
+    <!-- Update available banner (shown by the GitHub Releases checker) -->
+    <div class="t0-update-banner" id="t0-update-banner" role="status">
+      <img class="t0-update-logo" src="/dex-one-logo.png" alt="" />
+      <span class="t0-update-text" id="t0-update-text">A new version of DeX One is available.</span>
+      <a class="t0-update-btn" id="t0-update-btn" href="#" target="_blank" rel="noopener">Update</a>
+      <button class="t0-update-close" id="t0-update-close" type="button" aria-label="Dismiss update notification">&#10005;</button>
     </div>
     <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-tsushima-live.mp4) -->
     <canvas id="t0-wallpaper" aria-hidden="true"></canvas>
@@ -4189,8 +4570,7 @@
                   localStorage.setItem('t0_win_bounds', JSON.stringify(allBounds));
                   renderCtxMenu();
                 }
-              },
-              { label: 'Remove from Desktop', action: () => removeFromDesktop(app.id) }
+              }
             ]);
           });
           customDeskColEl.appendChild(btn);
@@ -4922,6 +5302,23 @@
 
       const notifClearedKeys = new Set();
 
+      // Clear notifications on the PC (persisted server-side so they stay
+      // cleared across restarts) and best-effort on the phone itself.
+      function dismissNotifications(items) {
+        const list = (items || []).filter(Boolean);
+        if (!list.length) return;
+        const keys = list.map((n) => notifKey(n));
+        keys.forEach((k) => notifClearedKeys.add(k));
+        renderNotificationList(notifItems || [], notifAccessEnabled);
+        if (activeDevice && isHttpBackend) {
+          fetch('/api/notifications_dismiss', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serial: activeDevice.serial, keys })
+          }).catch(() => {});
+        }
+      }
+
       // Monochrome shade icon: a dark plum circle with a white glyph/letter,
       // matching the Android notification shade instead of the full-color
       // launcher icon.
@@ -4988,9 +5385,19 @@
             body.append(text);
           }
           item.append(body);
+          const dismissBtn = document.createElement('button');
+          dismissBtn.type = 'button';
+          dismissBtn.className = 't0-notif-dismiss';
+          dismissBtn.setAttribute('aria-label', 'Clear notification');
+          dismissBtn.title = 'Clear notification';
+          dismissBtn.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+          dismissBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dismissNotifications([n]);
+          });
+          item.append(dismissBtn);
           item.addEventListener('click', () => {
-            notifClearedKeys.add(notifKey(n));
-            renderNotificationList(notifItems || [], notifAccessEnabled);
+            dismissNotifications([n]);
             setShadeOpen(false);
             openNotificationApp(n);
           });
@@ -5089,13 +5496,13 @@
         close.addEventListener('click', (e) => {
           e.stopPropagation();
           dismissToast(card);
+          dismissNotifications([n]);
         });
 
         card.append(icon, body, close);
         card.addEventListener('click', () => {
           dismissToast(card);
-          notifClearedKeys.add(notifKey(n));
-          renderNotificationList(notifItems || [], notifAccessEnabled);
+          dismissNotifications([n]);
           openNotificationApp(n);
         });
 
@@ -5240,8 +5647,7 @@
         });
       }
       document.getElementById('t0-notif-clear')?.addEventListener('click', () => {
-        (notifItems || []).forEach((n) => notifClearedKeys.add(notifKey(n)));
-        renderNotificationList(notifItems || [], notifAccessEnabled);
+        dismissNotifications(notifItems || []);
       });
 
       const notifAllowBtn = document.getElementById('t0-notif-allow');
@@ -5717,7 +6123,7 @@
         const taskbarH = 34 * statusUnit();
         const titlebarH = 24 * statusUnit();
         const dividerW = 8 * statusUnit();
-        const availableH = screenH - taskbarH;
+        const availableH = screenH - taskbarH - titlebarH;
         
         if (side1 === 'left') {
           win1.style.left = '0px';
@@ -5762,11 +6168,14 @@
         clearSnapState(win);
         clearSnapState(partner);
         partner.dataset.snapped = '';
-        partner.style.display = 'flex';
-        partner.style.width = '';
-        partner.style.height = '';
-        partner.style.left = '';
-        partner.style.top = '';
+        // Keep the partner's current geometry as a normal floating window.
+        // Clearing width/height/left/top dropped it at 0,0 with its
+        // titlebar controls hidden under the status bar. Just clamp it
+        // back below the status bar if it somehow ended up above it.
+        if (partner.style.top && partner.style.top.endsWith('px')) {
+          const minTop = 24 * statusUnit();
+          if (parseFloat(partner.style.top) < minTop) partner.style.top = `${minTop}px`;
+        }
 
         snapGroups.delete(win);
         snapGroups.delete(partner);
@@ -5872,7 +6281,7 @@
         dividerEl.style.zIndex = '999999';
         dividerEl.style.left = `${leftWin.getBoundingClientRect().right + 4 * statusUnit() - 10 * statusUnit()}px`;
         dividerEl.style.top = `${24 * statusUnit()}px`;
-        dividerEl.style.height = `${window.innerHeight - taskbarH}px`;
+        dividerEl.style.height = `${window.innerHeight - taskbarH - 24 * statusUnit()}px`;
 
         // Swap on double-click
         dividerEl.addEventListener('dblclick', (e) => {
@@ -5954,7 +6363,7 @@
         const screenH = window.innerHeight;
         const taskbarH = 34 * statusUnit();
         const titlebarH = 24 * statusUnit();
-        const availableH = screenH - taskbarH;
+        const availableH = screenH - taskbarH - titlebarH;
         const halfWidth = screenW / 2;
 
         // Check for existing partner
@@ -5990,7 +6399,7 @@
         const taskbarH = 34 * statusUnit();
         const titlebarH = 24 * statusUnit();
         const dividerW = 8 * statusUnit();
-        const availableH = screenH - taskbarH;
+        const availableH = screenH - taskbarH - titlebarH;
         
         // Large side gets ratio, small side gets 1-ratio
         const largeWidth = screenW * ratio;
@@ -6684,7 +7093,7 @@
       }
 
       function wallpaperLabel(name) {
-        return String(name || '')
+        return String(name || '').split('/').pop()
           .replace(/\.(mp4|webm|png|jpe?g)$/i, '')
           .replace(/-live$/i, '')
           .replace(/[-_]+/g, ' ')
@@ -6713,6 +7122,24 @@
           if (p && p.catch) p.catch(() => {});
           return;
         }
+        if (mode === 'custom' && choice.file) {
+          const src = `/wallpapers/${String(choice.file).split('/').map(encodeURIComponent).join('/')}`;
+          if (/\.(mp4|webm)$/i.test(choice.file)) {
+            if (liveEl.getAttribute('src') !== src) liveEl.src = src;
+            liveEl.onerror = () => { liveEl.style.display = 'none'; };
+            liveEl.style.display = 'block';
+            wpEl.style.display = 'none';
+            const p = liveEl.play();
+            if (p && p.catch) p.catch(() => {});
+          } else {
+            liveEl.style.display = 'none';
+            try { liveEl.pause(); } catch {}
+            wpEl.onerror = () => { wpEl.style.display = 'none'; };
+            wpEl.onload = () => { wpEl.style.display = 'block'; };
+            wpEl.src = src;
+          }
+          return;
+        }
         if (mode === 'phone' && activeDevice) {
           liveEl.style.display = 'none';
           try { liveEl.pause(); } catch {}
@@ -6723,8 +7150,14 @@
       }
 
       // Restore the wallpaper choice immediately, even before/without a phone.
-      const savedWallpaperChoice = readWallpaperChoice();
-      if (savedWallpaperChoice && savedWallpaperChoice.mode && savedWallpaperChoice.mode !== 'companion') {
+      // First run (no saved choice): default to Ghost of Tsushima. Seeded
+      // locally only, so a choice saved on the server still wins on load.
+      let savedWallpaperChoice = readWallpaperChoice();
+      if (!savedWallpaperChoice || !savedWallpaperChoice.mode) {
+        savedWallpaperChoice = { mode: 'live', live: 'ghost-of-tsushima-live.mp4' };
+        saveWallpaperChoice(savedWallpaperChoice);
+      }
+      if (savedWallpaperChoice.mode && savedWallpaperChoice.mode !== 'companion') {
         applyDesktopWallpaper(savedWallpaperChoice);
       }
 
@@ -6735,19 +7168,40 @@
       // still frame. Silk/phone modes hide the element, so they opt out.
       let lastLiveTime = -1;
       let lastLiveProgressAt = Date.now();
+      let liveStallRetries = 0;
+      let liveWatchSrc = '';
       function ensureLiveWallpaperPlaying() {
         const liveEl = document.getElementById('t0-live-wallpaper');
         if (!liveEl || liveEl.style.display === 'none' || !liveEl.getAttribute('src')) return;
+        // Undecodable source (e.g. an HEVC file on a machine without the
+        // HEVC extension): retrying load()/play() forever churns CPU and
+        // freezes the desktop. Give up to the silk background instead.
+        if (liveEl.error) {
+          liveEl.style.display = 'none';
+          return;
+        }
+        const srcNow = liveEl.getAttribute('src');
+        if (srcNow !== liveWatchSrc) { liveWatchSrc = srcNow; liveStallRetries = 0; }
         const now = Date.now();
         if (liveEl.currentTime < lastLiveTime) {
           lastLiveProgressAt = now; // looped back to the start
+          liveStallRetries = 0;
         } else if (liveEl.currentTime !== lastLiveTime) {
           lastLiveProgressAt = now;
+          liveStallRetries = 0;
         }
         lastLiveTime = liveEl.currentTime;
         const stalled = !liveEl.paused && liveEl.readyState < 3 && now - lastLiveProgressAt > 6000;
         if (liveEl.paused || stalled) {
-          if (stalled) { try { liveEl.load(); } catch {} }
+          if (stalled) {
+            liveStallRetries++;
+            if (liveStallRetries >= 3) {
+              liveEl.style.display = 'none';
+              liveStallRetries = 0;
+              return;
+            }
+            try { liveEl.load(); } catch {}
+          }
           const p = liveEl.play();
           if (p && p.catch) p.catch(() => {});
           lastLiveProgressAt = now;
@@ -6764,86 +7218,124 @@
         return `
           <div class="t0-win-body t0-set-body">
             <div class="t0-set">
-              <div class="t0-set-head">
-                <span class="t0-set-head-ico">${SVG_ICONS.dexsettings}</span>
-                <span class="t0-set-head-text">
-                  <span class="t0-set-title">One Settings</span>
-                  <span class="t0-set-sub">Desktop appearance &amp; behaviour</span>
-                </span>
-                <span class="t0-set-pill" title="These settings only affect the DeX One desktop">PC only</span>
-              </div>
-
-              <div class="t0-set-label">Appearance</div>
-              <div class="t0-set-grid">
-                <button class="t0-set-tile" type="button" data-set="live" aria-pressed="false">
-                  <span class="t0-set-tile-ico">${icon('<circle cx="12" cy="12" r="8.6"/><path d="M10.2 8.6 15.8 12l-5.6 3.4z" fill="currentColor" stroke="none"/>')}</span>
-                  <span class="t0-set-tile-text"><span>Live wallpaper</span><span class="sub" data-ref="live-sub">Choose a scene</span></span>
-                </button>
-                <button class="t0-set-tile" type="button" data-set="dark" aria-pressed="false">
-                  <span class="t0-set-tile-ico">${icon('<path d="M20.4 14.3A8.7 8.7 0 0 1 9.7 3.6a8.7 8.7 0 1 0 10.7 10.7z" fill="currentColor" stroke="none"/>')}</span>
-                  <span class="t0-set-tile-text"><span>Dark theme</span><span class="sub">Phone &amp; desktop</span></span>
-                </button>
-              </div>
-
-              <div class="t0-set-card">
-                <div class="t0-set-card-head"><span>Display size</span><span class="val" data-ref="dpi-val">Auto</span></div>
-                <input class="t0-set-range" type="range" min="120" max="320" step="1" value="210" data-ref="dpi" aria-label="Display size" />
-                <div class="t0-set-card-foot"><span>Density for streamed phone apps</span><button class="t0-set-mini" type="button" data-ref="dpi-auto">Auto</button></div>
-              </div>
-
-              <div class="t0-set-label">Pointer</div>
-              <div class="t0-set-card">
-                <div class="t0-set-card-head"><span>Cursor size</span><span class="val" data-ref="cursor-size-val">22 px</span></div>
-                <div class="t0-set-cursor-preview">
-                  <img data-ref="cursor-preview" alt="" aria-hidden="true" />
-                  <span>Live preview</span>
+              <aside class="t0-set-sidebar">
+                <div class="t0-set-head">
+                  <span class="t0-set-head-ico">${SVG_ICONS.dexsettings}</span>
+                  <span class="t0-set-head-text">
+                    <span class="t0-set-title">One Settings</span>
+                    <span class="t0-set-sub">Desktop appearance &amp; behaviour</span>
+                  </span>
+                  <span class="t0-set-pill" title="These settings only affect the DeX One desktop">PC only</span>
                 </div>
-                <input class="t0-set-range" type="range" min="16" max="48" step="1" value="22" data-ref="cursor-size" aria-label="Cursor size" />
-                <div class="t0-set-card-head" style="margin-top: calc(4 * var(--u));"><span>Outline size</span><span class="val" data-ref="cursor-outline-size-val">1.8 px</span></div>
-                <input class="t0-set-range" type="range" min="0" max="6" step="0.1" value="1.8" data-ref="cursor-outline-size" aria-label="Cursor outline size" />
-                <div class="t0-set-cursor-colors">
-                  <label class="t0-set-field" data-ref="cursor-color-field">Cursor color
-                    <input class="t0-set-color-input" type="color" data-ref="cursor-color" value="#111114" aria-label="Cursor color" />
-                  </label>
-                  <label class="t0-set-field" data-ref="cursor-outline-field">Outline color
-                    <input class="t0-set-color-input" type="color" data-ref="cursor-outline-color" value="#FFFFFF" aria-label="Cursor outline color" />
-                  </label>
-                </div>
-                <div class="t0-set-switch-row">
-                  <span>Match theme colors</span>
-                  <button class="t0-set-switch" type="button" data-set="cursor-theme" aria-pressed="true" aria-label="Match cursor colors to the theme"></button>
-                </div>
-                <div class="t0-set-switch-row">
-                  <span>Cursor outline</span>
-                  <button class="t0-set-switch" type="button" data-set="cursor-outline" aria-pressed="true" aria-label="Toggle cursor outline"></button>
-                </div>
-                <div class="t0-set-card-foot" style="margin-top: calc(8 * var(--u));">
-                  <span>Applies across DeX One</span>
-                  <button class="t0-set-mini" type="button" data-ref="cursor-reset">Reset</button>
-                </div>
-              </div>
+                <nav class="t0-set-nav" aria-label="Settings sections">
+                  <button type="button" class="t0-set-nav-btn active" data-nav="appearance">${icon('<circle cx="12" cy="12" r="8.6"/><circle cx="8.6" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><path d="M12 20.6c-4.9 0-8.6-3.7-8.6-8.6" />')}<span>Appearance</span></button>
+                  <button type="button" class="t0-set-nav-btn" data-nav="display">${icon('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>')}<span>Display</span></button>
+                  <button type="button" class="t0-set-nav-btn" data-nav="pointer">${icon('<path d="M6 3.8C6 3.1 6.8 2.6 7.4 3L19 10c.8.5.6 1.6-.3 1.9l-5.4 1.5-2.5 4.8c-.5.9-1.8.6-1.9-.4L6 3.8Z"/>')}<span>Pointer</span></button>
+                  <button type="button" class="t0-set-nav-btn" data-nav="device">${icon('<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 18.4h2"/>')}<span>Device</span></button>
+                </nav>
+              </aside>
+              <div class="t0-set-main" data-ref="set-scroll">
+                <section class="t0-set-section" data-section="appearance">
+                  <h2 class="t0-set-h">Appearance</h2>
+                  <p class="t0-set-desc">Wallpaper and theme for the DeX One desktop.</p>
+                  <div class="t0-set-group">
+                    <button class="t0-set-tile" type="button" data-set="dark" aria-pressed="false">
+                      <span class="t0-set-tile-ico">${icon('<path d="M20.4 14.3A8.7 8.7 0 0 1 9.7 3.6a8.7 8.7 0 1 0 10.7 10.7z" fill="currentColor" stroke="none"/>')}</span>
+                      <span class="t0-set-tile-text"><span>Dark theme</span><span class="sub">Phone &amp; desktop</span></span>
+                    </button>
+                  </div>
+                  <div class="t0-set-card t0-set-wall-card">
+                    <div class="t0-set-card-head"><span>Wallpaper</span><span class="val" data-ref="live-count"></span></div>
+                    <p class="t0-set-desc" style="margin-bottom:0;">Choose a live scene, or pick a photo or video directly from your phone.</p>
+                    <button class="t0-set-wall-custom" type="button" data-wall="custom" data-ref="wall-custom-btn" aria-pressed="false">
+                      ${icon('<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 18.4h2"/>')}
+                      <span>Choose from your phone…</span>
+                    </button>
+                    <div class="t0-set-phone-panel" data-ref="phone-media-panel" hidden>
+                      <div class="t0-set-phone-head">
+                        <span>From your phone</span>
+                        <button class="t0-set-mini" type="button" data-ref="phone-media-close">Close</button>
+                      </div>
+                      <div class="t0-set-phone-status" data-ref="phone-media-status">Loading…</div>
+                      <div class="t0-set-phone-grid" data-ref="phone-media-grid"></div>
+                    </div>
+                    <div class="t0-set-gallery" data-ref="gallery"><div class="t0-set-empty">Loading scenes…</div></div>
+                  </div>
+                </section>
 
-              <div class="t0-set-card">
-                <div class="t0-set-card-head"><span>Mouse wheel speed</span><span class="val" data-ref="scroll-speed-val">1.0&times;</span></div>
-                <input class="t0-set-range" type="range" min="0.5" max="3" step="0.1" value="1" data-ref="scroll-speed" aria-label="Mouse wheel speed" />
-                <div class="t0-set-card-foot"><span>Scroll speed inside windows and panels</span></div>
-              </div>
+                <section class="t0-set-section" data-section="display">
+                  <h2 class="t0-set-h">Display size</h2>
+                  <p class="t0-set-desc">Density for streamed phone apps, matched to your monitor.</p>
+                  <div class="t0-set-card">
+                    <div class="t0-set-card-head"><span>Display size</span><span class="val" data-ref="dpi-val">Auto</span></div>
+                    <input class="t0-set-range" type="range" min="120" max="320" step="1" value="210" data-ref="dpi" aria-label="Display size" />
+                    <div class="t0-set-card-foot"><span>Density for streamed phone apps</span><button class="t0-set-mini" type="button" data-ref="dpi-auto">Auto</button></div>
+                  </div>
+                </section>
 
-              <div class="t0-set-card" data-ref="live-panel" hidden>
-                <div class="t0-set-card-head"><span>Live wallpapers</span><span class="val" data-ref="live-count"></span></div>
-                <div class="t0-set-gallery" data-ref="gallery"><div class="t0-set-empty">Open Live wallpaper to load scenes.</div></div>
-              </div>
+                <section class="t0-set-section" data-section="pointer">
+                  <h2 class="t0-set-h">Pointer</h2>
+                  <p class="t0-set-desc">Cursor and mouse behavior across DeX One.</p>
+                  <div class="t0-set-card">
+                    <div class="t0-set-cursor-top">
+                      <div class="t0-set-cursor-preview">
+                        <img data-ref="cursor-preview" alt="" aria-hidden="true" />
+                        <span>Live preview</span>
+                      </div>
+                      <div class="t0-set-cursor-sliders">
+                        <div class="t0-set-card-head"><span>Cursor size</span><span class="val" data-ref="cursor-size-val">22 px</span></div>
+                        <input class="t0-set-range" type="range" min="16" max="48" step="1" value="22" data-ref="cursor-size" aria-label="Cursor size" />
+                      </div>
+                    </div>
+                    <div class="t0-set-card-head"><span>Outline size</span><span class="val" data-ref="cursor-outline-size-val">1.8 px</span></div>
+                    <input class="t0-set-range" type="range" min="0" max="6" step="0.1" value="1.8" data-ref="cursor-outline-size" aria-label="Cursor outline size" />
+                    <div class="t0-set-cursor-colors">
+                      <label class="t0-set-field" data-ref="cursor-color-field">Cursor color
+                        <input class="t0-set-color-input" type="color" data-ref="cursor-color" value="#111114" aria-label="Cursor color" />
+                      </label>
+                      <label class="t0-set-field" data-ref="cursor-outline-field">Outline color
+                        <input class="t0-set-color-input" type="color" data-ref="cursor-outline-color" value="#FFFFFF" aria-label="Cursor outline color" />
+                      </label>
+                    </div>
+                    <div class="t0-set-switch-row">
+                      <span>Match theme colors</span>
+                      <button class="t0-set-switch" type="button" data-set="cursor-theme" aria-pressed="true" aria-label="Match cursor colors to the theme"></button>
+                    </div>
+                    <div class="t0-set-switch-row">
+                      <span>Cursor outline</span>
+                      <button class="t0-set-switch" type="button" data-set="cursor-outline" aria-pressed="true" aria-label="Toggle cursor outline"></button>
+                    </div>
+                    <div class="t0-set-card-foot" style="margin-top: calc(8 * var(--u));">
+                      <span>Applies across DeX One</span>
+                      <button class="t0-set-mini" type="button" data-ref="cursor-reset">Reset</button>
+                    </div>
+                  </div>
 
-              <div class="t0-set-label">Device</div>
-              <div class="t0-set-grid">
-                <button class="t0-set-tile" type="button" data-set="notifications" aria-pressed="false">
-                  <span class="t0-set-tile-ico">${icon('<path d="M8 4.6a4 4 0 0 1 8 0v4.2l1.7 2.6c.4.6 0 1.4-.8 1.4H7.1c-.8 0-1.2-.8-.8-1.4L8 8.8z"/><path d="M10.2 16.4a1.9 1.9 0 0 0 3.6 0"/>')}</span>
-                  <span class="t0-set-tile-text"><span>Notification access</span><span class="sub">Off</span></span>
-                </button>
-                <button class="t0-set-tile" type="button" data-set="taskbar" aria-pressed="false">
-                  <span class="t0-set-tile-ico">${icon('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M3 14.5h18"/>')}</span>
-                  <span class="t0-set-tile-text"><span>Auto-hide taskbar</span><span class="sub">Fullscreen windows</span></span>
-                </button>
+                  <div class="t0-set-card">
+                    <div class="t0-set-card-head"><span>Mouse wheel speed</span><span class="val" data-ref="scroll-speed-val">1.0&times;</span></div>
+                    <input class="t0-set-range" type="range" min="0.5" max="3" step="0.1" value="1" data-ref="scroll-speed" aria-label="Mouse wheel speed" />
+                    <div class="t0-set-card-foot"><span>Scroll speed inside windows and panels</span></div>
+                  </div>
+                </section>
+
+                <section class="t0-set-section" data-section="device">
+                  <h2 class="t0-set-h">Device</h2>
+                  <p class="t0-set-desc">Phone connection and taskbar behavior.</p>
+                  <div class="t0-set-group">
+                    <button class="t0-set-tile" type="button" data-set="notifications" aria-pressed="false">
+                      <span class="t0-set-tile-ico">${icon('<path d="M8 4.6a4 4 0 0 1 8 0v4.2l1.7 2.6c.4.6 0 1.4-.8 1.4H7.1c-.8 0-1.2-.8-.8-1.4L8 8.8z"/><path d="M10.2 16.4a1.9 1.9 0 0 0 3.6 0"/>')}</span>
+                      <span class="t0-set-tile-text"><span>Notification access</span><span class="sub">Off</span></span>
+                    </button>
+                    <button class="t0-set-tile" type="button" data-set="taskbar" aria-pressed="false">
+                      <span class="t0-set-tile-ico">${icon('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M3 14.5h18"/>')}</span>
+                      <span class="t0-set-tile-text"><span>Auto-hide taskbar</span><span class="sub">Fullscreen windows</span></span>
+                    </button>
+                    <div class="t0-set-row-pad">
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.1.0</span></span>
+                      <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
+                    </div>
+                  </div>
+                </section>
               </div>
             </div>
           </div>`;
@@ -6853,11 +7345,8 @@
         const ref = (name) => win.querySelector(`[data-ref="${name}"]`);
         const tile = (name) => win.querySelector(`[data-set="${name}"]`);
         const gallery = ref('gallery');
-        const livePanel = ref('live-panel');
-        const liveSub = ref('live-sub');
         const dpiRange = ref('dpi');
         const dpiVal = ref('dpi-val');
-        const liveTile = tile('live');
         const darkTile = tile('dark');
         const notifTile = tile('notifications');
         const taskbarTile = tile('taskbar');
@@ -6924,17 +7413,20 @@
 
         function markGallerySelection() {
           const choice = readWallpaperChoice();
-          const current = choice && choice.mode === 'live' ? choice.live : '';
+          const current = !choice ? ''
+            : choice.mode === 'live' ? choice.live
+            : choice.mode === 'custom' ? choice.file : '';
           gallery.querySelectorAll('[data-live]').forEach((btn) => {
             btn.setAttribute('aria-pressed', String(btn.dataset.live === current));
+          });
+          win.querySelectorAll('[data-wall]').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(choice && btn.dataset.wall === choice.mode));
           });
         }
 
         function refreshChoiceUi() {
           const choice = readWallpaperChoice();
           const mode = choice && choice.mode ? choice.mode : 'companion';
-          liveTile.setAttribute('aria-pressed', String(mode === 'live'));
-          liveSub.textContent = mode === 'live' && choice.live ? wallpaperLabel(choice.live) : 'Choose a scene';
           darkTile.setAttribute('aria-pressed', String(darkTheme));
           notifTile.setAttribute('aria-pressed', String(notifAccessEnabled));
           notifTile.querySelector('.sub').textContent = notifAccessEnabled ? 'On' : (activeDevice ? 'Off' : 'No phone');
@@ -6949,22 +7441,96 @@
           refreshChoiceUi();
         }
 
-        let galleryLoaded = false;
-        liveTile.addEventListener('click', () => {
-          livePanel.hidden = !livePanel.hidden;
-          if (livePanel.hidden) {
-            stopGalleryPreviews();
+        // Custom wallpaper comes from the phone, not the PC file picker:
+        // list its photos/videos, copy the chosen file over, apply it.
+        const phonePanel = ref('phone-media-panel');
+        const phoneGrid = ref('phone-media-grid');
+        const phoneStatus = ref('phone-media-status');
+        async function pickPhoneMedia(m) {
+          try {
+            const res = await fetch('/api/phone_media_pick', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ serial: activeDevice.serial, path: m.path, kind: m.kind })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (data && data.ok && data.name) {
+              chooseWallpaper({ mode: 'custom', file: data.name });
+              loadGallery();
+              return true;
+            }
+          } catch {}
+          return false;
+        }
+        async function loadPhoneMedia() {
+          if (!phonePanel) return;
+          phonePanel.hidden = false;
+          if (!activeDevice || !isHttpBackend) {
+            phoneStatus.textContent = 'Connect your phone to choose a wallpaper from it.';
+            phoneStatus.style.display = '';
+            phoneGrid.textContent = '';
             return;
           }
-          // Load the gallery only when it is first opened.  Building ten video
-          // elements up front made the kiosk buffer every clip at once and
-          // froze the desktop while a phone stream was running.
-          if (!galleryLoaded) {
-            galleryLoaded = true;
-            loadGallery();
+          phoneStatus.textContent = 'Loading from your phone…';
+          phoneStatus.style.display = '';
+          phoneGrid.textContent = '';
+          try {
+            const res = await fetch('/api/phone_media?serial=' + encodeURIComponent(activeDevice.serial), { cache: 'no-store' });
+            const data = await res.json().catch(() => ({}));
+            const items = Array.isArray(data.items) ? data.items : [];
+            phoneStatus.textContent = items.length ? '' : 'No photos or videos found on your phone.';
+            phoneStatus.style.display = items.length ? 'none' : '';
+            items.forEach((m) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 't0-set-phone-item';
+              btn.setAttribute('aria-label', m.name);
+              const img = document.createElement('img');
+              img.loading = 'lazy';
+              img.alt = '';
+              img.src = '/api/phone_media_thumb?serial=' + encodeURIComponent(activeDevice.serial)
+                + '&path=' + encodeURIComponent(m.path) + '&kind=' + encodeURIComponent(m.kind);
+              img.addEventListener('error', () => { btn.classList.add('no-thumb'); img.remove(); }, { once: true });
+              btn.appendChild(img);
+              if (m.kind === 'video') {
+                const chip = document.createElement('span');
+                chip.className = 't0-set-phone-vid';
+                chip.textContent = 'Video';
+                btn.appendChild(chip);
+              }
+              const name = document.createElement('span');
+              name.className = 't0-set-phone-name';
+              name.textContent = m.name;
+              btn.appendChild(name);
+              btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                phoneStatus.style.display = '';
+                phoneStatus.textContent = 'Copying from your phone…';
+                const picked = await pickPhoneMedia(m);
+                btn.disabled = false;
+                if (picked) {
+                  phonePanel.hidden = true;
+                } else {
+                  phoneStatus.textContent = 'Could not copy that file from your phone.';
+                }
+              });
+              phoneGrid.appendChild(btn);
+            });
+          } catch {
+            phoneStatus.textContent = 'Could not load media from your phone.';
+            phoneStatus.style.display = '';
           }
-          livePanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        win.querySelectorAll('[data-wall="custom"]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (phonePanel && phonePanel.hidden) loadPhoneMedia();
+            else if (phonePanel) phonePanel.hidden = true;
+          });
         });
+        ref('phone-media-close')?.addEventListener('click', () => {
+          if (phonePanel) phonePanel.hidden = true;
+        });
+        if (isHttpBackend) loadGallery();
         darkTile.addEventListener('click', () => {
           toggleDarkTheme();
           darkTile.setAttribute('aria-pressed', String(darkTheme));
@@ -7037,58 +7603,69 @@
           dpiVal.textContent = 'Unavailable';
         }
 
-        // Only one preview video may exist at a time: hover creates it, leaving
-        // the tile (or closing the gallery) tears it back down.
-        function stopGalleryPreviews() {
-          gallery.querySelectorAll('video').forEach((video) => {
-            try { video.pause(); } catch {}
-            video.removeAttribute('src');
-            try { video.load(); } catch {}
-            video.remove();
-          });
-        }
-
-        function previewScene(btn, url) {
-          stopGalleryPreviews();
-          const video = document.createElement('video');
-          video.muted = true;
-          video.loop = true;
-          video.playsInline = true;
-          video.preload = 'auto';
-          video.src = url;
-          btn.appendChild(video);
-          const p = video.play();
-          if (p && p.catch) p.catch(() => {});
-        }
-
         function renderGallery(items) {
           gallery.textContent = '';
           if (!items.length) {
             const empty = document.createElement('div');
             empty.className = 't0-set-empty';
-            empty.textContent = 'No live wallpapers found in the wallpapers folder.';
+            empty.textContent = 'No wallpapers found in the wallpapers folder.';
             gallery.appendChild(empty);
             return;
           }
           ref('live-count').textContent = `${items.length} scenes`;
+          // Thumbnails are cached poster JPEGs (server-generated), never a
+          // fleet of live <video> elements: instantiating ten 4K videos at
+          // once froze the whole desktop when Settings opened. Hovering a
+          // scene creates exactly one preview video, removed on leave.
+          let previewVideo = null;
+          function stopPreview() {
+            if (previewVideo) {
+              try { previewVideo.pause(); } catch {}
+              previewVideo.remove();
+              previewVideo = null;
+            }
+          }
           items.forEach((w) => {
             const btn = document.createElement('button');
             btn.className = 't0-set-wp';
             btn.type = 'button';
             btn.dataset.live = w.name;
             btn.setAttribute('aria-label', wallpaperLabel(w.name));
+            const thumb = document.createElement('span');
+            thumb.className = 't0-set-wp-thumb';
+            const img = document.createElement('img');
+            img.loading = 'lazy';
+            img.alt = '';
+            img.src = w.live ? `/api/wallpaper_poster?name=${encodeURIComponent(w.name)}` : w.url;
+            img.addEventListener('error', () => img.remove(), { once: true });
+            thumb.appendChild(img);
             const play = document.createElement('span');
             play.className = 't0-set-wp-play';
             play.innerHTML = '<svg viewBox="0 0 12 12" fill="currentColor"><path d="M3.2 1.9 10 6l-6.8 4.1z"/></svg>';
+            thumb.appendChild(play);
             const label = document.createElement('span');
+            label.className = 't0-set-wp-name';
             label.textContent = wallpaperLabel(w.name);
-            btn.append(play, label);
-            btn.addEventListener('mouseenter', () => previewScene(btn, w.url));
-            btn.addEventListener('mouseleave', stopGalleryPreviews);
+            btn.append(thumb, label);
+            if (w.live) {
+              btn.addEventListener('mouseenter', () => {
+                stopPreview();
+                const video = document.createElement('video');
+                video.className = 't0-set-wp-preview';
+                video.muted = true;
+                video.loop = true;
+                video.playsInline = true;
+                video.preload = 'auto';
+                video.src = w.url;
+                thumb.appendChild(video);
+                previewVideo = video;
+                const p = video.play();
+                if (p && p.catch) p.catch(() => {});
+              });
+              btn.addEventListener('mouseleave', stopPreview);
+            }
             btn.addEventListener('click', () => {
-              stopGalleryPreviews();
-              chooseWallpaper({ mode: 'live', live: w.name });
-              markGallerySelection();
+              chooseWallpaper(w.custom ? { mode: 'custom', file: w.name } : { mode: 'live', live: w.name });
             });
             gallery.appendChild(btn);
           });
@@ -7102,12 +7679,32 @@
           }
           fetch('/api/wallpapers', { cache: 'no-store' })
             .then((r) => r.json())
-            .then((list) => renderGallery((Array.isArray(list) ? list : []).filter((w) => w && w.live)))
+            .then((list) => renderGallery((Array.isArray(list) ? list : []).filter((w) => w && (w.live || w.custom))))
             .catch(() => renderGallery([]));
         }
 
         refreshChoiceUi();
         syncCursorUi();
+
+        ref('update-check')?.addEventListener('click', () => checkForUpdates(true));
+
+        // Sidebar navigation: jump to a section and highlight the one in view.
+        const setMain = ref('set-scroll');
+        const navBtns = [...win.querySelectorAll('[data-nav]')];
+        navBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const sec = win.querySelector(`[data-section="${btn.dataset.nav}"]`);
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+        if (setMain) {
+          setMain.addEventListener('scroll', () => {
+            const secs = [...win.querySelectorAll('[data-section]')];
+            let current = secs[0];
+            secs.forEach((s) => { if (s.offsetTop <= setMain.scrollTop + 60) current = s; });
+            if (current) navBtns.forEach((b) => b.classList.toggle('active', b.dataset.nav === current.dataset.section));
+          }, { passive: true });
+        }
       }
 
       async function openAppWindow(app) {
@@ -7209,10 +7806,10 @@
           ? dexSettingsMarkup()
           : useVirtual
           ? `<div class="t0-win-body" style="padding:0; background:#0D0B12;">
-               <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:contain; display:block; touch-action:none;"></canvas>
+               <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:fill; display:block; touch-action:none;"></canvas>
                <div class="vd-status" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; pointer-events:none; background:#F5EFF8;">
                  <div class="t0-app-circle" style="width:calc(38*var(--u)); height:calc(38*var(--u));">${iconHtml}</div>
-                 <div style="font-size:calc(9.5*var(--u)); color:#49454F;">Starting ${app.name} • DeX One...</div>
+                 <div class="vd-status-text" style="font-size:calc(9.5*var(--u)); color:#49454F;">Starting ${app.name} • DeX One...</div>
                </div>
              </div>`
           : `<div class="t0-win-body">
@@ -7267,6 +7864,34 @@
           const statusEl = win.querySelector('.vd-status');
           let vdWidth = 1920, vdHeight = 1080;
           let sawKey = false;
+          // While the window is being resized, show the app logo overlay
+          // instead of the stretching video; restore the video once the
+          // stream settles (first frame after a renegotiation, or briefly
+          // after the drag pauses when no renegotiation was needed).
+          let reconnectPending = false;
+          let resizeHideTimer = 0;
+          function showResizeOverlay() {
+            if (!statusEl) return;
+            const label = statusEl.querySelector('.vd-status-text');
+            if (label) {
+              if (!label.dataset.orig) label.dataset.orig = label.textContent;
+              label.textContent = app.name;
+            }
+            statusEl.style.display = 'flex';
+          }
+          function hideResizeOverlay() {
+            clearTimeout(resizeHideTimer);
+            resizeHideTimer = 0;
+            if (statusEl) statusEl.style.display = 'none';
+            const label = statusEl && statusEl.querySelector('.vd-status-text');
+            if (label && label.dataset.orig) label.textContent = label.dataset.orig;
+          }
+          function scheduleHideResizeOverlay() {
+            clearTimeout(resizeHideTimer);
+            resizeHideTimer = setTimeout(() => {
+              if (!reconnectPending) hideResizeOverlay();
+            }, 350);
+          }
           try { audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); } catch {}
           let nextAudioTime = 0;
 
@@ -7302,6 +7927,7 @@
             if (ws) { try { ws.close(); } catch {} ws = null; }
             if (decoder && decoder.state !== 'closed') { try { decoder.close(); } catch {} decoder = null; }
             sawKey = false;
+            reconnectPending = true;
             statusEl.style.display = 'flex';
             win.classList.add('t0-cursor-progress');
             const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -7326,7 +7952,12 @@
                     output: (frame) => {
                       ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
                       frame.close();
-                      if (statusEl.style.display !== 'none') statusEl.style.display = 'none';
+                      if (reconnectPending) {
+                        reconnectPending = false;
+                        hideResizeOverlay();
+                      } else if (statusEl.style.display !== 'none' && !resizeHideTimer) {
+                        statusEl.style.display = 'none';
+                      }
                       win.classList.remove('t0-cursor-progress');
                     },
                     error: (err) => console.error('VideoDecoder error:', err)
@@ -7366,7 +7997,13 @@
 
           const reflowStreamIfNeeded = () => {
             const target = getTargetStreamDims();
-            if (Math.abs(target.w - vdWidth) > 16 || Math.abs(target.h - vdHeight) > 16) {
+            // Only renegotiate the stream (which restarts the phone app) when
+            // the window aspect changed materially. The canvas fills the
+            // window, so small aspect differences just stretch slightly
+            // instead of restarting the app on every resize.
+            const curAspect = vdWidth / vdHeight;
+            const tgtAspect = target.w / target.h;
+            if (curAspect > 0 && Math.abs(tgtAspect - curAspect) / curAspect > 0.15) {
               connectStream(target.w, target.h);
             }
           };
@@ -7378,10 +8015,10 @@
             const dims = win._getVdDims();
             if (dims) connectStream(dims.w, dims.h);
           };
-          // Re-negotiate stream size whenever the window body changes size
-          // (drag-resize, maximize/restore, snap split, saved-bounds restore).
-          // object-fit:contain prevents distortion while the new stream is
-          // still connecting; debounce so a drag does not reconnect per-frame.
+          // Re-negotiate stream size when the window body aspect changes
+          // materially (drag-resize, maximize/restore, snap split).
+          // The canvas fills the window meanwhile; debounce so a drag does
+          // not reconnect per-frame (which would restart the phone app).
           const vdBodyEl = win.querySelector('.t0-win-body');
           if (vdBodyEl && typeof ResizeObserver !== 'undefined') {
             let reflowTimer = 0;
@@ -7389,8 +8026,12 @@
             const vdObserver = new ResizeObserver(() => {
               if (!win.isConnected) { vdObserver.disconnect(); return; }
               if (vdInitialFire) { vdInitialFire = false; return; }
+              showResizeOverlay();
               clearTimeout(reflowTimer);
-              reflowTimer = setTimeout(reflowStreamIfNeeded, 250);
+              reflowTimer = setTimeout(() => {
+                reflowStreamIfNeeded();
+                scheduleHideResizeOverlay();
+              }, 250);
             });
             vdObserver.observe(vdBodyEl);
           }
@@ -7400,15 +8041,15 @@
           });
 
           const sendWs = (obj) => { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); };
+          // Canvas fills the window (object-fit: fill), so pointer coords
+          // map proportionally across the whole element — no letterbox
+          // offsets. Stream size is renegotiated to the window aspect by
+          // the resize reflow, keeping any stretch negligible.
           const mapCoords = (ev) => {
             const rect = canvas.getBoundingClientRect();
-            const aspect = vdWidth / vdHeight, boxAspect = rect.width / rect.height;
-            let rw = rect.width, rh = rect.height, ox = 0, oy = 0;
-            if (boxAspect > aspect) { rw = rect.height * aspect; ox = (rect.width - rw) / 2; }
-            else { rh = rect.width / aspect; oy = (rect.height - rh) / 2; }
             return {
-              x: Math.round(Math.min(1, Math.max(0, (ev.clientX - rect.left - ox) / rw)) * vdWidth),
-              y: Math.round(Math.min(1, Math.max(0, (ev.clientY - rect.top - oy) / rh)) * vdHeight)
+              x: Math.round(Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) * vdWidth),
+              y: Math.round(Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height)) * vdHeight)
             };
           };
 
@@ -7504,16 +8145,15 @@
           e.stopPropagation();
           e.preventDefault();
           const startX = e.clientX, startY = e.clientY;
-          const origW = parseFloat(win.style.width) || win.getBoundingClientRect().width;
-          const origH = parseFloat(win.style.height) || win.getBoundingClientRect().height;
-          const origX = parseFloat(win.style.left) || win.getBoundingClientRect().left;
-          const origY = parseFloat(win.style.top) || win.getBoundingClientRect().top;
+          const origRect = win.getBoundingClientRect();
+          const origW = origRect.width;
+          const origH = origRect.height;
 
           const onMove = (ev) => {
             const dx = ev.clientX - startX;
             const dy = ev.clientY - startY;
-            const newW = Math.max(minW, origW + dx / scale);
-            const newH = Math.max(minH, origH + dy / scale);
+            const newW = Math.max(minW, Math.min(maxW, origW + dx));
+            const newH = Math.max(minH, Math.min(maxH, origH + dy));
             win.style.width = `${newW}px`;
             win.style.height = `${newH}px`;
           };
@@ -7532,11 +8172,11 @@
           e.stopPropagation();
           e.preventDefault();
           const startX = e.clientX;
-          const origW = parseFloat(win.style.width) || win.getBoundingClientRect().width;
+          const origW = win.getBoundingClientRect().width;
 
           const onMove = (ev) => {
             const dx = ev.clientX - startX;
-            const newW = Math.max(minW, Math.min(maxW, origW + dx / scale));
+            const newW = Math.max(minW, Math.min(maxW, origW + dx));
             win.style.width = `${newW}px`;
           };
 
@@ -7554,11 +8194,11 @@
           e.stopPropagation();
           e.preventDefault();
           const startY = e.clientY;
-          const origH = parseFloat(win.style.height) || win.getBoundingClientRect().height;
+          const origH = win.getBoundingClientRect().height;
 
           const onMove = (ev) => {
             const dy = ev.clientY - startY;
-            const newH = Math.max(minH, Math.min(maxH, origH + dy / scale));
+            const newH = Math.max(minH, Math.min(maxH, origH + dy));
             win.style.height = `${newH}px`;
           };
 
@@ -7690,10 +8330,7 @@
           // Unpair if snapped
           if (isSnapped(win)) {
             const partner = snapGroups.get(win);
-            if (partner) {
-              unpairWindows(win);
-              partner.style.display = 'flex';
-            }
+            if (partner) unpairWindows(win);
           }
           win.remove();
           if (isTemp) {
@@ -7822,6 +8459,56 @@
       }
       setTimeout(hideSplash, 8000);
       if (!hasBackend) setTimeout(hideSplash, 1200);
+
+      // GitHub Releases updater: ask the server for the latest release and
+      // surface an update banner when a newer version exists.
+      const DEXONE_VERSION = '1.1.0'; // keep in sync with APP_VERSION in dex_server.py
+      let lastUpdateLatest = null;
+      async function checkForUpdates(manual) {
+        const statusEl = document.querySelector('[data-ref="update-status"]');
+        if (!isHttpBackend) {
+          if (statusEl) statusEl.textContent = `Version ${DEXONE_VERSION} (offline)`;
+          return null;
+        }
+        try {
+          const res = await fetch('/api/update_check', { cache: 'no-store' });
+          const data = await res.json().catch(() => null);
+          if (!data) {
+            if (statusEl) statusEl.textContent = `Version ${DEXONE_VERSION}`;
+            return null;
+          }
+          lastUpdateLatest = data.latest || null;
+          if (statusEl) {
+            statusEl.textContent = data.updateAvailable && data.latest
+              ? `V${data.latest} available`
+              : `Version ${data.current || DEXONE_VERSION} (latest)`;
+          }
+          if (data.updateAvailable && data.latest) {
+            let dismissed = null;
+            try { dismissed = localStorage.getItem('t0_update_dismissed'); } catch {}
+            if (manual || dismissed !== data.latest) {
+              const banner = document.getElementById('t0-update-banner');
+              const text = document.getElementById('t0-update-text');
+              const btn = document.getElementById('t0-update-btn');
+              if (text) text.textContent = `DeX One V${data.latest} is available.`;
+              if (btn && data.assetUrl) btn.href = data.assetUrl;
+              if (banner) banner.classList.add('show');
+            }
+          }
+          return data;
+        } catch {
+          if (statusEl) statusEl.textContent = `Version ${DEXONE_VERSION}`;
+          return null;
+        }
+      }
+      document.getElementById('t0-update-close')?.addEventListener('click', () => {
+        document.getElementById('t0-update-banner')?.classList.remove('show');
+        if (lastUpdateLatest) {
+          try { localStorage.setItem('t0_update_dismissed', lastUpdateLatest); } catch {}
+        }
+      });
+      setTimeout(() => checkForUpdates(false), 4000);
+      setInterval(() => checkForUpdates(false), 6 * 3600 * 1000);
 
       async function pollAdbDevice() {
         if (!hasBackend) return;

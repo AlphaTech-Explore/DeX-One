@@ -8,6 +8,8 @@ desktop_settings.json
 layout.json
 
 # Build artifacts
+wallpapers/.thumbs/
+wallpapers/custom/
 src-tauri/target/
 android-companion/.gradle/
 android-companion/build/
