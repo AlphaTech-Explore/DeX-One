@@ -145,9 +145,8 @@ via scrcpy, with a Python standard-library backend (nothing to `pip install`).
 - **`display_profile.py`** — monitor EDID detection (via WMI) → default
   Android density bucket, with per-monitor overrides persisted in
   `display_settings.json`.
-- **`dist/`** — the web frontend. `Theme_0.html` is the primary shell
-  (served at `/`); `Theme_1.html` is the alternate theme; `theme-display.js`
-  owns display-density state.
+- **`dist/`** — the web frontend. `Theme_0.html` is the shell (served at
+  `/`); `theme-display.js` owns display-density state.
 - **`android-companion/`** — small Kotlin companion app that mirrors
   notifications/icons/status to the server. Build it with Android Studio /
   Gradle (`assembleDebug`) and produce `dex-companion.apk`, or use the
@@ -155,8 +154,6 @@ via scrcpy, with a Python standard-library backend (nothing to `pip install`).
 - **`installer/`** — C# installer/launcher/uninstaller sources and
   `build_installer.ps1`. The installer embeds the payload (server, frontend,
   wallpapers, APK), runs elevated, and creates shortcuts.
-- **`src-tauri/`** — an alternative Rust/Tauri shell (work in progress; the
-  Edge-kiosk + Python server path above is the supported experience).
 
 ### Run the server manually
 
@@ -178,10 +175,12 @@ a GitHub Release).
 ### Updates
 
 DeX One checks GitHub Releases for a newer version (on startup, every 6 hours,
-and manually via **One Settings → Device → App updates → Check now**) and shows
-an in-app banner when one is available; the banner button downloads the new
-installer from the release. To publish an update: bump `APP_VERSION` in
-`dex_server.py` (keep `DEXONE_VERSION` in `dist/Theme_0.html` in sync), build
+and manually via **One Settings → Device → App updates → Check now**). When one
+is available, an in-app banner and the **Update** button in One Settings both
+download the new installer and install it automatically (silent install after
+the Windows UAC prompt), then restart into the new version. To publish an
+update: bump `APP_VERSION` in `dex_server.py` (keep `DEXONE_VERSION` in
+`dist/Theme_0.html` and `AppVersion` in `installer/Installer.cs` in sync), build
 the installer, commit, tag `vX.Y.Z`, push, and attach the installer to a
 GitHub Release.
 
@@ -194,7 +193,6 @@ dist/                    web frontend (themes, logo, favicon)
 wallpapers/              live wallpaper videos (10)
 android-companion/       Kotlin companion app source
 installer/               installer/launcher/uninstaller C# sources
-src-tauri/               alternative Tauri shell (WIP)
 DeX One Launcher.bat/.vbs  manual launch helpers (server + Edge kiosk)
 dex-companion.apk        prebuilt companion (or rebuild from source)
 requirements.txt         stdlib-only note (no third-party packages)

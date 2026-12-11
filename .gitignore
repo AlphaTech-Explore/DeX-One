@@ -10,7 +10,6 @@ layout.json
 # Build artifacts
 wallpapers/.thumbs/
 wallpapers/custom/
-src-tauri/target/
 android-companion/.gradle/
 android-companion/build/
 android-companion/app/build/
@@ -41,9 +40,6 @@ installer/*.exe
 thumbs.db
 ehthumbs.db
 *.db
-
-# Tauri debug files
-**/tsconfig.json.tsbuildinfo
 
 # Sensitive / local
 .env*

@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.3.0"
+APP_VERSION = "1.4.0"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -822,6 +822,130 @@ def check_for_update():
     result["assetName"] = (asset or {}).get("name")
     result["updateAvailable"] = bool(latest) and _version_tuple(latest) > _version_tuple(APP_VERSION)
     return result
+
+
+_update_install_lock = threading.Lock()
+_update_install_state = {"running": False, "phase": "idle", "version": None, "error": None}
+
+
+def _installed_launcher_exe():
+    candidates = [
+        os.path.join(ROOT_DIR, "DeX One.exe"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "DeX One", "DeX One.exe"),
+    ]
+    return next((c for c in candidates if os.path.isfile(c)), None)
+
+
+def _installed_version_and_mtime():
+    """(APP_VERSION, mtime) of the installed dex_server.py, or (None, None)."""
+    candidates = []
+    launcher = _installed_launcher_exe()
+    if launcher:
+        candidates.append(os.path.join(os.path.dirname(launcher), "dex_server.py"))
+    candidates.append(os.path.join(
+        os.environ.get("ProgramFiles", r"C:\Program Files"), "DeX One", "dex_server.py"))
+    for path in dict.fromkeys(candidates):
+        try:
+            with open(path, encoding="utf-8") as f:
+                m = re.search(r'APP_VERSION\s*=\s*"([^"]+)"', f.read())
+            if m:
+                return m.group(1), os.path.getmtime(path)
+        except OSError:
+            continue
+    return None, None
+
+
+def _download_update_installer(url, latest):
+    dest = os.path.join(tempfile.gettempdir(), f"DeXOne-Update-{latest}.exe")
+    part = dest + ".part"
+    req = urllib.request.Request(url, headers={"User-Agent": "DeXOne-Updater"})
+    with urllib.request.urlopen(req, timeout=60) as resp, open(part, "wb") as f:
+        shutil.copyfileobj(resp, f, 1024 * 256)
+    with open(part, "rb") as f:
+        magic = f.read(2)
+    if magic != b"MZ" or os.path.getsize(part) < 1024 * 1024:
+        os.remove(part)
+        raise RuntimeError("Downloaded update is not a valid installer.")
+    os.replace(part, dest)
+    return dest
+
+
+def _run_update_install():
+    with _update_install_lock:
+        if _update_install_state["running"]:
+            return
+        _update_install_state.update({"running": True, "phase": "downloading", "version": None, "error": None})
+    try:
+        info = check_for_update()
+        if not info.get("updateAvailable") or not info.get("assetUrl"):
+            raise RuntimeError("No update available right now.")
+        _update_install_state["version"] = info.get("latest")
+        installer = _download_update_installer(info["assetUrl"], info.get("latest") or "update")
+        _update_install_state["phase"] = "installing"
+        # The installer manifest requires elevation; Start-Process -Verb RunAs
+        # shows the single UAC prompt. /S is its silent-install switch.
+        # NOTE: with -Verb RunAs, Start-Process -Wait returns a proxy process
+        # whose ExitCode is unavailable ("Process must exit before requested
+        # information can be determined"), so success is verified by polling
+        # the installed version/mtime instead of trusting an exit code.
+        target_version = info.get("latest")
+        before_ver, before_mtime = _installed_version_and_mtime()
+        install_log = os.path.join(tempfile.gettempdir(), "dexone-install.log")
+        try:
+            log_before = os.path.getsize(install_log)
+        except OSError:
+            log_before = 0
+        install_started = time.time()
+        quoted = installer.replace("'", "''")
+        cmd = f"Start-Process -FilePath '{quoted}' -ArgumentList '/S' -Verb RunAs -Wait"
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-Command", cmd],
+            capture_output=True, text=True, timeout=300)
+        if proc.returncode != 0:
+            detail = (proc.stderr or "").strip().splitlines()
+            hint = f" ({detail[-1].strip()})" if detail else ""
+            raise RuntimeError(f"Installation was cancelled or could not be elevated (UAC prompt declined?).{hint}")
+        # Zip extraction preserves archived timestamps, so a fresh-install
+        # check must not compare mtime against "now". Success = the fixed
+        # installer's SUCCESS log line, or the installed version becoming the
+        # target (changed version, or changed file timestamp for same-version
+        # reinstalls of installers without logging).
+        deadline = time.time() + 300
+        installed = False
+        while time.time() < deadline:
+            try:
+                with open(install_log, encoding="utf-8", errors="replace") as f:
+                    f.seek(log_before)
+                    if "SUCCESS" in f.read():
+                        installed = True
+                        break
+            except OSError:
+                pass
+            ver, mtime = _installed_version_and_mtime()
+            if ver == target_version and (before_ver != target_version or mtime != before_mtime):
+                installed = True
+                break
+            time.sleep(2)
+        if not installed:
+            raise RuntimeError("Installer did not finish updating the installed files.")
+        _update_install_state["phase"] = "done"
+        launcher = _installed_launcher_exe()
+        if launcher:
+            # The launcher kills this (old) server process and starts the new
+            # version, so this process ends shortly after relaunch.
+            subprocess.Popen([launcher], cwd=os.path.dirname(launcher),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception as e:
+        _update_install_state.update({"phase": "error", "error": str(e)})
+    finally:
+        _update_install_state["running"] = False
+
+
+def start_update_install():
+    if _update_install_state["running"]:
+        return {"started": False, "alreadyRunning": True, "version": _update_install_state.get("version")}
+    threading.Thread(target=_run_update_install, daemon=True).start()
+    return {"started": True, "alreadyRunning": False}
 
 
 def _maybe_notify_update_on_phone(serial, latest, release_url):
@@ -1762,6 +1886,10 @@ class DexHandler(SimpleHTTPRequestHandler):
             self._send_json(result)
             return
 
+        if parsed.path == "/api/update_install_status":
+            self._send_json(dict(_update_install_state))
+            return
+
         if parsed.path == "/api/phone_media" and serial:
             self._send_json({"items": _phone_media_items(serial)})
             return
@@ -1820,6 +1948,13 @@ class DexHandler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length) or b"{}")
         serial = payload.get("serial", "")
+
+        if parsed.path == "/api/update_install":
+            try:
+                self._send_json({"ok": True, **start_update_install()})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
+            return
 
         if parsed.path == "/api/display_info":
             try:

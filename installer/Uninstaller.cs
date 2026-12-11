@@ -4,6 +4,12 @@ using System.IO;
 using System.Management;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using System.Reflection;
+
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyProduct("DeX One")]
+[assembly: AssemblyTitle("Uninstall DeX One")]
 
 namespace DeXOneUninstaller
 {

@@ -13,11 +13,19 @@
       /* Reference coordinate system: 1024 x 640 (1u = 1px on 1024x640, scales proportionally) */
       --u: min(calc(100vw / 1024), calc(100vh / 640));
       --font-sans: 'Google Sans', 'Inter', 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      --tb-bg: #FEF7FE;
-      --tb-g-pill: #68567E;
+      /* Single source of truth for panel surfaces (no wallpaper/dynamic tint).
+         Light/dark values flip together via body.t0-dark below. */
+      --surface: #F2F2F2;
+      --surface-variant: #E4E4E4;
+      --surface-raised: #FFFFFF;
+      --on-surface: #1D1B20;
+      --on-surface-variant: #49454F;
+      --accent: #68567E;
+      --tb-bg: var(--surface);
+      --tb-g-pill: var(--accent);
       --tb-g-pill-hover: #5D4C73;
-      --tb-overview-bg: #E9E1F0;
-      --tb-overview-hover: #DFD5E8;
+      --tb-overview-bg: var(--surface-variant);
+      --tb-overview-hover: var(--surface-variant);
       --tb-divider: #ACA5AC;
       --tb-indicator: #B2A5B5;
       --tb-indicator-focus: #68567E;
@@ -327,12 +335,17 @@
     .t0-update-btn {
       flex: 0 0 auto;
       padding: calc(5 * var(--u)) calc(12 * var(--u));
+      border: 0;
       border-radius: 9999px;
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
+      font: inherit;
       font-weight: 700;
       text-decoration: none;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
+
+    .t0-update-btn:disabled { opacity: 0.55; cursor: var(--t0-cursor), default; }
 
     .t0-update-btn:hover { background: #5D4C73; }
 
@@ -355,8 +368,8 @@
 
     .t0-update-close:hover { background: rgba(104, 86, 126, 0.12); color: #1D1B20; }
 
-    body.t0-dark .t0-update-banner { background: #2C2536; color: #EFEAF5; }
-    body.t0-dark .t0-update-btn { background: #675A87; }
+    body.t0-dark .t0-update-banner { background: var(--surface-raised); color: #EFEAF5; }
+    body.t0-dark .t0-update-btn { background: var(--accent); }
     body.t0-dark .t0-update-close { color: #B9B0C6; }
     body.t0-dark .t0-update-close:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
 
@@ -528,12 +541,13 @@
        DeX One coordinate system through --qs. */
     .t0-qs-pop {
       --qs: calc(var(--u) * 0.6);
-      /* DeX One surface tokens: the panel uses the same near-white surface as the
-         taskbar, tiles reuse the lavender window chrome, and the accent is the
-         shell purple, so Quick Settings reads as part of the same UI. */
-      --qs-panel: var(--tb-bg);
-      --qs-tile: #F1E9F4;
-      --qs-tile-strong: #E3D9EC;
+      /* DeX One surface tokens: the panel uses a neutral near-white surface
+         matching the taskbar (no purple tint), tiles reuse the lavender
+         window chrome, and the accent is the shell purple, so Quick Settings
+         reads as part of the same UI. */
+      --qs-panel: var(--surface);
+      --qs-tile: var(--surface-variant);
+      --qs-tile-strong: var(--surface-variant);
       --qs-active: var(--tb-g-pill);
       --qs-ink: #1D1B20;
       --qs-ink-soft: #49454F;
@@ -931,8 +945,8 @@
       max-height: calc(392 * var(--u));
       padding: calc(10 * var(--u));
       border-radius: calc(20 * var(--u));
-      background: var(--tb-bg);
-      color: #1D1B20;
+      background: var(--surface);
+      color: var(--on-surface);
       box-shadow:
         0 calc(24 * var(--u)) calc(48 * var(--u)) rgba(24, 14, 38, 0.26),
         0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(24, 14, 38, 0.12),
@@ -965,7 +979,7 @@
       gap: calc(9 * var(--u));
       padding: calc(11 * var(--u)) calc(24 * var(--u)) calc(11 * var(--u)) calc(11 * var(--u));
       border-radius: calc(12 * var(--u));
-      background: rgba(243, 239, 247, 0.97);
+      background: color-mix(in srgb, var(--surface) 97%, transparent);
       color: #1D1B20;
       box-shadow:
         0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(18, 12, 30, 0.26),
@@ -998,12 +1012,12 @@
 
     .t0-toast-icon {
       object-fit: cover;
-      background: #E4DBEF;
+      background: var(--surface-variant);
       display: block;
     }
 
     .t0-toast-fallback {
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
       display: inline-flex;
       align-items: center;
@@ -1130,7 +1144,7 @@
 
     .t0-notif-item {
       position: relative;
-      background: #EFEDF3;
+      background: var(--surface-variant);
       border-radius: calc(14 * var(--u));
       padding: calc(8 * var(--u)) calc(24 * var(--u)) calc(8 * var(--u)) calc(11 * var(--u));
       display: flex;
@@ -1141,7 +1155,7 @@
       transition: background-color 0.14s ease;
     }
 
-    .t0-notif-item:hover { background: #E6E2EE; }
+    .t0-notif-item:hover { background: var(--surface-variant); }
 
     /* Per-notification clear (dismiss) button */
     .t0-notif-dismiss {
@@ -1644,7 +1658,7 @@
       width: calc(418 * var(--u));
       height: calc(424 * var(--u));
       border-radius: calc(16 * var(--u));
-      background: #CEC2DA;
+      background: var(--surface);
       box-shadow:
         0 calc(10 * var(--u)) calc(32 * var(--u)) rgba(18, 10, 34, 0.28),
         0 0 0 1px rgba(255, 255, 255, 0.14);
@@ -1669,7 +1683,7 @@
       margin: calc(25 * var(--u)) calc(18 * var(--u)) 0;
       height: calc(31 * var(--u));
       border-radius: 9999px;
-      background: #E7DFEC;
+      background: var(--surface-variant);
       padding: 0 calc(11.5 * var(--u));
       display: flex;
       align-items: center;
@@ -1809,7 +1823,7 @@
     }
 
     .t0-drawer-icon .t0-badge-dot {
-      box-shadow: 0 0 0 calc(0.8 * var(--u)) #CEC2DA;
+      box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--surface);
     }
 
     .t0-drawer-label {
@@ -1896,7 +1910,7 @@
       height: calc(13 * var(--u));
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.7);
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
       font-size: calc(8 * var(--u));
       line-height: 1;
@@ -2023,8 +2037,8 @@
       width: calc(310 * var(--u));
       padding: calc(14 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u));
       border-radius: calc(18 * var(--u));
-      background: #F7F2FA;
-      color: #1D1B20;
+      background: var(--surface);
+      color: var(--on-surface);
       box-shadow:
         0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(24, 14, 38, 0.26),
         0 0 0 1px rgba(104, 86, 126, 0.10);
@@ -2066,7 +2080,7 @@
       border: none;
       border-radius: 9999px;
       padding: calc(6.5 * var(--u)) calc(13 * var(--u));
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
       font-family: var(--font-sans);
       font-size: calc(8.6 * var(--u));
@@ -2402,14 +2416,14 @@
       width: calc(20 * var(--u));
       height: calc(20 * var(--u));
       border-radius: 4px;
-      background: #E8DFF4;
+      background: var(--surface-variant);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #68567E;
     }
     .t0-desktop-item.active .t0-desktop-item-icon {
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
     }
     .t0-desktop-item .t0-desktop-item-label {
@@ -2450,7 +2464,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #E8DFF4;
+      background: var(--surface);
       box-shadow:
         0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(14, 8, 28, 0.30),
         0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(14, 8, 28, 0.14),
@@ -2523,7 +2537,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: #E8DFF4;
+      background: var(--surface);
       cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
       flex-shrink: 0;
     }
@@ -2622,7 +2636,7 @@
       align-items: center;
       justify-content: center;
       gap: calc(8 * var(--u));
-      background: #F5EFF8;
+      background: var(--surface);
       color: #1D1B20;
       border-radius: calc(7 * var(--u));
       overflow: hidden;
@@ -2641,7 +2655,7 @@
       overflow: hidden;
       align-items: stretch;
       justify-content: flex-start;
-      background: #F3EDF7;
+      background: var(--surface);
     }
 
     /* PC-style settings layout: navigation sidebar + scrolling content. */
@@ -2659,7 +2673,7 @@
       flex-direction: column;
       gap: calc(14 * var(--u));
       padding: calc(16 * var(--u)) calc(12 * var(--u));
-      background: #EFE8F6;
+      background: var(--surface);
       border-right: 1px solid rgba(104, 86, 126, 0.14);
       overflow-y: auto;
     }
@@ -2698,7 +2712,7 @@
 
     .t0-set-nav-btn svg { width: calc(15 * var(--u)); height: calc(15 * var(--u)); flex: 0 0 auto; }
     .t0-set-nav-btn:hover { background: rgba(104, 86, 126, 0.10); }
-    .t0-set-nav-btn.active { background: #68567E; color: #FFFFFF; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(40, 20, 60, 0.18); }
+    .t0-set-nav-btn.active { background: var(--accent); color: #FFFFFF; box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(40, 20, 60, 0.18); }
 
     .t0-set-main {
       flex: 1 1 auto;
@@ -2739,7 +2753,7 @@
 
     /* Grouped setting rows inside one card (PC settings style) */
     .t0-set-group {
-      background: #FFFFFF;
+      background: var(--surface-raised);
       border-radius: calc(16 * var(--u));
       box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.07);
       overflow: hidden;
@@ -2756,7 +2770,7 @@
       width: calc(31 * var(--u));
       height: calc(31 * var(--u));
       border-radius: calc(9 * var(--u));
-      background: #E7DDF0;
+      background: var(--surface-variant);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2777,8 +2791,8 @@
       font-weight: 700;
       letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: #4F3F63;
-      background: #E9DFF3;
+      color: var(--on-surface-variant);
+      background: var(--surface-variant);
       padding: calc(3 * var(--u)) calc(7 * var(--u));
       border-radius: 9999px;
     }
@@ -2816,10 +2830,10 @@
     }
 
     .t0-set-group .t0-set-tile + .t0-set-tile { border-top: 1px solid rgba(104, 86, 126, 0.10); }
-    .t0-set-tile:hover { background: #F7F2FB; }
-    .t0-set-tile:active { background: #F1EAF8; }
-    .t0-set-tile[aria-pressed="true"] { background: #F0E9F7; }
-    .t0-set-tile[aria-pressed="true"]:hover { background: #EAE0F4; }
+    .t0-set-tile:hover { background: var(--surface-variant); }
+    .t0-set-tile:active { background: var(--surface-variant); }
+    .t0-set-tile[aria-pressed="true"] { background: var(--surface-variant); }
+    .t0-set-tile[aria-pressed="true"]:hover { background: var(--surface-variant); }
 
     /* Switch pill on the right of each setting row */
     .t0-set-tile::after {
@@ -2861,7 +2875,7 @@
       gap: calc(2 * var(--u));
       padding: calc(3 * var(--u));
       border-radius: 9999px;
-      background: #EDE5F4;
+      background: var(--surface-variant);
     }
 
     .t0-set-seg button {
@@ -2879,29 +2893,29 @@
     }
 
     .t0-set-seg button[aria-pressed="true"] {
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
       box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.22);
     }
 
-    body.t0-dark .t0-set-seg { background: #241E2E; }
+    body.t0-dark .t0-set-seg { background: var(--surface-variant); }
     body.t0-dark .t0-set-seg button { color: #C4BBCF; }
-    body.t0-dark .t0-set-seg button[aria-pressed="true"] { background: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-seg button[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
 
     .t0-set-tile-ico {
       flex: 0 0 auto;
       width: calc(25 * var(--u));
       height: calc(25 * var(--u));
       border-radius: 50%;
-      background: #F7F2FB;
-      color: #4F3F63;
+      background: var(--surface-variant);
+      color: var(--on-surface-variant);
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
-      background: #68567E;
+      background: var(--accent);
       color: #FFFFFF;
     }
 
@@ -2933,7 +2947,7 @@
     .t0-set-tile[aria-pressed="true"] .sub { color: #5B5563; }
 
     .t0-set-card {
-      background: #FFFFFF;
+      background: var(--surface-raised);
       border-radius: calc(14 * var(--u));
       padding: calc(10 * var(--u)) calc(12 * var(--u));
       margin-bottom: calc(12 * var(--u));
@@ -3026,7 +3040,7 @@
 
     .t0-set-mini {
       border: none;
-      background: #EDE5F4;
+      background: var(--surface-variant);
       color: #4F3F63;
       font-family: var(--font-sans);
       font-size: calc(7.6 * var(--u));
@@ -3036,7 +3050,7 @@
       cursor: var(--t0-cursor), default;
     }
 
-    .t0-set-mini:hover { background: #E3D9EE; }
+    .t0-set-mini:hover { background: var(--surface-variant); }
     .t0-set-mini:disabled { opacity: 0.5; }
 
     /* Cursor customiser */
@@ -3143,7 +3157,7 @@
       border: none;
       border-radius: 9999px;
       padding: 0;
-      background: #C9BFD3;
+      background: var(--surface-variant);
       cursor: var(--t0-cursor), default;
       transition: background-color 0.16s ease;
     }
@@ -3156,12 +3170,12 @@
       width: calc(14 * var(--u));
       height: calc(14 * var(--u));
       border-radius: 50%;
-      background: #FFFFFF;
+      background: var(--surface-raised);
       box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(30, 20, 40, 0.24);
       transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .t0-set-switch[aria-pressed="true"] { background: #68567E; }
+    .t0-set-switch[aria-pressed="true"] { background: var(--accent); }
     .t0-set-switch[aria-pressed="true"]::after { transform: translateX(calc(14 * var(--u))); }
 
     /* Wallpaper picker: custom-from-phone button + phone media panel + scene grid */
@@ -3172,10 +3186,10 @@
       width: 100%;
       margin-top: calc(12 * var(--u));
       padding: calc(10 * var(--u)) calc(14 * var(--u));
-      border: 1.5px dashed #C4B5D9;
+      border: 1.5px dashed var(--surface-variant);
       border-radius: calc(12 * var(--u));
-      background: #F3EDF7;
-      color: #4F3F63;
+      background: var(--surface-variant);
+      color: var(--on-surface-variant);
       font-family: var(--font-sans);
       font-size: calc(9.3 * var(--u));
       font-weight: 600;
@@ -3185,8 +3199,8 @@
     }
 
     .t0-set-wall-custom svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); flex: 0 0 auto; }
-    .t0-set-wall-custom:hover { background: #EDE3F6; border-color: #68567E; }
-    .t0-set-wall-custom[aria-pressed="true"] { background: #68567E; border-color: #68567E; color: #FFFFFF; }
+    .t0-set-wall-custom:hover { background: var(--surface-variant); border-color: var(--accent); }
+    .t0-set-wall-custom[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
 
     .t0-set-phone-panel {
       margin-top: calc(12 * var(--u));
@@ -3236,7 +3250,7 @@
       object-fit: cover;
       display: block;
       border-radius: calc(9 * var(--u));
-      background: #E7DFEF;
+      background: var(--surface-variant);
     }
 
     .t0-set-phone-item.no-thumb img { display: none; }
@@ -3443,11 +3457,17 @@
        Phone-app content (icons, streams) is left untouched.
        ------------------------------------------------------------------ */
     body.t0-dark {
-      --tb-bg: #1E1826;
-      --tb-g-pill: #6B5A8A;
+      --surface: #1E1E1E;
+      --surface-variant: #2C2C2C;
+      --surface-raised: #2C2C2C;
+      --on-surface: #F2F2F2;
+      --on-surface-variant: #BDBDBD;
+      --tb-bg: var(--surface);
+      --accent: #6B5A8A;
+      --tb-g-pill: var(--accent);
       --tb-g-pill-hover: #7A679C;
-      --tb-overview-bg: #2E2638;
-      --tb-overview-hover: #3A3146;
+      --tb-overview-bg: var(--surface-variant);
+      --tb-overview-hover: var(--surface-variant);
       --tb-divider: #4A4157;
       --tb-indicator: #7A7089;
       --tb-indicator-focus: #C3AFE2;
@@ -3469,11 +3489,11 @@
 
     /* Quick Settings */
     body.t0-dark .t0-qs-pop {
-      --qs-tile: #362D42;
-      --qs-tile-strong: #453A52;
-      --qs-active: #6B5A8A;
-      --qs-ink: #EDE7F4;
-      --qs-ink-soft: #B9B0C6;
+      --qs-tile: var(--surface-variant);
+      --qs-tile-strong: var(--surface-variant);
+      --qs-active: var(--accent);
+      --qs-ink: var(--on-surface);
+      --qs-ink-soft: var(--on-surface-variant);
       box-shadow:
         0 calc(24 * var(--qs)) calc(48 * var(--qs)) rgba(0, 0, 0, 0.5),
         0 calc(3 * var(--qs)) calc(10 * var(--qs)) rgba(0, 0, 0, 0.28),
@@ -3482,24 +3502,22 @@
 
     /* App drawer */
     body.t0-dark .t0-app-drawer {
-      background: #241E2E;
       box-shadow:
         0 calc(10 * var(--u)) calc(32 * var(--u)) rgba(0, 0, 0, 0.48),
         0 0 0 1px rgba(255, 255, 255, 0.07);
     }
 
-    body.t0-dark .t0-drawer-search-wrap { background: #332B3F; }
+    body.t0-dark .t0-drawer-search-wrap { background: var(--surface-variant); }
     body.t0-dark .t0-drawer-search-input { color: #EFEAF5; }
     body.t0-dark .t0-drawer-search-input::placeholder { color: #EFEAF5; opacity: 0.6; }
     body.t0-dark .t0-drawer-mic-btn { color: #C4BBCF; }
     body.t0-dark .t0-drawer-label { color: #EFEAF5; }
     body.t0-dark .t0-drawer-empty { color: #B9B0C6; }
     body.t0-dark .t0-drawer-scrollbar-thumb { background: #877AA0; }
-    body.t0-dark .t0-drawer-icon .t0-badge-dot { box-shadow: 0 0 0 calc(0.8 * var(--u)) #241E2E; }
+    body.t0-dark .t0-drawer-icon .t0-badge-dot { box-shadow: 0 0 0 calc(0.8 * var(--u)) var(--surface); }
 
     /* Window chrome */
     body.t0-dark .t0-app-window {
-      background: #241E2E;
       box-shadow:
         0 calc(12 * var(--u)) calc(34 * var(--u)) rgba(0, 0, 0, 0.52),
         0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.34),
@@ -3513,35 +3531,35 @@
         0 0 0 calc(1 * var(--u)) rgba(185, 165, 217, 0.55);
     }
 
-    body.t0-dark .t0-win-titlebar { background: #241E2E; }
+    body.t0-dark .t0-win-titlebar { background: var(--surface); }
     body.t0-dark .t0-win-title-left { color: #EDE7F4; }
     body.t0-dark .t0-app-window:not(.focused) .t0-win-title-left { color: rgba(237, 231, 244, 0.62); }
-    body.t0-dark .t0-win-title-ico { background: #3A3045; }
+    body.t0-dark .t0-win-title-ico { background: var(--surface-variant); }
     body.t0-dark .t0-win-chevron { color: #C4BBCF; }
     body.t0-dark .t0-win-ctrl { color: #D6CEE1; }
     body.t0-dark .t0-win-ctrl:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
     body.t0-dark .t0-win-ctrl.close:hover { background: #EF4444; color: #FFFFFF; }
     body.t0-dark .t0-win-body {
-      background: #17121E;
+      background: var(--surface);
       color: #EDE7F4;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
     }
 
     /* One Settings */
     body.t0-dark .t0-set-body {
-      background: #17121E;
+      background: var(--surface);
       scrollbar-color: #5A4F6B transparent;
     }
     body.t0-dark .t0-set-body::-webkit-scrollbar-thumb { background: #5A4F6B; }
-    body.t0-dark .t0-set-head-ico { background: #2C2536; }
+    body.t0-dark .t0-set-head-ico { background: var(--surface-variant); }
     body.t0-dark .t0-set-title { color: #EFEAF5; }
     body.t0-dark .t0-set-sub { color: #B9B0C6; }
-    body.t0-dark .t0-set-pill { color: #D8CBEF; background: #362C46; }
+    body.t0-dark .t0-set-pill { color: var(--on-surface-variant); background: var(--surface-variant); }
     body.t0-dark .t0-set-label { color: #A79DB6; }
-    body.t0-dark .t0-set-tile { background: #2C2536; color: #EFEAF5; }
-    body.t0-dark .t0-set-tile:hover { background: #362E43; }
-    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: #675A87; color: #FFFFFF; }
-    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: #756597; }
+    body.t0-dark .t0-set-tile { background: var(--surface-variant); color: #EFEAF5; }
+    body.t0-dark .t0-set-tile:hover { background: var(--surface-variant); }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: var(--accent); }
     body.t0-dark .t0-set-tile-ico { background: rgba(255, 255, 255, 0.09); color: #D8CBEF; }
     body.t0-dark .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
       background: rgba(255, 255, 255, 0.18);
@@ -3550,7 +3568,7 @@
     body.t0-dark .t0-set-tile .sub { color: #B3A9C0; }
     body.t0-dark .t0-set-tile[aria-pressed="true"] .sub { color: rgba(255, 255, 255, 0.82); }
     body.t0-dark .t0-set-card {
-      background: #221C2B;
+      background: var(--surface-raised);
       box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.34);
     }
     body.t0-dark .t0-set-card-head { color: #EFEAF5; }
@@ -3561,13 +3579,13 @@
       --set-range-rest: #362E43;
       accent-color: #B9A5D9;
     }
-    body.t0-dark .t0-set-mini { background: #362E43; color: #D8CBEF; }
-    body.t0-dark .t0-set-mini:hover { background: #413650; }
+    body.t0-dark .t0-set-mini { background: var(--surface-variant); color: var(--on-surface-variant); }
+    body.t0-dark .t0-set-mini:hover { background: var(--surface-variant); }
     body.t0-dark .t0-set-wp-thumb { outline-color: transparent; }
     body.t0-dark .t0-set-wp[aria-pressed="true"] .t0-set-wp-thumb { outline-color: #B9A5D9; }
-    body.t0-dark .t0-set-wall-custom { background: #2C2536; border-color: #4A4157; color: #C8B4E6; }
-    body.t0-dark .t0-set-wall-custom:hover { background: #362E43; border-color: #675A87; }
-    body.t0-dark .t0-set-wall-custom[aria-pressed="true"] { background: #675A87; border-color: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-wall-custom { background: var(--surface-variant); border-color: var(--surface-variant); color: #C8B4E6; }
+    body.t0-dark .t0-set-wall-custom:hover { background: var(--surface-variant); border-color: var(--accent); }
+    body.t0-dark .t0-set-wall-custom[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
     body.t0-dark .t0-set-phone-panel { border-top-color: rgba(255, 255, 255, 0.08); }
     body.t0-dark .t0-set-phone-head { color: #EFEAF5; }
     body.t0-dark .t0-set-phone-status { color: #B9B0C6; }
@@ -3584,21 +3602,21 @@
         50% / calc(10 * var(--u)) calc(10 * var(--u));
     }
     body.t0-dark .t0-set-cursor-preview span { color: #B9B0C6; }
-    body.t0-dark .t0-set-switch { background: #4A4157; }
-    body.t0-dark .t0-set-switch[aria-pressed="true"] { background: #8C78AB; }
-    body.t0-dark .t0-set-sidebar { background: #241E2E; border-right-color: rgba(255, 255, 255, 0.08); }
+    body.t0-dark .t0-set-switch { background: var(--surface-variant); }
+    body.t0-dark .t0-set-switch[aria-pressed="true"] { background: var(--accent); }
+    body.t0-dark .t0-set-sidebar { background: var(--surface); border-right-color: rgba(255, 255, 255, 0.08); }
     body.t0-dark .t0-set-nav-btn { color: #C4BBCF; }
     body.t0-dark .t0-set-nav-btn:hover { background: rgba(255, 255, 255, 0.08); }
-    body.t0-dark .t0-set-nav-btn.active { background: #675A87; color: #FFFFFF; }
+    body.t0-dark .t0-set-nav-btn.active { background: var(--accent); color: #FFFFFF; }
     body.t0-dark .t0-set-h { color: #EFEAF5; }
     body.t0-dark .t0-set-desc { color: #B9B0C6; }
-    body.t0-dark .t0-set-group { background: #2C2536; }
+    body.t0-dark .t0-set-group { background: var(--surface-raised); }
     body.t0-dark .t0-set-group .t0-set-tile + .t0-set-tile { border-top-color: rgba(255, 255, 255, 0.08); }
     body.t0-dark .t0-set-tile { background: transparent; }
-    body.t0-dark .t0-set-tile:hover { background: #362E43; }
-    body.t0-dark .t0-set-tile:active { background: #3A3149; }
-    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: #352B44; }
-    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: #3D324F; }
+    body.t0-dark .t0-set-tile:hover { background: var(--surface-variant); }
+    body.t0-dark .t0-set-tile:active { background: var(--surface-variant); }
+    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: var(--surface-variant); }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: var(--surface-variant); }
     body.t0-dark .t0-set-tile[aria-pressed="true"] .sub { color: #B3A9C0; }
     body.t0-dark .t0-set-tile::after { background: radial-gradient(circle at 30% 50%, #241E2E calc(5 * var(--u)), transparent calc(5.6 * var(--u))), #4A4157; }
     body.t0-dark .t0-set-tile[aria-pressed="true"]::after { background: radial-gradient(circle at 70% 50%, #FFFFFF calc(5 * var(--u)), transparent calc(5.6 * var(--u))), #8C78AB; }
@@ -3606,26 +3624,25 @@
     body.t0-dark .t0-set-main::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); }
 
     /* Notification shade */
-    body.t0-dark .t0-notif-pop { color: #EDE7F4; }
-    body.t0-dark .t0-notif-item { background: #2C2536; }
+    body.t0-dark .t0-notif-pop { color: var(--on-surface); }
+    body.t0-dark .t0-notif-item { background: var(--surface-variant); }
     body.t0-dark .t0-notif-meta { color: #EFEAF5; }
     body.t0-dark .t0-notif-text,
     body.t0-dark .t0-notif-empty { color: #B9B0C6; }
     body.t0-dark .t0-notif-heading { color: #C4BBCF; }
-    body.t0-dark .t0-notif-item:hover { background: #352B44; }
+    body.t0-dark .t0-notif-item:hover { background: var(--surface-variant); }
     body.t0-dark .t0-notif-fallback { background: #6B5A8A; }
     body.t0-dark .t0-notif-dismiss { color: #B9B0C6; }
     body.t0-dark .t0-notif-dismiss:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
 
     /* Windows-style notification pop-ups */
     body.t0-dark .t0-toast {
-      background: rgba(38, 31, 48, 0.97);
       color: #EFEAF5;
       box-shadow:
         0 calc(8 * var(--u)) calc(24 * var(--u)) rgba(0, 0, 0, 0.5),
         0 0 0 1px rgba(255, 255, 255, 0.08);
     }
-    body.t0-dark .t0-toast-icon { background: #3A3045; }
+    body.t0-dark .t0-toast-icon { background: var(--surface-variant); }
     body.t0-dark .t0-toast-app { color: #C8B4E6; }
     body.t0-dark .t0-toast-title { color: #EFEAF5; }
     body.t0-dark .t0-toast-text { color: #B9B0C6; }
@@ -3646,14 +3663,14 @@
     }
     body.t0-dark .t0-folder-pop-title { color: #EFEAF5; }
     body.t0-dark .t0-folder-pop .t0-desk-label { color: #B9B0C6; }
-    body.t0-dark .t0-dpi-tip { background: #221C2B; color: #EFEAF5; }
+    body.t0-dark .t0-dpi-tip { background: var(--surface-raised); color: #EFEAF5; }
     body.t0-dark .t0-dpi-tip-body { color: #B9B0C6; }
     body.t0-dark .t0-dpi-tip-skip,
     body.t0-dark .t0-dpi-tip-close { color: #C4BBCF; }
 
     /* Inline-styled system prompts and stream placeholders */
     body.t0-dark #t0-notif-modal > div,
-    body.t0-dark #t0-companion-modal > div { background: #241E2E !important; }
+    body.t0-dark #t0-companion-modal > div { background: var(--surface) !important; }
     body.t0-dark #t0-notif-modal [style*="color:#1D1B20"],
     body.t0-dark #t0-companion-modal [style*="color:#1D1B20"],
     body.t0-dark .t0-win-body [style*="color:#1D1B20"] { color: #EFEAF5 !important; }
@@ -3688,7 +3705,7 @@
     <div class="t0-update-banner" id="t0-update-banner" role="status">
       <img class="t0-update-logo" src="/dex-one-logo.png" alt="" />
       <span class="t0-update-text" id="t0-update-text">A new version of DeX One is available.</span>
-      <a class="t0-update-btn" id="t0-update-btn" href="#" target="_blank" rel="noopener">Update</a>
+      <button class="t0-update-btn" id="t0-update-btn" type="button">Update</button>
       <button class="t0-update-close" id="t0-update-close" type="button" aria-label="Dismiss update notification">&#10005;</button>
     </div>
     <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-tsushima-live.mp4) -->
@@ -3900,24 +3917,24 @@
 
     <!-- Notification access consent (asked once per device) -->
     <div id="t0-notif-modal" style="position:absolute; inset:0; z-index:250; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
-      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:#E8DFF4; color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
+      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:var(--surface); color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
         <div style="font-size:calc(11 * var(--u)); font-weight:600;">Show phone notifications?</div>
         <div style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is installed. Allow it to read notifications from your phone so they appear in the desktop notification shade? Nothing is uploaded anywhere.</div>
         <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
           <button id="t0-notif-decline" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
-          <button id="t0-notif-allow" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#68567E; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Allow</button>
+          <button id="t0-notif-allow" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:var(--accent); color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Allow</button>
         </div>
       </div>
     </div>
 
     <!-- Companion Install Consent Modal (Hidden unless DeX One Companion is missing) -->
     <div id="t0-companion-modal" style="position:absolute; inset:0; z-index:250; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
-      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:#E8DFF4; color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
+      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:var(--surface); color:#1D1B20; box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));">
         <div style="font-size:calc(11 * var(--u)); font-weight:600;">Install DeX One Companion?</div>
         <div id="t0-companion-msg" style="font-size:calc(8.6 * var(--u)); color:#49454F; line-height:1.4;">DeX One Companion is not installed on your phone. It lets this desktop show your phone's apps, icons and notifications. Install it now?</div>
         <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
           <button id="t0-comp-skip" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
-          <button id="t0-comp-install" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#68567E; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Install</button>
+          <button id="t0-comp-install" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:var(--accent); color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Install</button>
         </div>
       </div>
     </div>
@@ -7495,7 +7512,8 @@
                       </span>
                     </div>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.3.0</span></span>
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.0</span></span>
+                      <button class="t0-set-mini" type="button" data-ref="update-install" hidden>Update</button>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
                   </div>
@@ -7888,6 +7906,8 @@
         syncCursorUi();
 
         ref('update-check')?.addEventListener('click', () => checkForUpdates(true));
+        ref('update-install')?.addEventListener('click', () => installUpdate());
+        syncUpdateInstallButton(lastUpdateAvailable && !updateInstallRunning);
 
         // Stream resolution / refresh rate: persist first, then reconnect
         // open streams so the server renegotiates at the new caps/fps.
@@ -8699,9 +8719,85 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.3.0'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.4.0'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
+      let lastUpdateAvailable = false;
+      let lastUpdateAssetUrl = null;
+      let updateInstallRunning = false;
+      let updateInstallPoll = null;
       let updateCheckedSerial = null;
+      function syncUpdateInstallButton(show) {
+        const btn = document.querySelector('[data-ref="update-install"]');
+        if (btn) btn.hidden = !show;
+      }
+      function setUpdateStatusText(message) {
+        const statusEl = document.querySelector('[data-ref="update-status"]');
+        if (statusEl) statusEl.textContent = message;
+        const text = document.getElementById('t0-update-text');
+        if (text) text.textContent = message;
+      }
+      async function installUpdate() {
+        if (updateInstallRunning) return;
+        const bannerBtn = document.getElementById('t0-update-btn');
+        const settingsBtn = document.querySelector('[data-ref="update-install"]');
+        // Without the HTTP backend (Tauri/offline shell) the server cannot
+        // download+install, so fall back to opening the release download.
+        if (!isHttpBackend) {
+          if (lastUpdateAssetUrl) window.open(lastUpdateAssetUrl, '_blank', 'noopener');
+          return;
+        }
+        updateInstallRunning = true;
+        if (bannerBtn) bannerBtn.disabled = true;
+        if (settingsBtn) settingsBtn.disabled = true;
+        setUpdateStatusText('Downloading update…');
+        const stopPolling = () => {
+          if (updateInstallPoll) { clearInterval(updateInstallPoll); updateInstallPoll = null; }
+        };
+        const resetButtons = () => {
+          updateInstallRunning = false;
+          if (bannerBtn) bannerBtn.disabled = false;
+          if (settingsBtn) settingsBtn.disabled = false;
+        };
+        try {
+          const res = await fetch('/api/update_install', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}',
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || (!data.started && !data.alreadyRunning)) {
+            throw new Error((data && data.error) || `Update failed (${res.status})`);
+          }
+        } catch (err) {
+          // Server without the install endpoint: fall back to manual download.
+          resetButtons();
+          if (lastUpdateAssetUrl) window.open(lastUpdateAssetUrl, '_blank', 'noopener');
+          else setUpdateStatusText('Update failed — try again.');
+          return;
+        }
+        updateInstallPoll = setInterval(async () => {
+          let data = null;
+          try {
+            const res = await fetch('/api/update_install_status', { cache: 'no-store' });
+            data = await res.json().catch(() => null);
+          } catch {
+            // Server unreachable: the new version's launcher replaced this one.
+            stopPolling();
+            resetButtons();
+            setUpdateStatusText('DeX One is restarting…');
+            return;
+          }
+          if (!data) return;
+          if (data.phase === 'downloading') setUpdateStatusText('Downloading update…');
+          else if (data.phase === 'installing') setUpdateStatusText('Installing update… DeX One will restart.');
+          else if (data.phase === 'done') setUpdateStatusText('Update installed. Restarting…');
+          else if (data.phase === 'error') {
+            stopPolling();
+            resetButtons();
+            setUpdateStatusText(`Update failed: ${data.error || 'unknown error'}`);
+          }
+        }, 2000);
+      }
       async function checkForUpdates(manual) {
         const statusEl = document.querySelector('[data-ref="update-status"]');
         if (!isHttpBackend) {
@@ -8718,7 +8814,10 @@
             return null;
           }
           lastUpdateLatest = data.latest || null;
-          if (statusEl) {
+          lastUpdateAvailable = Boolean(data.updateAvailable && data.latest);
+          lastUpdateAssetUrl = data.assetUrl || null;
+          syncUpdateInstallButton(lastUpdateAvailable && !updateInstallRunning);
+          if (statusEl && !updateInstallRunning) {
             statusEl.textContent = data.updateAvailable && data.latest
               ? `V${data.latest} available`
               : `Version ${data.current || DEXONE_VERSION} (latest)`;
@@ -8731,7 +8830,7 @@
               const text = document.getElementById('t0-update-text');
               const btn = document.getElementById('t0-update-btn');
               if (text) text.textContent = `DeX One V${data.latest} is available.`;
-              if (btn && data.assetUrl) btn.href = data.assetUrl;
+              if (btn) btn.disabled = updateInstallRunning;
               if (banner) banner.classList.add('show');
             }
           }
@@ -8741,6 +8840,7 @@
           return null;
         }
       }
+      document.getElementById('t0-update-btn')?.addEventListener('click', () => installUpdate());
       document.getElementById('t0-update-close')?.addEventListener('click', () => {
         document.getElementById('t0-update-banner')?.classList.remove('show');
         if (lastUpdateLatest) {

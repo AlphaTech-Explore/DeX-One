@@ -10,12 +10,17 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyProduct("DeX One")]
+[assembly: AssemblyTitle("DeX One Installer")]
+
 namespace DeXOneInstaller
 {
     internal static class Program
     {
         public const string AppName = "DeX One";
-        public const string AppVersion = "0.1.0";
+        public const string AppVersion = "1.4.0";
         public const string Publisher = "AlphaTech Explore";
 
         [STAThread]
@@ -37,13 +42,18 @@ namespace DeXOneInstaller
             if (silent)
             {
                 string dir = string.IsNullOrEmpty(customDir) ? GetDefaultInstallDir() : customDir;
+                string logPath = Path.Combine(Path.GetTempPath(), "dexone-install.log");
                 try
                 {
-                    PerformInstall(dir, true, true, null);
+                    File.AppendAllText(logPath, "[" + DateTime.Now.ToString("HH:mm:ss") + "] silent install to " + dir + "\n");
+                    PerformInstall(dir, true, true, (pct, msg) =>
+                        File.AppendAllText(logPath, "[" + DateTime.Now.ToString("HH:mm:ss") + "] " + pct + "% " + msg + "\n"));
+                    File.AppendAllText(logPath, "[" + DateTime.Now.ToString("HH:mm:ss") + "] SUCCESS\n");
                     return 0;
                 }
-                catch
+                catch (Exception ex)
                 {
+                    try { File.AppendAllText(logPath, "[" + DateTime.Now.ToString("HH:mm:ss") + "] FAILED " + ex + "\n"); } catch { }
                     return 1;
                 }
             }
