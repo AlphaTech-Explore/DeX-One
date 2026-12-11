@@ -2832,7 +2832,8 @@
     .t0-set-group .t0-set-tile + .t0-set-tile { border-top: 1px solid rgba(104, 86, 126, 0.10); }
     .t0-set-tile:hover { background: var(--surface-variant); }
     .t0-set-tile:active { background: var(--surface-variant); }
-    .t0-set-tile[aria-pressed="true"] { background: var(--surface-variant); }
+    /* Pressed (on) rows keep a transparent background — the switch and icon
+       carry the state, so an enabled row doesn't read as a grey band. */
     .t0-set-tile[aria-pressed="true"]:hover { background: var(--surface-variant); }
 
     /* Switch pill on the right of each setting row */
@@ -3558,8 +3559,7 @@
     body.t0-dark .t0-set-label { color: #A79DB6; }
     body.t0-dark .t0-set-tile { background: var(--surface-variant); color: #EFEAF5; }
     body.t0-dark .t0-set-tile:hover { background: var(--surface-variant); }
-    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: var(--accent); color: #FFFFFF; }
-    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: var(--accent); }
+    body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: var(--surface-variant); }
     body.t0-dark .t0-set-tile-ico { background: rgba(255, 255, 255, 0.09); color: #D8CBEF; }
     body.t0-dark .t0-set-tile[aria-pressed="true"] .t0-set-tile-ico {
       background: rgba(255, 255, 255, 0.18);
@@ -3615,7 +3615,6 @@
     body.t0-dark .t0-set-tile { background: transparent; }
     body.t0-dark .t0-set-tile:hover { background: var(--surface-variant); }
     body.t0-dark .t0-set-tile:active { background: var(--surface-variant); }
-    body.t0-dark .t0-set-tile[aria-pressed="true"] { background: var(--surface-variant); }
     body.t0-dark .t0-set-tile[aria-pressed="true"]:hover { background: var(--surface-variant); }
     body.t0-dark .t0-set-tile[aria-pressed="true"] .sub { color: #B3A9C0; }
     body.t0-dark .t0-set-tile::after { background: radial-gradient(circle at 30% 50%, #241E2E calc(5 * var(--u)), transparent calc(5.6 * var(--u))), #4A4157; }
@@ -6770,11 +6769,11 @@
          ------------------------------------------------------------------ */
       const CURSOR_KEY = 't0_cursor_settings';
       const CURSOR_DEFAULTS = Object.freeze({
-        size: 22,
+        size: 31,
         color: '#111114',
         outline: true,
         outlineColor: '#FFFFFF',
-        outlineWidth: 1.8,
+        outlineWidth: 0.8,
         themeColors: true,
         scrollSpeed: 1
       });
