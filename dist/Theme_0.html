@@ -2595,6 +2595,29 @@
       gap: calc(6 * var(--u));
     }
 
+    /* Chrome merged tab strip (experimental, chrome-tab-merge branch): the
+       DeX titlebar row is collapsed and the window controls float over the
+       top-right of the streamed tab strip instead. The tab strip itself is
+       drawn by Chrome on the phone; this only repositions DeX's own frame. */
+    .t0-app-window.chrome-merged .t0-win-titlebar { display: none; }
+
+    .t0-chrome-merge-bar {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: calc(28 * var(--u));
+      display: flex;
+      align-items: center;
+      padding: 0 calc(6 * var(--u));
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      border-radius: 0 0 0 calc(8 * var(--u));
+      box-shadow: 0 0 0 1px rgba(104, 86, 126, 0.10);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
+      z-index: 40;
+    }
+
     .t0-win-ctrl {
       width: calc(18 * var(--u));
       height: calc(18 * var(--u));
@@ -8354,6 +8377,31 @@
         const maxBtn = win.querySelector('.t0-win-ctrl.max');
         const minBtn = win.querySelector('.t0-win-ctrl.min');
         const closeBtn = win.querySelector('.t0-win-ctrl.close');
+
+        // Chrome merged tab strip (experimental): collapse DeX's titlebar row
+        // and float its controls over the streamed tab strip's top-right.
+        // Dragging the overlay bar (outside the buttons) forwards to the
+        // normal titlebar drag/maximize handlers below.
+        const isChromeApp = /chrome/i.test(String(app.id || '')) || app.name === 'Chrome';
+        if (isChromeApp) {
+          win.classList.add('chrome-merged');
+          const mergeBar = document.createElement('div');
+          mergeBar.className = 't0-chrome-merge-bar';
+          mergeBar.appendChild(win.querySelector('.t0-win-controls'));
+          win.appendChild(mergeBar);
+          mergeBar.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.t0-win-ctrl')) return;
+            titlebar.dispatchEvent(new MouseEvent('mousedown', {
+              bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
+            }));
+          });
+          mergeBar.addEventListener('dblclick', (e) => {
+            if (e.target.closest('.t0-win-ctrl')) return;
+            titlebar.dispatchEvent(new MouseEvent('dblclick', {
+              bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
+            }));
+          });
+        }
         // Maximize button shows the restore (overlapping squares) glyph while
         // maximized. Sync from the window class so snap/restore paths that
         // toggle 'maximized' outside the button handler stay in step.
