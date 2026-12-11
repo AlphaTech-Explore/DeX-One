@@ -2605,7 +2605,10 @@
       position: absolute;
       top: 0;
       right: 0;
-      height: calc(18 * var(--u));
+      /* Scales with window height: maximized windows render the streamed
+         tab strip taller, so the pill must grow with it. The floor keeps
+         freeform sizing exactly as tuned. */
+      height: max(calc(18 * var(--u)), 6%);
       display: flex;
       align-items: center;
       padding: 0 calc(3 * var(--u));
@@ -2626,7 +2629,7 @@
       top: 0;
       left: 55%;
       right: 0;
-      height: calc(28 * var(--u));
+      height: max(calc(28 * var(--u)), 6%);
       cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
       z-index: 39;
     }
