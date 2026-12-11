@@ -174,6 +174,26 @@
       display: block;
     }
 
+    /* Navigation buttons visibility (One Settings -> Device):
+       show (default) / auto-hide (reveal at bottom-right) / hide (removed) */
+    .t0-tb-nav { transition: opacity 0.18s ease; }
+    body.nav-buttons-hide .t0-tb-nav { display: none; }
+    body.nav-buttons-auto .t0-tb-nav { opacity: 0; pointer-events: none; }
+    body.nav-buttons-auto .t0-tb-nav.revealed { opacity: 1; pointer-events: auto; }
+
+    .t0-tb-nav-hover-zone {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: calc(150 * var(--u));
+      height: calc(34 * var(--u));
+      z-index: 101;
+      display: none;
+    }
+
+    body.nav-buttons-auto .t0-tb-nav-hover-zone { display: block; }
+    body.nav-buttons-auto.nav-revealed .t0-tb-nav-hover-zone { pointer-events: none; }
+
     .desktop-stage {
       position: relative;
       width: 100vw;
@@ -2695,11 +2715,14 @@
     .t0-set-main::-webkit-scrollbar-thumb { background: rgba(104, 86, 126, 0.32); border-radius: 9999px; }
     .t0-set-main::-webkit-scrollbar-track { background: transparent; }
 
+    /* Pages: exactly one section visible at a time (sidebar switches) */
     .t0-set-section {
+      display: none;
       max-width: calc(610 * var(--u));
       margin-bottom: calc(26 * var(--u));
-      scroll-margin-top: calc(14 * var(--u));
     }
+
+    .t0-set-section.active { display: block; }
 
     .t0-set-h {
       margin: 0;
@@ -2827,6 +2850,7 @@
     }
 
     .t0-set-row-pad .sub { color: #5B5563; }
+    .t0-set-row-pad .t0-set-tile-text > span:first-child { white-space: normal; }
     body.t0-dark .t0-set-row-pad .sub { color: #B3A9C0; }
 
     /* Segmented control (audio output) */
@@ -2912,6 +2936,7 @@
       background: #FFFFFF;
       border-radius: calc(14 * var(--u));
       padding: calc(10 * var(--u)) calc(12 * var(--u));
+      margin-bottom: calc(12 * var(--u));
       box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(40, 20, 60, 0.07);
     }
 
@@ -3331,6 +3356,7 @@
     }
 
     .t0-set-wp[aria-pressed="true"] .t0-set-wp-name { color: #68567E; }
+
     .t0-set-empty { grid-column: 1 / -1; font-size: calc(8 * var(--u)); color: #5B5563; padding: calc(6 * var(--u)) 0; }
 
     .t0-win-resize {
@@ -3991,6 +4017,7 @@
           <svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="3.5" width="9" height="9" rx="1.6"/></svg>
         </button>
       </div>
+      <div class="t0-tb-nav-hover-zone" id="t0-tb-nav-hover-zone" aria-hidden="true"></div>
     </footer>
   </main>
 
@@ -6620,6 +6647,47 @@
         return wins.sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0))[0] || null;
       }
 
+      // Navigation buttons visibility mode (persisted via desktop settings).
+      function applyNavButtonsMode(mode) {
+        const m = ['show', 'auto', 'hide'].includes(mode) ? mode : 'show';
+        document.body.classList.toggle('nav-buttons-hide', m === 'hide');
+        document.body.classList.toggle('nav-buttons-auto', m === 'auto');
+        if (m !== 'auto') {
+          document.body.classList.remove('nav-revealed');
+          document.querySelector('.t0-tb-nav')?.classList.remove('revealed');
+        }
+        document.querySelectorAll('[data-navmode]').forEach((b) => {
+          b.setAttribute('aria-pressed', String(b.dataset.navmode === m));
+        });
+        const st = document.querySelector('[data-ref="nav-buttons-status"]');
+        if (st) st.textContent = m === 'hide' ? 'Hidden' : m === 'auto' ? 'Auto-hide' : 'Always shown';
+      }
+      {
+        const navEl = document.querySelector('.t0-tb-nav');
+        const navZone = document.getElementById('t0-tb-nav-hover-zone');
+        let navHideTimer = 0;
+        const revealNav = () => {
+          clearTimeout(navHideTimer);
+          document.body.classList.add('nav-revealed');
+          if (navEl) navEl.classList.add('revealed');
+        };
+        const scheduleHideNav = () => {
+          clearTimeout(navHideTimer);
+          navHideTimer = setTimeout(() => {
+            document.body.classList.remove('nav-revealed');
+            if (navEl) navEl.classList.remove('revealed');
+          }, 400);
+        };
+        if (navZone) {
+          navZone.addEventListener('mouseenter', revealNav);
+          navZone.addEventListener('mouseleave', scheduleHideNav);
+        }
+        if (navEl) {
+          navEl.addEventListener('mouseenter', revealNav);
+          navEl.addEventListener('mouseleave', scheduleHideNav);
+        }
+      }
+
       document.getElementById('t0-nav-back').addEventListener('click', () => {
         const topWin = getTopVisibleWindow();
         if (topWin && topWin._sendKey) topWin._sendKey(4);
@@ -7098,9 +7166,22 @@
           const audioStatus = document.querySelector('[data-ref="audio-output-status"]');
           if (audioStatus) audioStatus.textContent = mode === 'phone' ? 'Phone speaker' : 'PC speakers';
         }
+        if (typeof data.navButtons === 'string') {
+          applyNavButtonsMode(data.navButtons);
+        }
         if (data.wallpaperChoice && typeof data.wallpaperChoice === 'object') {
           saveWallpaperChoice(data.wallpaperChoice);
           applyDesktopWallpaper(data.wallpaperChoice);
+        }
+        if (typeof data.streamResolution === 'string' || typeof data.refreshRate !== 'undefined') {
+          const resMode = ['720p', '1080p', '1440p'].includes(data.streamResolution) ? data.streamResolution : '1080p';
+          const fpsMode = [60, 90, 120, 144].includes(Number(data.refreshRate)) ? Number(data.refreshRate) : 60;
+          document.querySelectorAll('[data-res]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.dataset.res === resMode));
+          });
+          document.querySelectorAll('[data-fps]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(Number(b.dataset.fps) === fpsMode));
+          });
         }
       }
 
@@ -7118,6 +7199,7 @@
           .catch(() => {});
       }
       loadDesktopSettingsFromServer();
+      applyNavButtonsMode(desktopSettings.navButtons);
 
       const WALLPAPER_KEY = 't0_wallpaper_choice';
 
@@ -7274,24 +7356,29 @@
                 </div>
                 <nav class="t0-set-nav" aria-label="Settings sections">
                   <button type="button" class="t0-set-nav-btn active" data-nav="appearance">${icon('<circle cx="12" cy="12" r="8.6"/><circle cx="8.6" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="7.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.8" r="1.15" fill="currentColor" stroke="none"/><path d="M12 20.6c-4.9 0-8.6-3.7-8.6-8.6" />')}<span>Appearance</span></button>
+                  <button type="button" class="t0-set-nav-btn" data-nav="wallpaper">${icon('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m5 17 4.5-4 3 3L17 12l2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1z"/>')}<span>Wallpaper</span></button>
                   <button type="button" class="t0-set-nav-btn" data-nav="display">${icon('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20.5h6M12 16.5v4"/>')}<span>Display</span></button>
                   <button type="button" class="t0-set-nav-btn" data-nav="pointer">${icon('<path d="M6 3.8C6 3.1 6.8 2.6 7.4 3L19 10c.8.5.6 1.6-.3 1.9l-5.4 1.5-2.5 4.8c-.5.9-1.8.6-1.9-.4L6 3.8Z"/>')}<span>Pointer</span></button>
                   <button type="button" class="t0-set-nav-btn" data-nav="device">${icon('<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 18.4h2"/>')}<span>Device</span></button>
                 </nav>
               </aside>
               <div class="t0-set-main" data-ref="set-scroll">
-                <section class="t0-set-section" data-section="appearance">
+                <section class="t0-set-section active" data-section="appearance">
                   <h2 class="t0-set-h">Appearance</h2>
-                  <p class="t0-set-desc">Wallpaper and theme for the DeX One desktop.</p>
+                  <p class="t0-set-desc">Theme for the DeX One desktop.</p>
                   <div class="t0-set-group">
                     <button class="t0-set-tile" type="button" data-set="dark" aria-pressed="false">
                       <span class="t0-set-tile-ico">${icon('<path d="M20.4 14.3A8.7 8.7 0 0 1 9.7 3.6a8.7 8.7 0 1 0 10.7 10.7z" fill="currentColor" stroke="none"/>')}</span>
                       <span class="t0-set-tile-text"><span>Dark theme</span><span class="sub">Phone &amp; desktop</span></span>
                     </button>
                   </div>
+                </section>
+
+                <section class="t0-set-section" data-section="wallpaper">
+                  <h2 class="t0-set-h">Wallpaper</h2>
+                  <p class="t0-set-desc">Live scenes and photos or videos from your phone.</p>
                   <div class="t0-set-card t0-set-wall-card">
                     <div class="t0-set-card-head"><span>Wallpaper</span><span class="val" data-ref="live-count"></span></div>
-                    <p class="t0-set-desc" style="margin-bottom:0;">Choose a live scene, or pick a photo or video directly from your phone.</p>
                     <button class="t0-set-wall-custom" type="button" data-wall="custom" data-ref="wall-custom-btn" aria-pressed="false">
                       ${icon('<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 18.4h2"/>')}
                       <span>Choose from your phone…</span>
@@ -7315,6 +7402,23 @@
                     <div class="t0-set-card-head"><span>Display size</span><span class="val" data-ref="dpi-val">Auto</span></div>
                     <input class="t0-set-range" type="range" min="120" max="320" step="1" value="210" data-ref="dpi" aria-label="Display size" />
                     <div class="t0-set-card-foot"><span>Density for streamed phone apps</span><button class="t0-set-mini" type="button" data-ref="dpi-auto">Auto</button></div>
+                    <div class="t0-set-switch-row" style="margin-top: calc(10 * var(--u));">
+                      <span>Stream resolution</span>
+                      <span class="t0-set-seg" role="group" aria-label="Stream resolution">
+                        <button type="button" data-res="720p" aria-pressed="false">720p</button>
+                        <button type="button" data-res="1080p" aria-pressed="true">1080p</button>
+                        <button type="button" data-res="1440p" aria-pressed="false">1440p</button>
+                      </span>
+                    </div>
+                    <div class="t0-set-switch-row">
+                      <span>Refresh rate</span>
+                      <span class="t0-set-seg" role="group" aria-label="Refresh rate">
+                        <button type="button" data-fps="60" aria-pressed="true">60 Hz</button>
+                        <button type="button" data-fps="90" aria-pressed="false">90 Hz</button>
+                        <button type="button" data-fps="120" aria-pressed="false">120 Hz</button>
+                        <button type="button" data-fps="144" aria-pressed="false">144 Hz</button>
+                      </span>
+                    </div>
                   </div>
                 </section>
 
@@ -7376,6 +7480,14 @@
                       <span class="t0-set-tile-text"><span>Auto-hide taskbar</span><span class="sub">Fullscreen windows</span></span>
                     </button>
                     <div class="t0-set-row-pad">
+                      <span class="t0-set-tile-text"><span>Navigation buttons</span><span class="sub" data-ref="nav-buttons-status">Always shown</span></span>
+                      <span class="t0-set-seg" role="group" aria-label="Navigation buttons">
+                        <button type="button" data-navmode="show" aria-pressed="true">Show</button>
+                        <button type="button" data-navmode="auto" aria-pressed="false">Auto-hide</button>
+                        <button type="button" data-navmode="hide" aria-pressed="false">Hide</button>
+                      </span>
+                    </div>
+                    <div class="t0-set-row-pad">
                       <span class="t0-set-tile-text"><span>Media audio output</span><span class="sub" data-ref="audio-output-status">PC speakers</span></span>
                       <span class="t0-set-seg" role="group" aria-label="Media audio output">
                         <button type="button" data-audio-output="pc" aria-pressed="true">PC</button>
@@ -7383,11 +7495,13 @@
                       </span>
                     </div>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.2.0</span></span>
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.3.0</span></span>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
                   </div>
                 </section>
+
+
               </div>
             </div>
           </div>`;
@@ -7619,6 +7733,17 @@
           updateTaskbarAutoHide();
         });
 
+        // Navigation buttons (bottom-right taskbar icons): show / auto-hide / remove.
+        const navModeBtns = [...win.querySelectorAll('[data-navmode]')];
+        navModeBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const mode = btn.dataset.navmode;
+            if (desktopSettings.navButtons === mode) return;
+            saveDesktopSettings({ navButtons: mode });
+            applyNavButtonsMode(mode);
+          });
+        });
+
         // Media audio output: PC speakers (streamed) or the phone speaker
         // (scrcpy does not capture audio; applied on stream reconnect).
         const audioBtns = [...win.querySelectorAll('[data-audio-output]')];
@@ -7764,23 +7889,53 @@
 
         ref('update-check')?.addEventListener('click', () => checkForUpdates(true));
 
-        // Sidebar navigation: jump to a section and highlight the one in view.
-        const setMain = ref('set-scroll');
-        const navBtns = [...win.querySelectorAll('[data-nav]')];
-        navBtns.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const sec = win.querySelector(`[data-section="${btn.dataset.nav}"]`);
-            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // Stream resolution / refresh rate: persist first, then reconnect
+        // open streams so the server renegotiates at the new caps/fps.
+        const resBtns = [...win.querySelectorAll('[data-res]')];
+        const fpsBtns = [...win.querySelectorAll('[data-fps]')];
+        function syncStreamUi() {
+          const resMode = ['720p', '1080p', '1440p'].includes(desktopSettings.streamResolution)
+            ? desktopSettings.streamResolution : '1080p';
+          const fpsMode = [60, 90, 120, 144].includes(Number(desktopSettings.refreshRate))
+            ? Number(desktopSettings.refreshRate) : 60;
+          resBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.res === resMode)));
+          fpsBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.fps) === fpsMode)));
+        }
+        syncStreamUi();
+        resBtns.forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            if (desktopSettings.streamResolution === btn.dataset.res) return;
+            saveDesktopSettings({ streamResolution: btn.dataset.res });
+            syncStreamUi();
+            await pushDesktopSettings(false);
+            reconfigureOpenStreams();
           });
         });
-        if (setMain) {
-          setMain.addEventListener('scroll', () => {
-            const secs = [...win.querySelectorAll('[data-section]')];
-            let current = secs[0];
-            secs.forEach((s) => { if (s.offsetTop <= setMain.scrollTop + 60) current = s; });
-            if (current) navBtns.forEach((b) => b.classList.toggle('active', b.dataset.nav === current.dataset.section));
-          }, { passive: true });
+        fpsBtns.forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const fps = Number(btn.dataset.fps);
+            if (Number(desktopSettings.refreshRate) === fps) return;
+            saveDesktopSettings({ refreshRate: fps });
+            syncStreamUi();
+            await pushDesktopSettings(false);
+            reconfigureOpenStreams();
+          });
+        });
+
+        // Sidebar navigation: each item is a separate page — only the
+        // active section is shown (no scrolling between sections).
+        const setMain = ref('set-scroll');
+        const navBtns = [...win.querySelectorAll('[data-nav]')];
+        const pageSecs = [...win.querySelectorAll('[data-section]')];
+        function showSettingsPage(name) {
+          pageSecs.forEach((s) => s.classList.toggle('active', s.dataset.section === name));
+          navBtns.forEach((b) => b.classList.toggle('active', b.dataset.nav === name));
+          if (setMain) setMain.scrollTop = 0;
         }
+        navBtns.forEach((btn) => {
+          btn.addEventListener('click', () => showSettingsPage(btn.dataset.nav));
+        });
+        showSettingsPage('appearance');
       }
 
       async function openAppWindow(app) {
@@ -8068,10 +8223,13 @@
             const aspect = bw / bh;
             // H.264 MediaCodec requires 16-pixel macroblock alignment to avoid green frame corruption
             const round16 = (n) => Math.max(320, Math.round(n / 16) * 16);
+            const RES_CAPS = { '720p': [1280, 720], '1080p': [1920, 1080], '1440p': [2560, 1440] };
+            const [maxW, maxH] = RES_CAPS[desktopSettings.streamResolution] || RES_CAPS['1080p'];
+            const capH16 = Math.floor(maxH / 16) * 16;
             if (aspect >= 16 / 9) {
-              return { w: 1920, h: Math.min(1072, round16(1920 / aspect)) };
+              return { w: maxW, h: Math.min(capH16, round16(maxW / aspect)) };
             }
-            return { w: Math.min(1920, round16(1072 * aspect)), h: 1072 };
+            return { w: Math.min(maxW, round16(capH16 * aspect)), h: capH16 };
           };
 
           const reflowStreamIfNeeded = () => {
@@ -8091,8 +8249,8 @@
           win._reflowStream = reflowStreamIfNeeded;
           win._getVdDims = () => ({ w: vdWidth, h: vdHeight });
           win._reconnectForDensity = () => {
-            const dims = win._getVdDims();
-            if (dims) connectStream(dims.w, dims.h);
+            const dims = getTargetStreamDims();
+            connectStream(dims.w, dims.h);
           };
           // Re-negotiate stream size when the window body aspect changes
           // materially (drag-resize, maximize/restore, snap split).
@@ -8541,7 +8699,7 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.2.0'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.3.0'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
       let updateCheckedSerial = null;
       async function checkForUpdates(manual) {

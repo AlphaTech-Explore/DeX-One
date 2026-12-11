@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -686,6 +686,20 @@ def _audio_output_mode():
     return "phone" if _load_desktop_settings().get("audioOutput") == "phone" else "pc"
 
 
+STREAM_RES_CAPS = {"720p": (1280, 720), "1080p": (1920, 1080), "1440p": (2560, 1440)}
+
+
+def _stream_settings():
+    """(max_width, max_height, fps) for VD streams, from One Settings."""
+    settings = _load_desktop_settings()
+    max_w, max_h = STREAM_RES_CAPS.get(str(settings.get("streamResolution") or "1080p"), (1920, 1080))
+    try:
+        fps = int(settings.get("refreshRate") or 60)
+    except (TypeError, ValueError):
+        fps = 60
+    return max_w, max_h, max(24, min(144, fps))
+
+
 def _dismissed_notification_keys(settings=None):
     """Phone-notification keys cleared from DeX One (kept 7 days)."""
     if settings is None:
@@ -1138,8 +1152,12 @@ def launch_app_on_display(serial, package, display_id):
 
 def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
     ensure_scrcpy_server(serial)
-    width = max(480, min(1920, (int(width) // 8) * 8))
-    height = max(480, min(1080, (int(height) // 8) * 8))
+    cap_w, cap_h, stream_fps = _stream_settings()
+    width = max(480, min(cap_w, 2560, (int(width) // 16) * 16))
+    height = max(480, min(cap_h, 1440, (int(height) // 16) * 16))
+    # Scale bitrate with pixel count and frame rate (~0.07 bits/pixel/frame,
+    # capped) so higher resolutions/refresh rates stay sharp over USB.
+    bit_rate = max(2_000_000, min(40_000_000, int(width * height * stream_fps * 0.07) // 500_000 * 500_000))
     if dpi is None or (isinstance(dpi, str) and dpi.strip().lower() in ("", "auto")):
         dpi = dynamic_dpi_for_stream(width, height)
     dpi = max(120, min(320, int(dpi)))
@@ -1155,7 +1173,7 @@ def start_scrcpy_session(serial, package, width=1920, height=1080, dpi=None):
         ADB_PATH, "-s", serial, "shell",
         f"CLASSPATH=/data/local/tmp/scrcpy-server.jar app_process / com.genymobile.scrcpy.Server 5.0.1 "
         f"scid={scid} log_level=info cleanup=false tunnel_forward=true "
-        f"video_codec=h264 video_bit_rate=10000000 max_fps=60 audio={'true' if audio_enabled else 'false'} audio_codec=raw "
+        f"video_codec=h264 video_bit_rate={bit_rate} max_fps={stream_fps} audio={'true' if audio_enabled else 'false'} audio_codec=raw "
         f"new_display={width}x{height}/{dpi}",
     ]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=CREATE_NO_WINDOW)
