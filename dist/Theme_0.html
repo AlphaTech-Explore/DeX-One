@@ -2605,22 +2605,17 @@
       position: absolute;
       top: 0;
       right: 0;
-      height: calc(28 * var(--u));
+      height: calc(24 * var(--u));
       display: flex;
       align-items: center;
-      padding: 0 calc(4 * var(--u));
-      background: transparent;
+      padding: 0 calc(3 * var(--u));
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      border-radius: 0 0 0 calc(8 * var(--u));
+      box-shadow: 0 0 0 1px rgba(104, 86, 126, 0.10);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
       z-index: 40;
-    }
-
-    /* Only the buttons carry a (translucent surface) disc, so the streamed
-       tab strip stays visible around them. */
-    .t0-chrome-merge-bar .t0-win-ctrl {
-      background: color-mix(in srgb, var(--surface) 78%, transparent);
-      border-radius: 50%;
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
     }
 
     /* Invisible drag strip over the empty right-center of the tab row.
