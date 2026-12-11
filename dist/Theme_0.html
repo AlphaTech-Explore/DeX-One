@@ -2608,14 +2608,32 @@
       height: calc(28 * var(--u));
       display: flex;
       align-items: center;
-      padding: 0 calc(6 * var(--u));
-      background: color-mix(in srgb, var(--surface) 88%, transparent);
-      border-radius: 0 0 0 calc(8 * var(--u));
-      box-shadow: 0 0 0 1px rgba(104, 86, 126, 0.10);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      padding: 0 calc(4 * var(--u));
+      background: transparent;
       cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
       z-index: 40;
+    }
+
+    /* Only the buttons carry a (translucent surface) disc, so the streamed
+       tab strip stays visible around them. */
+    .t0-chrome-merge-bar .t0-win-ctrl {
+      background: color-mix(in srgb, var(--surface) 78%, transparent);
+      border-radius: 50%;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    /* Invisible drag strip over the empty right-center of the tab row.
+       Starts past where a few tabs normally end; the left part of the row
+       stays with the streamed Chrome tabs. */
+    .t0-chrome-drag-strip {
+      position: absolute;
+      top: 0;
+      left: 55%;
+      right: 0;
+      height: calc(28 * var(--u));
+      cursor: var(--t0-cursor-move, var(--t0-cursor)), move;
+      z-index: 39;
     }
 
     .t0-win-ctrl {
@@ -8385,22 +8403,29 @@
         const isChromeApp = /chrome/i.test(String(app.id || '')) || app.name === 'Chrome';
         if (isChromeApp) {
           win.classList.add('chrome-merged');
+          const forwardDrag = (el) => {
+            el.addEventListener('mousedown', (e) => {
+              if (e.target.closest('.t0-win-ctrl')) return;
+              titlebar.dispatchEvent(new MouseEvent('mousedown', {
+                bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
+              }));
+            });
+            el.addEventListener('dblclick', (e) => {
+              if (e.target.closest('.t0-win-ctrl')) return;
+              titlebar.dispatchEvent(new MouseEvent('dblclick', {
+                bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
+              }));
+            });
+          };
+          const dragStrip = document.createElement('div');
+          dragStrip.className = 't0-chrome-drag-strip';
+          win.appendChild(dragStrip);
+          forwardDrag(dragStrip);
           const mergeBar = document.createElement('div');
           mergeBar.className = 't0-chrome-merge-bar';
           mergeBar.appendChild(win.querySelector('.t0-win-controls'));
           win.appendChild(mergeBar);
-          mergeBar.addEventListener('mousedown', (e) => {
-            if (e.target.closest('.t0-win-ctrl')) return;
-            titlebar.dispatchEvent(new MouseEvent('mousedown', {
-              bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
-            }));
-          });
-          mergeBar.addEventListener('dblclick', (e) => {
-            if (e.target.closest('.t0-win-ctrl')) return;
-            titlebar.dispatchEvent(new MouseEvent('dblclick', {
-              bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY,
-            }));
-          });
+          forwardDrag(mergeBar);
         }
         // Maximize button shows the restore (overlapping squares) glyph while
         // maximized. Sync from the window class so snap/restore paths that
