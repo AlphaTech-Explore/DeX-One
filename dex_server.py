@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.4.1"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
