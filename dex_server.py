@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.4.3"
+APP_VERSION = "1.4.4"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -623,6 +623,106 @@ def verify_phone_pin(serial, pin):
     _LOCK_VERIFY_FAILS.pop(serial, None)
     return {"ok": True}
 
+
+def _auto_genre_template(name, pkg):
+    hay = f"{name} {pkg}".lower()
+    def joy(x, y):
+        return {"enabled": True, "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "x": x, "y": y, "radius": 0.13}
+    def look(sens):
+        return {"enabled": True, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": sens}
+
+    def b(type_, code, x, y, x2=None, y2=None):
+        return {"type": type_, "code": code, "x": x, "y": y, "x2": x if x2 is None else x2, "y2": y if y2 is None else y2}
+
+    fps = {
+        "joystick": joy(0.16, 0.72), "look": look(1.15),
+        "bindings": [b("tap", "Mouse0", 0.84, 0.58), b("hold", "Mouse1", 0.79, 0.42),
+                     b("tap", "KeyR", 0.9, 0.68), b("tap", "Space", 0.87, 0.78),
+                     b("tap", "KeyC", 0.11, 0.87), b("tap", "Digit4", 0.68, 0.84)],
+    }
+    if any(k in hay for k in ("pubg", "battleground", "bgmi", "callofduty", "codm", "cod mobile", "freefire", "free fire", "standoff", "apex", "valorant")):
+        return "fps", fps
+    if any(k in hay for k in ("mobile legends", "mlbb", "arena of valor", "honor of kings", "wild rift", "league")):
+        return "moba", {
+            "joystick": joy(0.15, 0.75), "look": {"enabled": False, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": 1},
+            "bindings": [b("tap", "Mouse0", 0.88, 0.5), b("tap", "KeyQ", 0.84, 0.68),
+                         b("tap", "KeyE", 0.9, 0.6), b("tap", "KeyR", 0.79, 0.82), b("tap", "KeyF", 0.93, 0.74)],
+        }
+    if any(k in hay for k in ("asphalt", "racing", "drift", "car", "gt ", "need for speed")):
+        return "racing", {
+            "joystick": joy(0.2, 0.75), "look": {"enabled": False, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": 1},
+            "bindings": [b("hold", "KeyW", 0.86, 0.7), b("hold", "KeyS", 0.72, 0.8),
+                         b("tap", "Space", 0.9, 0.85), b("tap", "KeyC", 0.12, 0.88)],
+        }
+    if any(k in hay for k in ("genshin", "honkai", "wuthering", "rpg", "impact")):
+        return "rpg", {
+            "joystick": joy(0.16, 0.72), "look": look(0.95),
+            "bindings": [b("tap", "Mouse0", 0.82, 0.55), b("tap", "KeyE", 0.86, 0.72),
+                         b("tap", "KeyQ", 0.78, 0.82), b("tap", "Space", 0.9, 0.62),
+                         b("tap", "ShiftLeft", 0.1, 0.86)],
+        }
+    if any(k in hay for k in ("fifa", "efootball", "football", "soccer", "dream league")):
+        return "sports", {
+            "joystick": joy(0.18, 0.75), "look": {"enabled": False, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": 1},
+            "bindings": [b("tap", "Mouse0", 0.85, 0.6), b("tap", "KeyE", 0.78, 0.72),
+                         b("tap", "KeyQ", 0.92, 0.55), b("tap", "Space", 0.7, 0.85)],
+        }
+    if any(k in hay for k in ("temple run", "subway", "platform", "mario", "runner", "talking tom", "gold run", "minion rush", "stumble guys")):
+        return "runner", {
+            "joystick": None, "look": {"enabled": False, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": 1},
+            "bindings": [b("swipe", "ArrowLeft", 0.5, 0.6, 0.32, 0.6), b("swipe", "ArrowRight", 0.5, 0.6, 0.68, 0.6),
+                         b("swipe", "ArrowUp", 0.5, 0.65, 0.5, 0.45), b("swipe", "ArrowDown", 0.5, 0.5, 0.5, 0.72),
+                         b("tap", "Enter", 0.5, 0.86)],
+        }
+    if any(k in hay for k in ("temple run", "subway", "platform", "mario", "runner")):
+        return "platformer", {
+            "joystick": None, "look": {"enabled": False, "toggleKey": "Backquote", "x": 0.72, "y": 0.45, "sensitivity": 1},
+            "bindings": [b("tap", "ArrowLeft", 0.1, 0.82), b("tap", "ArrowRight", 0.22, 0.82),
+                         b("tap", "Space", 0.86, 0.82), b("tap", "KeyX", 0.76, 0.72)],
+        }
+    return "fps-generic", fps
+
+
+def _remap_to_bbox(profile, bbox):
+    """Remap template coords (authored for a full-frame game) into the
+    actual content rect when the game letterboxes (portrait game inside a
+    landscape display leaves black bars the template must avoid)."""
+    if not isinstance(bbox, dict):
+        return profile
+    try:
+        bx, by = float(bbox["x"]), float(bbox["y"])
+        bw, bh = float(bbox["w"]), float(bbox["h"])
+    except (KeyError, TypeError, ValueError):
+        return profile
+    if not (0 <= bx < 1 and 0 <= by < 1 and 0.15 < bw <= 1 and 0.15 < bh <= 1):
+        return profile
+    if bw >= 0.98 and bh >= 0.98:
+        return profile
+
+    def mx(v):
+        return max(0.0, min(1.0, bx + v * bw))
+
+    def my(v):
+        return max(0.0, min(1.0, by + v * bh))
+
+    out = {**profile}
+    out["bindings"] = [
+        {**b, "x": mx(b["x"]), "y": my(b["y"]), "x2": mx(b.get("x2", b["x"])), "y2": my(b.get("y2", b["y"]))}
+        for b in profile.get("bindings", [])
+    ]
+    if profile.get("joystick"):
+        out["joystick"] = {**profile["joystick"], "x": mx(profile["joystick"]["x"]), "y": my(profile["joystick"]["y"])}
+    if profile.get("look"):
+        out["look"] = {**profile["look"], "x": mx(profile["look"]["x"]), "y": my(profile["look"]["y"])}
+    return out
+
+
+def auto_keymap(serial, pkg, name, bbox=None):
+    """Auto keymap for a game: genre-aware template remapped into the
+    game's content rect (letterbox-aware). No network calls."""
+    genre, template = _auto_genre_template(name or "", pkg or "")
+    template = _remap_to_bbox(template, bbox)
+    return {"profile": template, "source": f"genre-template:{genre}", "genre": genre}
 
 def notification_access_enabled(serial):
     try:
@@ -1729,8 +1829,6 @@ class DexHandler(SimpleHTTPRequestHandler):
                     y = max(0, min(h - 1, int(msg.get("y", 0))))
                     pressure = 0 if action == 1 else 0xFFFF
                     buttons = 0 if action == 1 else 1
-                    # Distinct pointer ids give real multitouch (game keys);
-                    # the mouse path sends none and keeps the legacy -1.
                     try:
                         pointer_id = int(msg.get("pointer_id", -1))
                     except (TypeError, ValueError):
@@ -2276,6 +2374,15 @@ class DexHandler(SimpleHTTPRequestHandler):
                 self._send_json(set_hotspot(serial, enabled))
             except Exception as e:
                 self._send_json({"ok": False, "enabled": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/onekeys_auto" and serial:
+            try:
+                result = auto_keymap(serial, str(payload.get("pkg") or ""), str(payload.get("name") or ""),
+                                     payload.get("bbox"))
+                self._send_json({"ok": True, **result})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
         if parsed.path == "/api/lock_verify" and serial:

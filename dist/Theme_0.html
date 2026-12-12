@@ -142,45 +142,145 @@
       outline: none !important;
     }
 
-    /* One Keys editor: dark neon gamer UI, responsive via container queries */
-    .ok-wrap { container-type: inline-size; display: flex; flex-direction: column; gap: calc(14 * var(--u)); color: #E8EAF2; }
-    .ok-hero { display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); border-radius: calc(20 * var(--u)); background: linear-gradient(100deg, #7C3AED 0%, #4F46E5 55%, #06B6D4 115%); box-shadow: 0 calc(6 * var(--u)) calc(20 * var(--u)) rgba(124, 58, 237, 0.35); }
-    .ok-hero-ico { width: calc(44 * var(--u)); height: calc(44 * var(--u)); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
-    .ok-hero-ico svg { width: 100%; height: 100%; }
-    .ok-hero-txt { flex: 1; min-width: 0; }
-    .ok-hero-title { font-size: calc(19 * var(--u)); font-weight: 800; letter-spacing: 0.14em; color: #FFFFFF; line-height: 1.1; }
-    .ok-hero-sub { font-size: calc(11.5 * var(--u)); color: rgba(255, 255, 255, 0.78); margin-top: calc(2 * var(--u)); }
-    .ok-status-pill { flex: 0 0 auto; font-size: calc(10.5 * var(--u)); font-weight: 700; letter-spacing: 0.08em; padding: calc(5 * var(--u)) calc(11 * var(--u)); border-radius: 9999px; background: rgba(255, 255, 255, 0.18); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); }
-    .ok-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(calc(230 * var(--u)), 1fr); gap: calc(14 * var(--u)); align-items: start; }
-    @container (max-width: 640px) { .ok-grid { grid-template-columns: 1fr; } }
-    .ok-side { display: flex; flex-direction: column; gap: calc(14 * var(--u)); }
-    .ok-card { background: #171A22; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: calc(20 * var(--u)); padding: calc(14 * var(--u)); box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.25); }
-    .ok-sec { font-size: calc(11 * var(--u)); font-weight: 800; color: #8B9BB4; margin: calc(14 * var(--u)) 0 calc(6 * var(--u)); text-transform: uppercase; letter-spacing: 0.12em; }
-    .ok-card .ok-sec:first-child { margin-top: 0; }
-    .ok-row { display: flex; align-items: center; gap: calc(8 * var(--u)); margin: calc(8 * var(--u)) 0; flex-wrap: wrap; }
-    .ok-btn { border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 9999px; background: rgba(139, 92, 246, 0.14); color: #D6C9FF; padding: calc(6 * var(--u)) calc(14 * var(--u)); font-family: var(--font-sans); font-size: calc(12 * var(--u)); font-weight: 700; cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer; }
-    .ok-btn:hover { background: rgba(139, 92, 246, 0.28); }
-    .ok-btn.armed { background: linear-gradient(100deg, #7C3AED, #06B6D4); color: #FFFFFF; border-color: transparent; }
-    .ok-btn.danger { background: rgba(198, 40, 40, 0.2); border-color: rgba(198, 40, 40, 0.5); color: #FF9A9A; }
-    .ok-keycap { min-width: calc(48 * var(--u)); text-align: center; border: 0; border-bottom: 3px solid #0B0D12; border-radius: calc(10 * var(--u)); background: linear-gradient(180deg, #3B4152, #22262F); color: #FFFFFF; padding: calc(7 * var(--u)) calc(10 * var(--u)); font-family: var(--font-sans); font-size: calc(12.5 * var(--u)); font-weight: 800; letter-spacing: 0.04em; cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.4); }
-    .ok-keycap:active { transform: translateY(2px); border-bottom-width: 1px; }
-    .ok-keycap.armed { background: linear-gradient(180deg, #8B5CF6, #7C3AED); }
-    .ok-select, .ok-num { background: #0E1016; color: #E8EAF2; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: calc(10 * var(--u)); padding: calc(7 * var(--u)) calc(9 * var(--u)); font-family: var(--font-sans); font-size: calc(12 * var(--u)); }
-    .ok-select { width: 100%; }
-    .ok-num { width: calc(56 * var(--u)); }
-    .ok-bind { display: flex; align-items: center; gap: calc(7 * var(--u)); background: #12151C; border: 1px solid rgba(255, 255, 255, 0.07); border-left: 3px solid #8B5CF6; border-radius: calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); margin: calc(7 * var(--u)) 0; flex-wrap: wrap; }
-    .ok-bind .ok-type { font-size: calc(10 * var(--u)); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 9999px; padding: calc(4 * var(--u)) calc(10 * var(--u)); flex: 0 0 auto; color: #0B0D12; }
-    .ok-bind .ok-type.t-tap { background: #22D3EE; }
-    .ok-bind .ok-type.t-hold { background: #A78BFA; }
-    .ok-bind .ok-type.t-swipe { background: #FB923C; }
-    .ok-hint { font-size: calc(11 * var(--u)); color: #9AA3B5; line-height: 1.5; }
-    .t0-onekeys-root input[type="range"] { accent-color: #8B5CF6; }
-    .t0-onekeys-root label { font-size: calc(12 * var(--u)); color: #C9D1E0; display: inline-flex; align-items: center; gap: calc(6 * var(--u)); }
-    .t0-onekeys-root input[type="checkbox"] { accent-color: #8B5CF6; width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
-    .ok-joypad { position: relative; width: min(100%, calc(190 * var(--u))); aspect-ratio: 1; margin: calc(6 * var(--u)) auto; border-radius: 50%; border: 2px dashed rgba(139, 92, 246, 0.5); background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.12), transparent 70%); }
-    .ok-joy-anchor { position: absolute; width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: 50%; background: #22D3EE; box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25), 0 0 14px rgba(34, 211, 238, 0.7); transform: translate(-50%, -50%); pointer-events: none; }
-    .ok-joykey { position: absolute; transform: translate(-50%, -50%); }
-    .ok-joykey:active { transform: translate(-50%, -48%); }
+    /* One Keys in-game edit overlay: bubbles live on the game surface. */
+    .ok2-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      /* Must receive events: this layer sits over the game canvas while
+         editing, and clicks on it place/move bubbles. */
+      pointer-events: auto;
+      font-family: var(--font-sans);
+    }
+
+    .ok2-toolbar {
+      position: absolute;
+      top: calc(10 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: calc(6 * var(--u));
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 96%;
+      background: rgba(16, 18, 24, 0.88);
+      border: 1px solid rgba(139, 92, 246, 0.5);
+      border-radius: 9999px;
+      padding: calc(6 * var(--u)) calc(10 * var(--u));
+      pointer-events: auto;
+      box-shadow: 0 calc(6 * var(--u)) calc(20 * var(--u)) rgba(0, 0, 0, 0.45);
+    }
+
+    .ok2-tool {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #E8EAF2;
+      border-radius: 9999px;
+      padding: calc(5 * var(--u)) calc(11 * var(--u));
+      font-family: var(--font-sans);
+      font-size: calc(11.5 * var(--u));
+      font-weight: 700;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      white-space: nowrap;
+    }
+
+    .ok2-tool.sel { background: linear-gradient(100deg, #7C3AED, #06B6D4); color: #FFF; border-color: transparent; }
+    .ok2-tool.done { background: #22C55E; color: #08130B; border-color: transparent; }
+    .ok2-tool.tpl { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.45); color: #A5F3FC; }
+    .ok2-sep { width: 1px; height: calc(16 * var(--u)); background: rgba(255, 255, 255, 0.18); }
+
+    .ok2-bubble {
+      position: absolute;
+      width: calc(46 * var(--u));
+      height: calc(46 * var(--u));
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: calc(12 * var(--u));
+      font-weight: 800;
+      color: #FFFFFF;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.35), rgba(255,255,255,0) 55%), var(--ok2c, #8B5CF6);
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.45);
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .ok2-bubble:active { cursor: grabbing; }
+    .ok2-bubble.sel { box-shadow: 0 0 0 3px #22D3EE, 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.45); }
+    .ok2-bubble.pending { border-style: dashed; animation: t0Ok2Pulse 0.8s ease-in-out infinite; }
+    @keyframes t0Ok2Pulse { 0%,100% { transform: translate(-50%,-50%) scale(1); } 50% { transform: translate(-50%,-50%) scale(1.12); } }
+
+    .ok2-bubble-tools {
+      position: absolute;
+      bottom: calc(100% + 4 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: calc(4 * var(--u));
+    }
+
+    .ok2-bubble-tools button {
+      border: 0;
+      border-radius: 9999px;
+      background: rgba(16, 18, 24, 0.92);
+      color: #FFF;
+      font-size: calc(10.5 * var(--u));
+      font-weight: 700;
+      padding: calc(3 * var(--u)) calc(8 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      white-space: nowrap;
+    }
+
+    .ok2-joy {
+      position: absolute;
+      width: calc(110 * var(--u));
+      height: calc(110 * var(--u));
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px dashed rgba(34, 211, 238, 0.75);
+      background: radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.10), rgba(139, 92, 246, 0.10));
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .ok2-joy-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(38 * var(--u));
+      height: calc(38 * var(--u));
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.4), rgba(255,255,255,0) 55%), #8B5CF6;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .ok2-joykey {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      min-width: calc(34 * var(--u));
+      text-align: center;
+      border: 0;
+      border-bottom: 3px solid #0B0D12;
+      border-radius: calc(8 * var(--u));
+      background: linear-gradient(180deg, #3B4152, #22262F);
+      color: #FFF;
+      font-size: calc(11 * var(--u));
+      font-weight: 800;
+      padding: calc(5 * var(--u)) calc(7 * var(--u));
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      pointer-events: auto;
+    }
+
+    .ok2-line { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
 
     /* Pixel-style lock screen: full-bleed wallpaper, huge two-tone stacked
        clock (hours over minutes, overlapping), date line, gesture pill. */
@@ -4563,22 +4663,6 @@
         dexsettings: `
           <img class="t0-one-logo" src="/dex-one-logo.png" alt="" />`,
 
-        'dexone-onekeys': `
-          <svg viewBox="0 0 36 36" fill="none">
-            <defs>
-              <linearGradient id="t0-ok-g" x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#8B5CF6"/>
-                <stop offset="100%" stop-color="#06B6D4"/>
-              </linearGradient>
-            </defs>
-            <rect x="4" y="7" width="28" height="22" rx="7" fill="url(#t0-ok-g)"/>
-            <path d="M11 15.5h6M14 12.5v6" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-            <circle cx="23.5" cy="14.5" r="1.7" fill="#FFFFFF"/>
-            <circle cx="26.5" cy="18.5" r="1.7" fill="#FFFFFF" opacity="0.85"/>
-            <circle cx="20.5" cy="18.5" r="1.7" fill="#FFFFFF" opacity="0.7"/>
-            <circle cx="23.5" cy="22.5" r="1.7" fill="#FFFFFF" opacity="0.55"/>
-          </svg>`,
-
         settings: `
           <svg viewBox="0 0 36 36" fill="none">
             <defs>
@@ -4825,16 +4909,7 @@
         phoneOnly: false
       };
 
-      // One Keys is also virtual (PC-only): per-app game keymaps.
-      const ONEKEYS_APP = {
-        id: 'dexone-onekeys',
-        name: 'One Keys',
-        virtual: 'onekeys',
-        system: true,
-        phoneOnly: false
-      };
-
-      const DRAWER_APPS = [DEX_SETTINGS_APP, ONEKEYS_APP];
+      const DRAWER_APPS = [DEX_SETTINGS_APP];
       const PINNED_APPS = [];
       // Non-pinned opened apps live to the right of the taskbar divider
       const RECENT_APPS = [];
@@ -4901,10 +4976,7 @@
           customDesktopApps = savedDesk;
         } else if (rawDesk === null) {
           // A brand-new desktop starts with One Settings already on it.
-          customDesktopApps = [
-            { id: DEX_SETTINGS_APP.id, name: DEX_SETTINGS_APP.name, virtual: 'settings', system: true, phoneOnly: false },
-            { id: ONEKEYS_APP.id, name: ONEKEYS_APP.name, virtual: 'onekeys', system: true, phoneOnly: false },
-          ];
+          customDesktopApps = [{ id: DEX_SETTINGS_APP.id, name: DEX_SETTINGS_APP.name, virtual: 'settings', system: true, phoneOnly: false }];
           localStorage.setItem('t0_desktop_apps', JSON.stringify(customDesktopApps));
         }
       } catch {}
@@ -8248,7 +8320,7 @@
                       </span>
                     </div>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.3</span></span>
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.4</span></span>
                       <button class="t0-set-mini" type="button" data-ref="update-install" hidden>Update</button>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
@@ -8708,8 +8780,7 @@
         // One Settings is recognised by id as well as its flag: entries restored
         // from an older saved desktop/taskbar layout only carry the id.
         const isDexSettings = app.virtual === 'settings' || app.id === DEX_SETTINGS_APP.id;
-        const isOneKeys = app.virtual === 'onekeys' || app.id === ONEKEYS_APP.id;
-        const useVirtual = Boolean(!isDexSettings && !isOneKeys && hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
+        const useVirtual = Boolean(!isDexSettings && hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
 
         const win = document.createElement('div');
         win.className = 't0-app-window';
@@ -8748,7 +8819,7 @@
           win.style.height = savedBounds.height;
           win.style.left = savedBounds.left || '20vw';
           win.style.top = savedBounds.top || '8vh';
-        } else if (isDexSettings || isOneKeys) {
+        } else if (isDexSettings) {
           win.style.width = '44vw';
           win.style.height = '72vh';
           win.style.left = '28vw';
@@ -8792,8 +8863,6 @@
         const iconHtml = getAppVisual(app);
         const bodyHtml = isDexSettings
           ? dexSettingsMarkup()
-          : isOneKeys
-          ? `<div class="t0-win-body t0-set-body"><div class="t0-onekeys-root" style="padding:calc(14 * var(--u));overflow-y:auto;height:100%"></div></div>`
           : useVirtual
           ? `<div class="t0-win-body" style="padding:0; background:#0D0B12;">
                <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:fill; display:block; touch-action:none;"></canvas>
@@ -8822,6 +8891,9 @@
               </span>
             </div>
             <div class="t0-win-controls">
+              <button class="t0-win-ctrl t0-win-keys-btn" title="One Keys — edit keymap (F2)" aria-label="Edit keymap" style="display:none">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2.5"/><path d="M7 11h.01M11 11h.01M15 11h.01M17.5 11h.01M7 15h10"/></svg>
+              </button>
               <button class="t0-win-ctrl min" title="Minimize" aria-label="Minimize">
                 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><line x1="2.5" y1="6.5" x2="9.5" y2="6.5"/></svg>
               </button>
@@ -8842,7 +8914,14 @@
         `;
 
         if (isDexSettings) mountDexSettings(win);
-        if (isOneKeys) mountOneKeys(win);
+        const keysBtn = win.querySelector('.t0-win-keys-btn');
+        if (useVirtual && keysBtn) {
+          keysBtn.style.display = 'inline-flex';
+          keysBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleOkEdit(win);
+          });
+        }
 
         let ws = null;
         let decoder = null;
@@ -9086,8 +9165,6 @@
             }
           });
           win._sendKey = (keycode) => sendWs({ type: 'key', keycode });
-          win._sendText = (text) => { for (const ch of String(text)) sendWs({ type: 'text', text: ch }); };
-          // One Keys: normalized (0..1) touch with explicit pointer id.
           win._sendTouchNorm = (nx, ny, action, pointerId) => {
             const x = Math.round(Math.max(0, Math.min(1, nx)) * vdWidth);
             const y = Math.round(Math.max(0, Math.min(1, ny)) * vdHeight);
@@ -9501,7 +9578,7 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.4.3'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.4.4'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
       let lastUpdateAvailable = false;
       let lastUpdateAssetUrl = null;
@@ -9632,351 +9709,594 @@
       setTimeout(() => checkForUpdates(false), 4000);
       setInterval(() => checkForUpdates(false), 6 * 3600 * 1000);
 
-      // One Keys: per-app game keymaps. Bindings send real multitouch to the
-      // focused phone-app window via win._sendTouchNorm (distinct pointer
-      // ids), so joystick + fire can be held at the same time.
-      const OK_KEY = 't0_onekeys';
-      let okProfiles = {};
-      try { okProfiles = JSON.parse(localStorage.getItem(OK_KEY) || '{}') || {}; } catch { okProfiles = {}; }
-      let okSaveTimer = null;
-      let okCapturing = null;
-      let okPicking = null;
-      let okNextPid = 2000;
+      // One Keys v2: in-game overlay editing. Press F2 (or the titlebar
+      // keyboard button) on a focused game window, click the game screen to
+      // drop a key bubble, press a key — done. Drag bubbles to adjust.
+      // Play mode sends real multitouch (distinct pointer ids) so movement
+      // and fire work at the same time.
+      const OK2_KEY = 't0_onekeys2';
+      let ok2Profiles = {};
+      try { ok2Profiles = JSON.parse(localStorage.getItem(OK2_KEY) || '{}') || {}; } catch { ok2Profiles = {}; }
+      let ok2SaveTimer = null;
+      let ok2EditWin = null;
+      let ok2Tool = 'tap';
+      let ok2Pending = null;
+      let ok2SelectedId = null;
+      let ok2NextPid = 2000;
+      const OK2_JOY_PID = 1000;
+      const OK2_LOOK_PID = 1001;
+      const ok2Held = new Map();
+      const ok2JoyDirs = new Set();
+      let ok2JoyDown = false;
+      let ok2LookOn = false;
+      let ok2LookDown = false;
+      let ok2LookOff = { x: 0, y: 0 };
 
-      function okSave() {
-        try { localStorage.setItem(OK_KEY, JSON.stringify(okProfiles)); } catch {}
-        if (okSaveTimer) clearTimeout(okSaveTimer);
-        okSaveTimer = setTimeout(() => saveDesktopSettings({ oneKeysProfiles: okProfiles }), 800);
+      function ok2Save() {
+        try { localStorage.setItem(OK2_KEY, JSON.stringify(ok2Profiles)); } catch {}
+        if (ok2SaveTimer) clearTimeout(ok2SaveTimer);
+        ok2SaveTimer = setTimeout(() => saveDesktopSettings({ oneKeysProfiles: ok2Profiles }), 800);
       }
-      function okProfile(appId) {
-        if (!okProfiles[appId]) {
-          okProfiles[appId] = {
+      function ok2Profile(appId) {
+        if (!ok2Profiles[appId]) {
+          ok2Profiles[appId] = {
             enabled: true,
             bindings: [],
-            joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 },
-            look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+            joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.16, y: 0.72, radius: 0.13 },
+            look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1.1 },
           };
         }
-        const p = okProfiles[appId];
+        const p = ok2Profiles[appId];
         if (!Array.isArray(p.bindings)) p.bindings = [];
-        if (!p.joystick) p.joystick = { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 };
-        if (!p.look) p.look = { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 };
+        if (p.joystick === undefined) p.joystick = { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.16, y: 0.72, radius: 0.13 };
+        if (!p.look) p.look = { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1.1 };
         return p;
       }
-      function okKeyLabel(code) {
-        if (!code) return '—';
-        const named = { Backquote: '`', Space: 'Space', ShiftLeft: 'L Shift', ShiftRight: 'R Shift', ControlLeft: 'L Ctrl', ControlRight: 'R Ctrl', AltLeft: 'L Alt', AltRight: 'R Alt', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' };
+      function ok2KeyLabel(code) {
+        if (!code) return '?';
+        if (code.startsWith('Mouse')) return 'M' + code.slice(5);
+        const named = { Backquote: '`', Space: 'Space', ShiftLeft: 'LShift', ShiftRight: 'RShift', ControlLeft: 'LCtrl', ControlRight: 'RCtrl', AltLeft: 'LAlt', AltRight: 'RAlt', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Escape: 'Esc' };
         if (named[code]) return named[code];
         return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num');
       }
-      function okActiveCtx() {
+      function ok2FocusedWin() {
         const win = document.querySelector('.t0-app-window.focused');
-        if (!win || typeof win._sendTouchNorm !== 'function') return null;
+        return win && typeof win._sendTouchNorm === 'function' ? win : null;
+      }
+      function ok2Ctx(winEl) {
+        const win = winEl || ok2FocusedWin();
+        if (!win) return null;
         const appId = win.dataset.winApp;
-        if (!appId || appId === DEX_SETTINGS_APP.id || appId === ONEKEYS_APP.id) return null;
-        const profile = okProfiles[appId];
+        if (!appId || appId === DEX_SETTINGS_APP.id || appId === 'dexone-onekeys') return null;
+        const profile = ok2Profiles[appId];
         if (!profile || profile.enabled === false) return null;
         return { win, appId, profile };
       }
-      const okHeld = new Map();
-      const JOY_PID = 1000;
-      const LOOK_PID = 1001;
-      const joyDirs = new Set();
-      let joyActivePid = false;
-      let lookOn = false;
-      let lookOffset = { x: 0, y: 0 };
-      let lookTouchedDown = false;
 
-      function okJoyUpdate(ctx) {
-        const { win, profile } = ctx;
-        const joy = profile.joystick;
+      const OK2_TEMPLATES = [
+        {
+          name: 'FPS', joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.16, y: 0.72, radius: 0.13 },
+          look: { enabled: true, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1.15 },
+          bindings: [
+            { type: 'tap', code: 'Mouse0', x: 0.84, y: 0.58 },
+            { type: 'hold', code: 'Mouse1', x: 0.79, y: 0.42 },
+            { type: 'tap', code: 'KeyR', x: 0.9, y: 0.68 },
+            { type: 'tap', code: 'Space', x: 0.87, y: 0.78 },
+            { type: 'tap', code: 'KeyC', x: 0.11, y: 0.87 },
+            { type: 'tap', code: 'Digit4', x: 0.68, y: 0.84 },
+          ],
+        },
+        {
+          name: 'MOBA', joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.15, y: 0.75, radius: 0.13 },
+          look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+          bindings: [
+            { type: 'tap', code: 'Mouse0', x: 0.88, y: 0.5 },
+            { type: 'tap', code: 'KeyQ', x: 0.84, y: 0.68 },
+            { type: 'tap', code: 'KeyE', x: 0.9, y: 0.6 },
+            { type: 'tap', code: 'KeyR', x: 0.79, y: 0.82 },
+            { type: 'tap', code: 'KeyF', x: 0.93, y: 0.74 },
+          ],
+        },
+        {
+          name: 'Racing', joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.2, y: 0.75, radius: 0.13 },
+          look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+          bindings: [
+            { type: 'hold', code: 'KeyW', x: 0.86, y: 0.7 },
+            { type: 'hold', code: 'KeyS', x: 0.72, y: 0.8 },
+            { type: 'tap', code: 'Space', x: 0.9, y: 0.85 },
+            { type: 'tap', code: 'KeyC', x: 0.12, y: 0.88 },
+          ],
+        },
+        {
+          name: 'Runner', joystick: null,
+          look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+          bindings: [
+            { type: 'swipe', code: 'ArrowLeft', x: 0.5, y: 0.6, x2: 0.32, y2: 0.6 },
+            { type: 'swipe', code: 'ArrowRight', x: 0.5, y: 0.6, x2: 0.68, y2: 0.6 },
+            { type: 'swipe', code: 'ArrowUp', x: 0.5, y: 0.65, x2: 0.5, y2: 0.45 },
+            { type: 'swipe', code: 'ArrowDown', x: 0.5, y: 0.5, x2: 0.5, y2: 0.72 },
+            { type: 'tap', code: 'Enter', x: 0.5, y: 0.86 },
+          ],
+        },
+        {
+          name: '2D Platformer', joystick: null,
+          look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+          bindings: [
+            { type: 'tap', code: 'ArrowLeft', x: 0.1, y: 0.82 },
+            { type: 'tap', code: 'ArrowRight', x: 0.22, y: 0.82 },
+            { type: 'tap', code: 'Space', x: 0.86, y: 0.82 },
+            { type: 'tap', code: 'KeyX', x: 0.76, y: 0.72 },
+          ],
+        },
+      ];
+
+      async function ok2AutoKeymap(winEl) {
+        const appId = winEl.dataset.winApp;
+        const app = DRAWER_APPS.find((a) => a.id === appId);
+        const profile = ok2Profile(appId);
+        const btn = winEl.querySelector('[data-ai]');
+        const setStatus = (t) => { if (btn) btn.textContent = t; };
+        setStatus('⚡ Finding the best layout…');
+        if (btn) btn.disabled = true;
+        let shot = null;
+        let bbox = null;
+        const canvas = winEl.querySelector('.vd-canvas');
+        if (canvas && canvas.width) {
+          try {
+            const c = document.createElement('canvas');
+            const scale = Math.min(1, 854 / canvas.width);
+            c.width = Math.round(canvas.width * scale);
+            c.height = Math.round(canvas.height * scale);
+            const cctx = c.getContext('2d', { willReadFrequently: true });
+            cctx.drawImage(canvas, 0, 0, c.width, c.height);
+            shot = c.toDataURL('image/jpeg', 0.65);
+            // Content rect: portrait games letterbox inside the landscape
+            // stream with black bars — templates must land inside the game.
+            const px = cctx.getImageData(0, 0, c.width, c.height).data;
+            let minX = c.width, maxX = -1, minY = c.height, maxY = -1;
+            for (let y = 0; y < c.height; y += 3) {
+              for (let x = 0; x < c.width; x += 3) {
+                const i = (y * c.width + x) * 4;
+                if (px[i] + px[i + 1] + px[i + 2] > 42) {
+                  if (x < minX) minX = x;
+                  if (x > maxX) maxX = x;
+                  if (y < minY) minY = y;
+                  if (y > maxY) maxY = y;
+                }
+              }
+            }
+            if (maxX >= 0) {
+              bbox = { x: minX / c.width, y: minY / c.height, w: (maxX - minX + 1) / c.width, h: (maxY - minY + 1) / c.height };
+            }
+          } catch {}
+        }
+        let applied = false;
+        try {
+          const res = await fetch('/api/onekeys_auto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serial: activeDevice && activeDevice.serial, pkg: (app && app.pkg) || appId, name: (app && app.name) || appId, bbox }),
+          });
+          const data = await res.json().catch(() => null);
+          if (data && data.ok && data.profile) {
+            profile.enabled = true;
+            profile.bindings = (data.profile.bindings || []).map((b, i) => ({
+              id: `b-${Date.now()}-${i}`, type: b.type, code: b.code, x: b.x, y: b.y, x2: b.x2 ?? b.x, y2: b.y2 ?? b.y,
+            }));
+            profile.joystick = data.profile.joystick || null;
+            if (data.profile.look) profile.look = data.profile.look;
+            ok2Save();
+            setStatus('⚡ Auto keymap applied');
+            applied = true;
+          }
+        } catch {}
+        if (!applied) {
+          ok2ApplyTemplate(profile, OK2_TEMPLATES[0]);
+          setStatus('⚡ Smart layout applied');
+        }
+        if (btn) btn.disabled = false;
+        renderOkOverlay();
+        setTimeout(() => setStatus('⚡ Auto Keymap'), 2500);
+      }
+
+      function ok2ApplyTemplate(profile, tpl) {
+        profile.enabled = true;
+        profile.bindings = tpl.bindings.map((b, i) => ({ id: `b-${Date.now()}-${i}`, type: b.type, code: b.code, x: b.x, y: b.y, x2: b.x2 ?? b.x, y2: b.y2 ?? b.y }));
+        profile.joystick = tpl.joystick ? { ...tpl.joystick } : null;
+        profile.look = { ...tpl.look };
+        ok2Save();
+      }
+
+      function ok2JoyUpdate(ctx) {
+        const joy = ctx.profile.joystick;
+        if (!joy) return;
         let dx = 0, dy = 0;
-        if (joyDirs.has(joy.up || 'KeyW')) dy -= 1;
-        if (joyDirs.has(joy.down || 'KeyS')) dy += 1;
-        if (joyDirs.has(joy.left || 'KeyA')) dx -= 1;
-        if (joyDirs.has(joy.right || 'KeyD')) dx += 1;
+        if (ok2JoyDirs.has(joy.up)) dy -= 1;
+        if (ok2JoyDirs.has(joy.down)) dy += 1;
+        if (ok2JoyDirs.has(joy.left)) dx -= 1;
+        if (ok2JoyDirs.has(joy.right)) dx += 1;
         const mag = Math.hypot(dx, dy);
         if (mag === 0) {
-          if (joyActivePid) { win._sendTouchNorm(joy.x, joy.y, 1, JOY_PID); joyActivePid = false; }
+          if (ok2JoyDown) { ctx.win._sendTouchNorm(joy.x, joy.y, 1, OK2_JOY_PID); ok2JoyDown = false; }
           return;
         }
-        dx /= mag; dy /= mag;
         const r = Math.max(0.03, Math.min(0.3, joy.radius || 0.13));
-        if (!joyActivePid) {
-          win._sendTouchNorm(joy.x, joy.y, 0, JOY_PID);
-          joyActivePid = true;
-        }
-        win._sendTouchNorm(joy.x + dx * r, joy.y + dy * r, 2, JOY_PID);
+        if (!ok2JoyDown) { ctx.win._sendTouchNorm(joy.x, joy.y, 0, OK2_JOY_PID); ok2JoyDown = true; }
+        ctx.win._sendTouchNorm(joy.x + (dx / mag) * r, joy.y + (dy / mag) * r, 2, OK2_JOY_PID);
       }
-      function okLookEnd(ctx) {
-        if (ctx && lookTouchedDown) ctx.win._sendTouchNorm(ctx.profile.look.x, ctx.profile.look.y, 1, LOOK_PID);
-        lookTouchedDown = false;
-        lookOn = false;
-        lookOffset = { x: 0, y: 0 };
+
+      function ok2LookEnd(ctx) {
+        if (ctx && ok2LookDown) ctx.win._sendTouchNorm(ctx.profile.look.x, ctx.profile.look.y, 1, OK2_LOOK_PID);
+        ok2LookDown = false;
+        ok2LookOn = false;
+        ok2LookOff = { x: 0, y: 0 };
         if (document.pointerLockElement) document.exitPointerLock();
       }
-      function okLookToggle(ctx) {
-        const { win, profile } = ctx;
-        if (lookOn) { okLookEnd(ctx); return; }
-        const canvas = win.querySelector('.vd-canvas');
+      function ok2LookToggle(ctx) {
+        if (ok2LookOn) { ok2LookEnd(ctx); return; }
+        const canvas = ctx.win.querySelector('.vd-canvas');
         if (!canvas || !canvas.requestPointerLock) return;
-        lookOn = true;
-        lookOffset = { x: 0, y: 0 };
+        ok2LookOn = true;
+        ok2LookOff = { x: 0, y: 0 };
         canvas.requestPointerLock();
       }
       document.addEventListener('pointerlockchange', () => {
-        if (!document.pointerLockElement && lookOn) {
-          const ctx = okActiveCtx();
-          if (ctx) okLookEnd(ctx);
-          else { lookOn = false; lookTouchedDown = false; }
+        if (!document.pointerLockElement && ok2LookOn) {
+          const ctx = ok2Ctx();
+          if (ctx) ok2LookEnd(ctx); else { ok2LookOn = false; ok2LookDown = false; }
         }
       });
       document.addEventListener('mousemove', (e) => {
-        if (!lookOn || !document.pointerLockElement) return;
-        const ctx = okActiveCtx();
+        if (!ok2LookOn || !document.pointerLockElement) return;
+        const ctx = ok2Ctx();
         if (!ctx || !ctx.profile.look || !ctx.profile.look.enabled) return;
-        const { win, profile } = ctx;
-        const sens = Math.max(0.2, Math.min(3, profile.look.sensitivity || 1));
-        const rect = win.querySelector('.vd-canvas')?.getBoundingClientRect();
+        const look = ctx.profile.look;
+        const sens = Math.max(0.2, Math.min(3, look.sensitivity || 1));
+        const rect = ctx.win.querySelector('.vd-canvas')?.getBoundingClientRect();
         const wpx = rect ? rect.width : window.innerWidth;
-        lookOffset.x = Math.max(-0.28, Math.min(0.28, lookOffset.x + (e.movementX || 0) / wpx * sens));
-        lookOffset.y = Math.max(-0.28, Math.min(0.28, lookOffset.y + (e.movementY || 0) / wpx * sens));
-        const nx = profile.look.x + lookOffset.x;
-        const ny = profile.look.y + lookOffset.y;
-        if (!lookTouchedDown) {
-          win._sendTouchNorm(nx, ny, 0, LOOK_PID);
-          lookTouchedDown = true;
-        } else {
-          win._sendTouchNorm(nx, ny, 2, LOOK_PID);
-        }
+        ok2LookOff.x = Math.max(-0.28, Math.min(0.28, ok2LookOff.x + (e.movementX || 0) / wpx * sens));
+        ok2LookOff.y = Math.max(-0.28, Math.min(0.28, ok2LookOff.y + (e.movementY || 0) / wpx * sens));
+        const nx = look.x + ok2LookOff.x, ny = look.y + ok2LookOff.y;
+        if (!ok2LookDown) { ctx.win._sendTouchNorm(nx, ny, 0, OK2_LOOK_PID); ok2LookDown = true; }
+        else ctx.win._sendTouchNorm(nx, ny, 2, OK2_LOOK_PID);
       });
 
-      document.addEventListener('pointerdown', (e) => {
-        if (!okPicking) return;
-        const canvas = e.target.closest && e.target.closest('.vd-canvas');
-        if (!canvas) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const rect = canvas.getBoundingClientRect();
+      // --- Edit overlay ---
+      function toggleOkEdit(winEl) {
+        if (ok2EditWin === winEl) closeOkEdit();
+        else openOkEdit(winEl);
+      }
+      function openOkEdit(winEl) {
+        if (!winEl || typeof winEl._sendTouchNorm !== 'function') return;
+        if (ok2EditWin && ok2EditWin !== winEl) closeOkEdit();
+        const body = winEl.querySelector('.t0-win-body');
+        if (!body) return;
+        const appId = winEl.dataset.winApp;
+        if (!appId) return;
+        ok2Profile(appId);
+        ok2EditWin = winEl;
+        ok2Pending = null;
+        ok2SelectedId = null;
+        const ov = document.createElement('div');
+        ov.className = 'ok2-overlay';
+        body.appendChild(ov);
+        winEl._ok2Overlay = ov;
+        ov.addEventListener('pointerdown', ok2OverlayPointerDown);
+        renderOkOverlay();
+      }
+      function closeOkEdit() {
+        if (!ok2EditWin) return;
+        ok2EditWin._ok2Overlay?.remove();
+        ok2EditWin._ok2Overlay = null;
+        ok2EditWin = null;
+        ok2Pending = null;
+        ok2SelectedId = null;
+      }
+      function ok2BubbleColor(type) {
+        return type === 'hold' ? '#A78BFA' : type === 'swipe' ? '#FB923C' : '#22D3EE';
+      }
+      function renderOkOverlay() {
+        const winEl = ok2EditWin;
+        const ov = winEl && winEl._ok2Overlay;
+        if (!ov || !winEl) return;
+        const profile = ok2Profile(winEl.dataset.winApp);
+        const lines = profile.bindings.filter((b) => b.type === 'swipe').map((b) =>
+          `<line x1="${b.x * 100}%" y1="${b.y * 100}%" x2="${b.x2 * 100}%" y2="${b.y2 * 100}%" stroke="#FB923C" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>`).join('');
+        const bubbles = profile.bindings.map((b) => `
+          <div class="ok2-bubble ${ok2SelectedId === b.id ? 'sel' : ''} ${ok2Pending && ok2Pending.bindingId === b.id ? 'pending' : ''}" data-bid="${b.id}" style="left:${b.x * 100}%;top:${b.y * 100}%;--ok2c:${ok2BubbleColor(b.type)}" title="${b.type} · ${ok2KeyLabel(b.code)}">
+            ${ok2SelectedId === b.id ? `<span class="ok2-bubble-tools"><button type="button" data-bact="cycle">${b.type}</button><button type="button" data-bact="del">✕</button></span>` : ''}
+            ${ok2KeyLabel(b.code)}
+          </div>`).join('');
+        const joy = profile.joystick;
+        const joyHtml = joy ? `
+          <div class="ok2-joy" data-joy="1" style="left:${joy.x * 100}%;top:${joy.y * 100}%">
+            <span class="ok2-joy-dot"></span>
+            <button type="button" class="ok2-joykey" data-dir="up" style="left:50%;top:6%">${ok2KeyLabel(joy.up)}</button>
+            <button type="button" class="ok2-joykey" data-dir="left" style="left:6%;top:50%">${ok2KeyLabel(joy.left)}</button>
+            <button type="button" class="ok2-joykey" data-dir="right" style="left:94%;top:50%">${ok2KeyLabel(joy.right)}</button>
+            <button type="button" class="ok2-joykey" data-dir="down" style="left:50%;top:94%">${ok2KeyLabel(joy.down)}</button>
+          </div>` : '';
+        const look = profile.look;
+        const lookHtml = look && look.enabled ? `
+          <div class="ok2-bubble" data-look="1" style="left:${look.x * 100}%;top:${look.y * 100}%;--ok2c:#FACC15" title="Mouse look · toggle ${ok2KeyLabel(look.toggleKey)} (click to rebind, drag to move)">🎥</div>` : '';
+        const toolBtn = (tool, label) => `<button type="button" class="ok2-tool ${ok2Tool === tool ? 'sel' : ''}" data-tool="${tool}">${label}</button>`;
+        ov.innerHTML = `
+          <svg class="ok2-line" viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>
+          ${bubbles}${joyHtml}${lookHtml}
+          <div class="ok2-toolbar">
+            ${toolBtn('tap', '👆 Tap')}${toolBtn('hold', '✋ Hold')}${toolBtn('swipe', '↔ Swipe')}${toolBtn('mouse', '🖱 Mouse')}${toolBtn('stick', '🕹 Stick')}${toolBtn('look', '🎥 Look')}
+            <span class="ok2-sep"></span>
+            ${OK2_TEMPLATES.map((t, i) => `<button type="button" class="ok2-tool tpl" data-tpl="${i}">${t.name}</button>`).join('')}
+            <span class="ok2-sep"></span>
+            <button type="button" class="ok2-tool ok2-ai" data-ai="1" style="background:linear-gradient(100deg,#2563EB,#06B6D4);border-color:transparent;color:#fff">⚡ Auto Keymap</button>
+            <button type="button" class="ok2-tool done" data-done="1">✓ Done (F2)</button>
+          </div>`;
+        ov.querySelectorAll('[data-tool]').forEach((btn) => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ok2Tool = btn.dataset.tool;
+          renderOkOverlay();
+        }));
+        ov.querySelectorAll('[data-tpl]').forEach((btn) => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ok2ApplyTemplate(profile, OK2_TEMPLATES[Number(btn.dataset.tpl)]);
+          ok2SelectedId = null;
+          renderOkOverlay();
+        }));
+        ov.querySelector('[data-ai]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          ok2AutoKeymap(winEl);
+        });
+        ov.querySelector('[data-done]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeOkEdit();
+        });
+        ov.querySelectorAll('.ok2-joykey').forEach((btn) => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          btn.textContent = '…';
+          ok2Pending = { joyDir: btn.dataset.dir, stage: 'awaitKey', armedAt: performance.now() };
+        }));
+        ov.querySelectorAll('[data-bact]').forEach((btn) => btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const bid = btn.closest('.ok2-bubble')?.dataset.bid;
+          const binding = profile.bindings.find((b) => b.id === bid);
+          if (!binding) return;
+          if (btn.dataset.bact === 'del') {
+            profile.bindings = profile.bindings.filter((b) => b.id !== bid);
+            if (ok2SelectedId === bid) ok2SelectedId = null;
+          } else {
+            binding.type = binding.type === 'tap' ? 'hold' : binding.type === 'hold' ? 'swipe' : 'tap';
+          }
+          ok2Save();
+          renderOkOverlay();
+        }));
+      }
+      function ok2OverlayPointerDown(e) {
+        const ov = e.currentTarget;
+        const profile = ok2Profile(ok2EditWin.dataset.winApp);
+        if (e.target.closest('.ok2-toolbar') || e.target.closest('.ok2-joykey') || e.target.closest('[data-bact]')) return;
+        const rect = ov.getBoundingClientRect();
         const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        const binding = okPicking.profile.bindings.find((b) => b.id === okPicking.bindingId);
-        if (binding) {
-          if (okPicking.phase === 'end') { binding.x2 = nx; binding.y2 = ny; okPicking = null; }
-          else if (binding.type === 'swipe') { binding.x = nx; binding.y = ny; okPicking.phase = 'end'; }
-          else { binding.x = nx; binding.y = ny; okPicking = null; }
-          okSave();
-        }
-        document.querySelectorAll('.t0-onekeys-root').forEach((r) => r.closest('.t0-app-window')?._okRender?.());
-      }, true);
-
-      document.addEventListener('keydown', (e) => {
-        if (okCapturing) {
-          e.preventDefault();
-          e.stopPropagation();
-          const cb = okCapturing;
-          okCapturing = null;
-          cb(e.code);
+        const joyEl = e.target.closest('.ok2-joy');
+        const bubbleEl = e.target.closest('.ok2-bubble');
+        if (bubbleEl && bubbleEl.dataset.look) {
+          if (e.button === 0) ok2Drag(bubbleEl, e, (dx, dy) => { profile.look.x = dx; profile.look.y = dy; }, () => ok2Save());
           return;
         }
-        const ctx = okActiveCtx();
+        if (joyEl && profile.joystick) {
+          if (e.button === 0) ok2Drag(joyEl, e, (dx, dy) => { profile.joystick.x = dx; profile.joystick.y = dy; }, () => ok2Save());
+          return;
+        }
+        if (bubbleEl) {
+          const binding = profile.bindings.find((b) => b.id === bubbleEl.dataset.bid);
+          if (!binding) return;
+          e.preventDefault();
+          ok2Drag(bubbleEl, e, (dx, dy) => { binding.x = dx; binding.y = dy; }, () => { ok2Save(); renderOkOverlay(); }, () => { ok2SelectedId = binding.id; renderOkOverlay(); });
+          return;
+        }
+        // empty-space click: place (or finish a swipe)
+        e.preventDefault();
+        e.stopPropagation();
+        if (ok2Pending && ok2Pending.stage === 'awaitEnd') {
+          const binding = profile.bindings.find((b) => b.id === ok2Pending.bindingId);
+          if (binding) { binding.x2 = nx; binding.y2 = ny; ok2Save(); }
+          ok2Pending = null;
+          renderOkOverlay();
+          return;
+        }
+        if (ok2Pending) return;
+        if (ok2Tool === 'stick') {
+          profile.joystick = { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: nx, y: ny, radius: 0.13 };
+          ok2Save();
+          renderOkOverlay();
+          return;
+        }
+        if (ok2Tool === 'look') {
+          profile.look = { enabled: true, toggleKey: (profile.look && profile.look.toggleKey) || 'Backquote', x: nx, y: ny, sensitivity: (profile.look && profile.look.sensitivity) || 1.1 };
+          ok2Save();
+          renderOkOverlay();
+          return;
+        }
+        const isMouseTool = ok2Tool === 'mouse';
+        const binding = {
+          id: `b-${Date.now()}-${Math.floor(Math.random() * 1e4)}`,
+          type: isMouseTool ? 'tap' : ok2Tool,
+          code: isMouseTool ? (e.button === 2 ? 'Mouse1' : 'Mouse0') : '',
+          x: nx, y: ny, x2: nx, y2: ny,
+        };
+        profile.bindings.push(binding);
+        ok2SelectedId = binding.id;
+        if (!isMouseTool) ok2Pending = { bindingId: binding.id, stage: 'awaitKey', armedAt: performance.now() };
+        ok2Save();
+        renderOkOverlay();
+      }
+      function ok2Drag(el, downEv, apply, onDone, onSelect) {
+        const ov = ok2EditWin && ok2EditWin._ok2Overlay;
+        if (!ov) return;
+        const rect = ov.getBoundingClientRect();
+        const sx = downEv.clientX, sy = downEv.clientY;
+        const start = { x: parseFloat(el.style.left) / 100 || 0.5, y: parseFloat(el.style.top) / 100 || 0.5 };
+        let moved = false;
+        const move = (ev) => {
+          const dx = (ev.clientX - sx) / rect.width;
+          const dy = (ev.clientY - sy) / rect.height;
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4) moved = true;
+          if (!moved) return;
+          const nx = Math.max(0, Math.min(1, start.x + dx));
+          const ny = Math.max(0, Math.min(1, start.y + dy));
+          apply(nx, ny);
+          el.style.left = `${nx * 100}%`;
+          el.style.top = `${ny * 100}%`;
+        };
+        const up = () => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', up);
+          if (!moved && onSelect) onSelect();
+          else if (onDone) onDone();
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+      }
+
+      // Runtime + assignment keys (capture phase).
+      document.addEventListener('keydown', (e) => {
+        if (ok2Pending && ok2Pending.stage === 'awaitKey') {
+          e.preventDefault(); e.stopPropagation();
+          const profile = ok2Profile(ok2EditWin.dataset.winApp);
+          if (ok2Pending.joyDir) {
+            profile.joystick[ok2Pending.joyDir] = e.code;
+          } else {
+            const binding = profile.bindings.find((b) => b.id === ok2Pending.bindingId);
+            if (binding) binding.code = e.code;
+          }
+          if (ok2Pending.joyDir || !ok2Pending.bindingId || profile.bindings.find((b) => b.id === ok2Pending.bindingId)?.type !== 'swipe') {
+            ok2Pending = null;
+          } else {
+            ok2Pending.stage = 'awaitEnd';
+          }
+          ok2Save();
+          renderOkOverlay();
+          return;
+        }
+        if (e.code === 'F2') {
+          const win = ok2FocusedWin();
+          if (win) { e.preventDefault(); e.stopPropagation(); toggleOkEdit(win); }
+          return;
+        }
+        if (ok2EditWin) {
+          e.preventDefault(); e.stopPropagation();
+          if (e.key === 'Escape') closeOkEdit();
+          return;
+        }
+        const ctx = ok2Ctx();
         if (!ctx) return;
         if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
         const { win, profile } = ctx;
         if (profile.look && profile.look.enabled && e.code === profile.look.toggleKey) {
           e.preventDefault(); e.stopPropagation();
-          if (!e.repeat) okLookToggle(ctx);
+          if (!e.repeat) ok2LookToggle(ctx);
           return;
         }
         const joy = profile.joystick;
-        if (joy && joy.enabled) {
-          const dir = e.code === joy.up ? 'up' : e.code === joy.down ? 'down' : e.code === joy.left ? 'left' : e.code === joy.right ? 'right' : null;
-          if (dir) {
-            e.preventDefault(); e.stopPropagation();
-            if (!e.repeat) { joyDirs.add(e.code); okJoyUpdate(ctx); }
-            return;
-          }
+        if (joy && joy.enabled && (e.code === joy.up || e.code === joy.down || e.code === joy.left || e.code === joy.right)) {
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) { ok2JoyDirs.add(e.code); ok2JoyUpdate(ctx); }
+          return;
         }
         const binding = (profile.bindings || []).find((b) => b.code === e.code);
         if (!binding) return;
         e.preventDefault(); e.stopPropagation();
         if (e.repeat) return;
         if (binding.type === 'tap') {
-          const pid = okNextPid++;
+          const pid = ok2NextPid++;
           win._sendTouchNorm(binding.x, binding.y, 0, pid);
           setTimeout(() => win._sendTouchNorm(binding.x, binding.y, 1, pid), 60);
         } else if (binding.type === 'hold') {
-          const pid = okNextPid++;
-          okHeld.set(e.code, pid);
+          const pid = ok2NextPid++;
+          ok2Held.set(e.code, pid);
           win._sendTouchNorm(binding.x, binding.y, 0, pid);
         } else if (binding.type === 'swipe') {
-          const pid = okNextPid++;
+          const pid = ok2NextPid++;
           const x1 = binding.x, y1 = binding.y, x2 = binding.x2 ?? binding.x, y2 = binding.y2 ?? binding.y;
           win._sendTouchNorm(x1, y1, 0, pid);
-          const steps = 8;
           let i = 0;
           const iv = setInterval(() => {
             i++;
-            win._sendTouchNorm(x1 + (x2 - x1) * (i / steps), y1 + (y2 - y1) * (i / steps), 2, pid);
-            if (i >= steps) {
-              clearInterval(iv);
-              win._sendTouchNorm(x2, y2, 1, pid);
-            }
+            win._sendTouchNorm(x1 + (x2 - x1) * (i / 8), y1 + (y2 - y1) * (i / 8), 2, pid);
+            if (i >= 8) { clearInterval(iv); win._sendTouchNorm(x2, y2, 1, pid); }
           }, 24);
         }
       }, true);
-
       document.addEventListener('keyup', (e) => {
-        if (okCapturing) return;
-        const ctx = okActiveCtx();
+        if (ok2EditWin) { e.preventDefault(); e.stopPropagation(); return; }
+        const ctx = ok2Ctx();
         if (!ctx) return;
         const { win, profile } = ctx;
         const joy = profile.joystick;
-        if (joy && joy.enabled && joyDirs.has(e.code)) {
+        if (joy && joy.enabled && ok2JoyDirs.has(e.code)) {
           e.preventDefault(); e.stopPropagation();
-          joyDirs.delete(e.code);
-          okJoyUpdate(ctx);
+          ok2JoyDirs.delete(e.code);
+          ok2JoyUpdate(ctx);
           return;
         }
         const binding = (profile.bindings || []).find((b) => b.code === e.code);
         if (binding && binding.type === 'hold') {
-          const pid = okHeld.get(e.code);
+          const pid = ok2Held.get(e.code);
           if (pid !== undefined) {
             win._sendTouchNorm(binding.x, binding.y, 1, pid);
-            okHeld.delete(e.code);
+            ok2Held.delete(e.code);
           }
           e.preventDefault(); e.stopPropagation();
         }
       }, true);
-
-      function mountOneKeys(win) {
-        const root = win.querySelector('.t0-onekeys-root');
-        if (!root) return;
-        let selectedAppId = (focusedId && DRAWER_APPS.some((a) => a.id === focusedId && !a.virtual) ? focusedId : '');
-        if (!selectedAppId) {
-          const first = DRAWER_APPS.find((a) => !a.virtual);
-          selectedAppId = first ? first.id : '';
+      document.addEventListener('mousedown', (e) => {
+        if (ok2Pending && ok2Pending.stage === 'awaitKey' && performance.now() - (ok2Pending.armedAt || 0) > 80) {
+          const ctxWin = ok2EditWin;
+          if (ctxWin && (e.button === 0 || e.button === 2)) {
+            e.preventDefault(); e.stopPropagation();
+            const profile = ok2Profile(ctxWin.dataset.winApp);
+            const code = e.button === 0 ? 'Mouse0' : 'Mouse1';
+            if (ok2Pending.joyDir) profile.joystick[ok2Pending.joyDir] = code;
+            else {
+              const binding = profile.bindings.find((b) => b.id === ok2Pending.bindingId);
+              if (binding) binding.code = code;
+            }
+            ok2Pending = null;
+            ok2Save();
+            renderOkOverlay();
+          }
+          return;
         }
-        const render = () => {
-          const apps = DRAWER_APPS.filter((a) => !a.virtual);
-          const profile = selectedAppId ? okProfile(selectedAppId) : null;
-          const joy = profile ? profile.joystick : { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 };
-          const look = profile ? profile.look : { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 };
-          const pct = (v) => Math.round((Number(v) || 0) * 100);
-          const bindRows = profile ? profile.bindings.map((b) => `
-            <div class="ok-bind" data-bid="${b.id}">
-              <span class="ok-type t-${b.type}">${b.type}</span>
-              <button type="button" class="ok-keycap ok-key" data-act="key" title="Click, then press a key">${okKeyLabel(b.code)}</button>
-              <label>X <input type="number" class="ok-num ok-bx" min="0" max="100" value="${pct(b.x)}" /></label>
-              <label>Y <input type="number" class="ok-num ok-by" min="0" max="100" value="${pct(b.y)}" /></label>
-              ${b.type === 'swipe' ? `<label>→X <input type="number" class="ok-num ok-bx2" min="0" max="100" value="${pct(b.x2)}" /></label><label>Y <input type="number" class="ok-num ok-by2" min="0" max="100" value="${pct(b.y2)}" /></label>` : ''}
-              <button type="button" class="ok-btn ok-pick" data-act="pick">◎ Set position</button>
-              <button type="button" class="ok-btn danger" data-act="del" aria-label="Delete binding">✕</button>
-            </div>`).join('') : '';
-          root.innerHTML = `
-            <div class="ok-wrap">
-              <div class="ok-hero">
-                <span class="ok-hero-ico">${SVG_ICONS['dexone-onekeys'] || ''}</span>
-                <span class="ok-hero-txt"><span class="ok-hero-title">ONE KEYS</span><span class="ok-hero-sub" style="display:block">Per-app game keymaps for DeX One Mobile</span></span>
-                <span class="ok-status-pill">${profile && profile.enabled !== false ? '● ACTIVE' : '○ OFF'}</span>
-              </div>
-              <div class="ok-grid">
-                <section class="ok-card">
-                  <div class="ok-sec">Target app</div>
-                  <select class="ok-select ok-app" ${apps.length ? '' : 'disabled'}>
-                    ${apps.length ? apps.map((a) => `<option value="${a.id}" ${a.id === selectedAppId ? 'selected' : ''}>${a.name}</option>`).join('') : '<option value="">Connect a phone to load apps…</option>'}
-                  </select>
-                  <div class="ok-row"><label><input type="checkbox" class="ok-enabled" ${profile && profile.enabled !== false ? 'checked' : ''} /> Mapping enabled for this app</label></div>
-                  ${profile ? `
-                  <div class="ok-sec">Bindings</div>
-                  <div class="ok-bindings">${bindRows || '<div class="ok-hint">No keys yet — add a Tap, Hold or Swipe below.</div>'}</div>
-                  <div class="ok-row">
-                    <button type="button" class="ok-btn ok-add" data-type="tap">+ Tap</button>
-                    <button type="button" class="ok-btn ok-add" data-type="hold">+ Hold</button>
-                    <button type="button" class="ok-btn ok-add" data-type="swipe">+ Swipe</button>
-                  </div>
-                  <div class="ok-hint">Tap = press button · Hold = charge/aim while held · Swipe = drag. “Set position” — then click that spot in the game window (swipe: click start, then end).</div>` : '<div class="ok-hint">No phone app selected yet.</div>'}
-                </section>
-                ${profile ? `
-                <aside class="ok-side">
-                  <section class="ok-card">
-                    <div class="ok-sec">Movement joystick</div>
-                    <div class="ok-joypad">
-                      <span class="ok-joy-anchor" style="left:${pct(joy.x)}%;top:${pct(joy.y)}%"></span>
-                      <button type="button" class="ok-keycap ok-joykey" data-dir="up" style="left:50%;top:8%">${okKeyLabel(joy.up)}</button>
-                      <button type="button" class="ok-keycap ok-joykey" data-dir="left" style="left:8%;top:50%">${okKeyLabel(joy.left)}</button>
-                      <button type="button" class="ok-keycap ok-joykey" data-dir="right" style="left:92%;top:50%">${okKeyLabel(joy.right)}</button>
-                      <button type="button" class="ok-keycap ok-joykey" data-dir="down" style="left:50%;top:92%">${okKeyLabel(joy.down)}</button>
-                    </div>
-                    <div class="ok-row"><label><input type="checkbox" class="ok-joy-enabled" ${joy.enabled ? 'checked' : ''} /> Enabled</label></div>
-                    <div class="ok-row"><label>Anchor X <input type="range" class="ok-joy-x" min="0" max="100" value="${pct(joy.x)}" /></label></div>
-                    <div class="ok-row"><label>Anchor Y <input type="range" class="ok-joy-y" min="0" max="100" value="${pct(joy.y)}" /></label></div>
-                    <div class="ok-row"><label>Radius <input type="range" class="ok-joy-r" min="4" max="30" value="${pct(joy.radius)}" /></label></div>
-                    <div class="ok-hint">Click a WASD keycap, then press the replacement key.</div>
-                  </section>
-                  <section class="ok-card">
-                    <div class="ok-sec">Mouse look · FPS camera</div>
-                    <div class="ok-row">
-                      <label><input type="checkbox" class="ok-look-enabled" ${look.enabled ? 'checked' : ''} /> Enabled</label>
-                      <button type="button" class="ok-keycap ok-lookkey">Toggle: ${okKeyLabel(look.toggleKey)}</button>
-                    </div>
-                    <div class="ok-row"><label>Sensitivity <input type="range" class="ok-look-sens" min="0.2" max="3" step="0.1" value="${look.sensitivity || 1}" /></label></div>
-                    <div class="ok-row"><label>Anchor X <input type="range" class="ok-look-x" min="0" max="100" value="${pct(look.x)}" /></label></div>
-                    <div class="ok-row"><label>Anchor Y <input type="range" class="ok-look-y" min="0" max="100" value="${pct(look.y)}" /></label></div>
-                    <div class="ok-hint">Focus the game, press the toggle key to capture the mouse, move to look. Press it again (or Esc) to release.</div>
-                  </section>
-                </aside>` : ''}
-              </div>
-              <div class="ok-hint">With One Keys active for an app, mapped keys drive the game instead of being typed into the phone. Profiles save separately for every app.</div>
-            </div>`;
-          if (!profile) return;
-          root.querySelector('.ok-app')?.addEventListener('change', (e) => { selectedAppId = e.target.value; render(); });
-          root.querySelector('.ok-enabled')?.addEventListener('change', (e) => { profile.enabled = e.target.checked; okSave(); });
-          root.querySelectorAll('.ok-add').forEach((btn) => btn.addEventListener('click', () => {
-            profile.bindings.push({ id: `b-${Date.now()}-${Math.floor(Math.random() * 1e4)}`, type: btn.dataset.type, code: 'KeyF', x: 0.5, y: 0.5, x2: 0.5, y2: 0.5 });
-            okSave(); render();
-          }));
-          root.querySelectorAll('.ok-bind').forEach((rowEl) => {
-            const binding = profile.bindings.find((b) => b.id === rowEl.dataset.bid);
-            if (!binding) return;
-            rowEl.querySelector('[data-act="key"]')?.addEventListener('click', (e) => {
-              e.currentTarget.textContent = 'press a key…';
-              okCapturing = (code) => { binding.code = code; okSave(); render(); };
-            });
-            rowEl.querySelector('[data-act="del"]')?.addEventListener('click', () => {
-              profile.bindings = profile.bindings.filter((b) => b.id !== binding.id);
-              okSave(); render();
-            });
-            rowEl.querySelector('[data-act="pick"]')?.addEventListener('click', (e) => {
-              okPicking = { profile, bindingId: binding.id, phase: 'start' };
-              e.currentTarget.textContent = binding.type === 'swipe' ? 'click START in game…' : 'click position in game…';
-              e.currentTarget.classList.add('armed');
-            });
-            const num = (sel, field) => rowEl.querySelector(sel)?.addEventListener('change', (e) => {
-              binding[field] = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
-              okSave();
-            });
-            num('.ok-bx', 'x'); num('.ok-by', 'y'); num('.ok-bx2', 'x2'); num('.ok-by2', 'y2');
-          });
-          root.querySelector('.ok-joy-enabled')?.addEventListener('change', (e) => { joy.enabled = e.target.checked; okSave(); });
-          root.querySelectorAll('.ok-joykey').forEach((btn) => btn.addEventListener('click', (e) => {
-            e.currentTarget.textContent = 'press…';
-            okCapturing = (code) => { joy[btn.dataset.dir] = code; okSave(); render(); };
-          }));
-          const joyRange = (sel, field) => root.querySelector(sel)?.addEventListener('input', (e) => { joy[field] = Number(e.target.value) / 100; okSave(); });
-          joyRange('.ok-joy-x', 'x'); joyRange('.ok-joy-y', 'y'); joyRange('.ok-joy-r', 'radius');
-          root.querySelector('.ok-look-enabled')?.addEventListener('change', (e) => { look.enabled = e.target.checked; okSave(); });
-          root.querySelector('.ok-lookkey')?.addEventListener('click', (e) => {
-            e.currentTarget.textContent = 'press…';
-            okCapturing = (code) => { look.toggleKey = code; okSave(); render(); };
-          });
-          root.querySelector('.ok-look-sens')?.addEventListener('input', (e) => { look.sensitivity = Number(e.target.value); okSave(); });
-          const lookRange = (sel, field) => root.querySelector(sel)?.addEventListener('input', (e) => { look[field] = Number(e.target.value) / 100; okSave(); });
-          lookRange('.ok-look-x', 'x'); lookRange('.ok-look-y', 'y');
-        };
-        win._okRender = render;
-        render();
-      }
+        if (ok2EditWin) return;
+        const ctx = ok2Ctx();
+        if (!ctx || !e.target.closest || !e.target.closest('.vd-canvas')) return;
+        const code = e.button === 0 ? 'Mouse0' : e.button === 2 ? 'Mouse1' : null;
+        if (!code) return;
+        const binding = (ctx.profile.bindings || []).find((b) => b.code === code);
+        if (!binding) return;
+        e.preventDefault(); e.stopPropagation();
+        const pid = ok2NextPid++;
+        ok2Held.set(code, pid);
+        ctx.win._sendTouchNorm(binding.x, binding.y, 0, pid);
+        if (binding.type === 'tap') {
+          setTimeout(() => { ctx.win._sendTouchNorm(binding.x, binding.y, 1, pid); ok2Held.delete(code); }, 60);
+        }
+      }, true);
+      document.addEventListener('mouseup', (e) => {
+        if (ok2EditWin) return;
+        const ctx = ok2Ctx();
+        if (!ctx) return;
+        const code = e.button === 0 ? 'Mouse0' : e.button === 2 ? 'Mouse1' : null;
+        if (!code) return;
+        const pid = ok2Held.get(code);
+        if (pid === undefined) return;
+        const binding = (ctx.profile.bindings || []).find((b) => b.code === code);
+        if (binding && binding.type === 'hold') {
+          ctx.win._sendTouchNorm(binding.x, binding.y, 1, pid);
+          ok2Held.delete(code);
+          e.preventDefault(); e.stopPropagation();
+        }
+      }, true);
 
       let pollInFlight = false;
       async function pollAdbDevice() {
@@ -10062,12 +10382,10 @@
             const cs = await (await fetch(`/api/companion_settings?serial=${encodeURIComponent(ready.serial)}`)).json();
             if (cs.oneKeysProfiles && typeof cs.oneKeysProfiles === 'object') {
               const serverJson = JSON.stringify(cs.oneKeysProfiles);
-              let localJson = '';
-              try { localJson = localStorage.getItem(OK_KEY) || ''; } catch {}
-              if (serverJson !== localJson && serverJson !== JSON.stringify(okProfiles)) {
-                okProfiles = cs.oneKeysProfiles;
-                try { localStorage.setItem(OK_KEY, serverJson); } catch {}
-                document.querySelectorAll('.t0-app-window').forEach((w) => w._okRender?.());
+              if (serverJson !== JSON.stringify(ok2Profiles)) {
+                ok2Profiles = cs.oneKeysProfiles;
+                try { localStorage.setItem(OK2_KEY, serverJson); } catch {}
+                if (ok2EditWin) renderOkOverlay();
               }
             }
             if (cs.theme === 'Theme_1') {
@@ -10138,11 +10456,6 @@
               DRAWER_APPS.sort((a, b) => a.name.localeCompare(b.name));
               // Keep the PC-only apps at the top of the drawer.
               if (!DRAWER_APPS.some((a) => a.id === DEX_SETTINGS_APP.id)) DRAWER_APPS.unshift(DEX_SETTINGS_APP);
-              if (!DRAWER_APPS.some((a) => a.id === ONEKEYS_APP.id)) DRAWER_APPS.splice(1, 0, ONEKEYS_APP);
-              if (!customDesktopApps.some((a) => a.id === ONEKEYS_APP.id)) {
-                customDesktopApps.push({ id: ONEKEYS_APP.id, name: ONEKEYS_APP.name, virtual: 'onekeys', system: true, phoneOnly: false });
-                saveDesktopApps();
-              }
               if (!PINNED_APPS.length && !customDesktopApps.some((a) => a.pkg)) {
                 const googleApps = DRAWER_APPS.filter((a) => a.pkg && (a.pkg.startsWith('com.google.') || a.pkg === 'com.android.vending')).slice(0, 6);
                 googleApps.forEach((a) => {

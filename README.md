@@ -60,10 +60,6 @@ via scrcpy, with a Python standard-library backend (nothing to `pip install`).
   phone uses a PIN lock, the same PIN unlocks DeX One; phones without a lock
   skip straight in. Lock anytime with the Quick Settings lock button or
   `Ctrl+Alt+L`; power off directly from the lock screen (with confirmation).
-- **One Keys game keymaps** — a dedicated per-app keymapping tool: WASD
-  virtual joystick, mouse-look with pointer lock, and Tap/Hold/Swipe bindings
-  (click-to-place on the live game window), with true multitouch so movement
-  and fire work simultaneously. Profiles save separately for every app.
 - **Live wallpapers** — a curated set of animated video wallpapers (10 included),
   plus your phone's wallpaper or a calm built-in silk background.
 - **One Settings** — PC-only preferences that persist across restarts:
