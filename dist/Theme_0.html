@@ -142,6 +142,266 @@
       outline: none !important;
     }
 
+    /* Pixel-style lock screen: full-bleed wallpaper, huge two-tone stacked
+       clock (hours over minutes, overlapping), date line, gesture pill. */
+    .t0-lock {
+      --lock-hh: #FFF8EE;
+      --lock-mm: #FFD500;
+      --lock-ink: #FFFFFF;
+      position: absolute;
+      inset: 0;
+      z-index: 500;
+      overflow: hidden;
+      background: #101014;
+      color: var(--lock-ink);
+      font-family: var(--font-sans);
+      touch-action: none;
+      transition: transform 0.5s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.5s ease;
+    }
+
+    /* Unlock: the whole lock screen slides up into the desktop. */
+    .t0-lock.unlocking {
+      transform: translateY(-100%);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .t0-lock.unlocking .t0-lock-clock-wrap {
+      transform: translate(-50%, calc(-58% - 60 * var(--u)));
+      opacity: 0;
+    }
+
+    .t0-lock-clock-wrap {
+      transition: transform 0.45s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.35s ease;
+    }
+
+    .t0-lock[hidden] { display: none; }
+
+    .t0-lock-video,
+    .t0-lock-img,
+    .t0-lock-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+      pointer-events: none;
+    }
+
+    .t0-lock-top {
+      position: absolute;
+      top: calc(16 * var(--u));
+      left: calc(28 * var(--u));
+      right: calc(28 * var(--u));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: calc(12 * var(--u));
+      font-weight: 500;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .t0-lock-clock-wrap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -58%);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .t0-lock-date {
+      font-size: calc(21 * var(--u));
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      /* Compensate the digit glyph side-bearing so the date's first letter
+         aligns with the first digit's visual edge. */
+      padding-left: calc(9 * var(--u));
+      margin-bottom: calc(10 * var(--u));
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    .t0-lock-clock {
+      display: flex;
+      flex-direction: column;
+      font-weight: 400;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .t0-lock-hh {
+      font-size: calc(150 * var(--u));
+      color: var(--lock-hh);
+    }
+
+    .t0-lock-mm {
+      font-size: calc(150 * var(--u));
+      color: var(--lock-mm);
+      margin-top: calc(14 * var(--u));
+    }
+
+    .t0-lock-power {
+      position: absolute;
+      right: calc(28 * var(--u));
+      bottom: calc(18 * var(--u));
+      width: calc(38 * var(--u));
+      height: calc(38 * var(--u));
+      border-radius: 50%;
+      border: 1.5px solid var(--lock-ink);
+      background: color-mix(in srgb, var(--lock-ink) 16%, transparent);
+      color: var(--lock-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      padding: 0;
+    }
+
+    .t0-lock-power:hover { background: color-mix(in srgb, var(--lock-ink) 32%, transparent); }
+
+    .t0-lock-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(18 * var(--u));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: calc(16 * var(--u));
+    }
+
+    .t0-lock-icon {
+      width: calc(26 * var(--u));
+      height: calc(26 * var(--u));
+      color: var(--lock-mm);
+      filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    .t0-lock-pill {
+      width: calc(120 * var(--u));
+      height: calc(4.5 * var(--u));
+      border: 0;
+      border-radius: 9999px;
+      background: var(--lock-ink);
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      padding: 0;
+    }
+
+    /* Pixel PIN pad over the lock wallpaper: translucent circles, dots
+       filled per digit, action keys tinted stronger (like stock Pixel). */
+    .t0-lock-pin {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: calc(10 * var(--u));
+      background: color-mix(in srgb, #000000 18%, transparent);
+    }
+
+    .t0-lock-pin:not([hidden]) { display: flex; }
+
+    /* While the PIN pad is up, the clock face steps aside (like stock
+       Pixel); the power button stays available. */
+    .t0-lock.pin-mode .t0-lock-clock-wrap,
+    .t0-lock.pin-mode .t0-lock-bottom,
+    .t0-lock.pin-mode .t0-lock-top { display: none; }
+
+    .t0-lock-pin-title {
+      font-size: calc(16 * var(--u));
+      font-weight: 500;
+      color: var(--lock-ink);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .t0-lock-pin-dots {
+      display: flex;
+      gap: calc(10 * var(--u));
+      height: calc(14 * var(--u));
+      align-items: center;
+      margin-top: calc(10 * var(--u));
+    }
+
+    .t0-lock-pin-dots .dot {
+      width: calc(12 * var(--u));
+      height: calc(12 * var(--u));
+      border-radius: 50%;
+      border: 1.5px solid var(--lock-ink);
+      opacity: 0.85;
+    }
+
+    .t0-lock-pin-dots .dot.filled { background: var(--lock-ink); }
+
+    .t0-lock-pin-msg {
+      min-height: calc(16 * var(--u));
+      font-size: calc(12.5 * var(--u));
+      color: var(--lock-mm);
+      font-weight: 500;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .t0-lock-pad {
+      display: grid;
+      grid-template-columns: repeat(3, calc(64 * var(--u)));
+      gap: calc(14 * var(--u)) calc(20 * var(--u));
+      margin-top: calc(14 * var(--u));
+    }
+
+    .t0-lock-pad button {
+      width: calc(64 * var(--u));
+      height: calc(64 * var(--u));
+      border-radius: 50%;
+      border: 0;
+      background: color-mix(in srgb, var(--lock-ink) 22%, transparent);
+      color: var(--lock-ink);
+      font-family: var(--font-sans);
+      font-size: calc(24 * var(--u));
+      font-weight: 400;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .t0-lock-pad button:active { transform: scale(0.93); background: color-mix(in srgb, var(--lock-ink) 38%, transparent); }
+
+    .t0-lock-pad button.t0-lock-pad-action {
+      background: color-mix(in srgb, var(--lock-mm) 72%, var(--lock-ink) 10%);
+      color: #141414;
+    }
+
+    .t0-lock-pad button:disabled { opacity: 0.45; cursor: var(--t0-cursor), default; }
+
+    .t0-lock-emergency {
+      margin-top: calc(18 * var(--u));
+      border: 0;
+      border-radius: 9999px;
+      padding: calc(9 * var(--u)) calc(26 * var(--u));
+      background: var(--lock-ink);
+      color: #141414;
+      font-family: var(--font-sans);
+      font-size: calc(14 * var(--u));
+      font-weight: 500;
+      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
+    }
+
+    @keyframes t0LockShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(calc(-8 * var(--u))); }
+      40% { transform: translateX(calc(8 * var(--u))); }
+      60% { transform: translateX(calc(-6 * var(--u))); }
+      80% { transform: translateX(calc(6 * var(--u))); }
+    }
+
+    .t0-lock-pin.shake { animation: t0LockShake 0.4s ease; }
+
     /* Taskbar Right-Side Android Nav Controls */
     .t0-tb-nav {
       position: absolute;
@@ -610,7 +870,6 @@
       cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
     }
 
-    .t0-qs-ic-edit svg { width: calc(19 * var(--qs)); height: calc(19 * var(--qs)); }
     .t0-qs-ic-settings svg { width: calc(16 * var(--qs)); height: calc(16 * var(--qs)); }
     .t0-qs-ic-power svg { width: calc(18 * var(--qs)); height: calc(18 * var(--qs)); }
     .t0-qs-ic-collapse svg { width: calc(14 * var(--qs)); height: calc(14 * var(--qs)); }
@@ -865,44 +1124,6 @@
     }
 
     .t0-qs-tile.active .sub { color: rgba(255, 255, 255, 0.82); }
-
-    /* Media / bottom controls */
-    .t0-qs-media {
-      display: flex;
-      align-items: stretch;
-      gap: calc(9 * var(--qs));
-      margin-top: calc(10 * var(--qs));
-    }
-
-    .t0-qs-media-btn {
-      flex: 1 1 0;
-      min-width: 0;
-      height: calc(52 * var(--qs));
-      border: 0;
-      border-radius: calc(20 * var(--qs));
-      background: var(--qs-tile);
-      color: var(--qs-ink);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer;
-      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
-    }
-
-    .t0-qs-media-btn.pill { border-radius: calc(26 * var(--qs)); }
-
-    .t0-qs-media-btn.purple,
-    .t0-qs-media-btn.active {
-      background: var(--qs-active);
-      color: #ffffff;
-    }
-
-    .t0-qs-media-btn:active { transform: scale(0.96); }
-
-    .t0-qs-media > .t0-qs-media-btn:nth-child(1) svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
-    .t0-qs-media > .t0-qs-media-btn:nth-child(2) svg { width: calc(22 * var(--qs)); height: calc(22 * var(--qs)); }
-    .t0-qs-media > .t0-qs-media-btn:nth-child(3) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
-    .t0-qs-media > .t0-qs-media-btn:nth-child(4) svg { width: calc(23 * var(--qs)); height: calc(23 * var(--qs)); }
 
     /* Mirrored notifications — the bell shade (never inside Quick Settings). */
     .t0-sys-btn {
@@ -3746,11 +3967,66 @@
       <button class="t0-update-btn" id="t0-update-btn" type="button">Update</button>
       <button class="t0-update-close" id="t0-update-close" type="button" aria-label="Dismiss update notification">&#10005;</button>
     </div>
-    <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-tsushima-live.mp4) -->
+    <!-- Swirling Silk Wallpaper + Live Wallpaper (Default: ghost-of-yotei-live.mp4) -->
     <canvas id="t0-wallpaper" aria-hidden="true"></canvas>
     <div class="t0-desk-marquee" id="t0-desk-marquee" hidden></div>
-    <video id="t0-live-wallpaper" src="/wallpapers/ghost-of-tsushima-live.mp4" autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:block; pointer-events:none;" onerror="this.style.display='none'"></video>
+    <video id="t0-live-wallpaper" src="/wallpapers/ghost-of-yotei-live.mp4" autoplay loop muted playsinline style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:block; pointer-events:none;" onerror="this.style.display='none'"></video>
     <img id="t0-custom-wallpaper" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; display:none; pointer-events:none; -webkit-user-drag:none;" />
+
+    <!-- Pixel-style lock screen (Ctrl+Alt+L or Quick Settings lock button).
+         Background mirrors the active desktop wallpaper; no weather, no
+         bottom shortcut buttons. Swipe up / click the pill to unlock. -->
+    <div class="t0-lock" id="t0-lock" hidden>
+      <video class="t0-lock-video" id="t0-lock-video" autoplay loop muted playsinline></video>
+      <img class="t0-lock-img" id="t0-lock-img" alt="" />
+      <canvas class="t0-lock-canvas" id="t0-lock-canvas"></canvas>
+      <div class="t0-lock-top">
+        <span class="t0-lock-device" id="t0-lock-device">DeX One</span>
+        <span class="t0-lock-battery" id="t0-lock-battery"></span>
+      </div>
+      <div class="t0-lock-clock-wrap">
+        <div class="t0-lock-date" id="t0-lock-date"></div>
+        <div class="t0-lock-clock" aria-label="Current time">
+          <span class="t0-lock-hh" id="t0-lock-hh">12</span>
+          <span class="t0-lock-mm" id="t0-lock-mm">10</span>
+        </div>
+      </div>
+      <button class="t0-lock-power" id="t0-lock-power" type="button" aria-label="Power off" title="Power off">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
+      </button>
+      <div class="t0-lock-bottom">
+        <svg class="t0-lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4.5" y="10" width="15" height="10" rx="2.5"/>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+          <circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/>
+        </svg>
+        <button class="t0-lock-pill" id="t0-lock-pill" type="button" aria-label="Unlock"></button>
+      </div>
+      <div class="t0-lock-pin" id="t0-lock-pin" hidden>
+        <div class="t0-lock-pin-title">Enter your PIN</div>
+        <div class="t0-lock-pin-dots" id="t0-lock-pin-dots" aria-label="PIN entry"></div>
+        <div class="t0-lock-pin-msg" id="t0-lock-pin-msg" role="status"></div>
+        <div class="t0-lock-pad" id="t0-lock-pad">
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="backspace" class="t0-lock-pad-action" aria-label="Delete">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9.5L3 12l6.5 7H21z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/></svg>
+          </button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="submit" class="t0-lock-pad-action" aria-label="Submit PIN">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="m14 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <button class="t0-lock-emergency" id="t0-lock-emergency" type="button">Emergency</button>
+      </div>
+    </div>
 
     <!-- Top Status Bar -->
     <header class="t0-status-bar" id="t0-status-bar">
@@ -3803,14 +4079,6 @@
 
       <div class="t0-qs-head">
         <div class="t0-qs-head-group">
-          <button class="t0-qs-iconbtn t0-qs-ic-edit" type="button" aria-label="Edit tiles">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="3" width="8" height="8" rx="2"/>
-              <rect x="13" y="3" width="8" height="8" rx="2"/>
-              <rect x="3" y="13" width="8" height="8" rx="2"/>
-              <path d="M13.4 20.9l1-3.2 5.1-5.1 2.2 2.2-5.1 5.1-3.2 1z"/>
-            </svg>
-          </button>
           <button class="t0-qs-iconbtn t0-qs-ic-settings" type="button" aria-label="Settings">
             <svg viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.7 3.5c0 .4 0 .8-.1 1.2l2 1.6-1.9 3.3-2.4-1a8.6 8.6 0 0 1-2 1.2l-.4 2.6h-3.8l-.4-2.6a8.6 8.6 0 0 1-2-1.2l-2.4 1-1.9-3.3 2-1.6a9.7 9.7 0 0 1 0-2.4l-2-1.6 1.9-3.3 2.4 1a8.6 8.6 0 0 1 2-1.2l.4-2.6h3.8l.4 2.6a8.6 8.6 0 0 1 2 1.2l2.4-1 1.9 3.3-2 1.6c.1.4.1.8.1 1.2z"/>
@@ -3818,15 +4086,13 @@
           </button>
         </div>
         <div class="t0-qs-head-group right">
+          <button class="t0-qs-iconbtn" id="t0-qs-lock" type="button" aria-label="Lock screen" title="Lock screen (Ctrl+Alt+L)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          </button>
           <button class="t0-qs-iconbtn t0-qs-ic-power" id="t0-qs-quit" type="button" aria-label="Quit DeX One">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
               <path d="M12 3v8"/>
               <path d="M6.3 6.3a8 8 0 1 0 11.4 0"/>
-            </svg>
-          </button>
-          <button class="t0-qs-iconbtn t0-qs-ic-collapse" id="t0-qs-collapse" type="button" aria-label="Collapse">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m6 9 6 6 6-6"/>
             </svg>
           </button>
         </div>
@@ -3889,7 +4155,7 @@
               <circle cx="12" cy="20" r="1.5"/>
             </svg>
           </span>
-          <span class="label"><span>Wi-Fi</span><span class="sub" id="t0-qs-wifi-sub">thurott</span></span>
+          <span class="label"><span>Wi-Fi</span><span class="sub" id="t0-qs-wifi-sub">On</span></span>
         </button>
 
         <button class="t0-qs-tile has-badge" id="t0-qs-bt" type="button" aria-pressed="false">
@@ -3973,6 +4239,18 @@
         <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
           <button id="t0-comp-skip" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:rgba(104,86,126,0.14); color:#1D1B20; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Not Now</button>
           <button id="t0-comp-install" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:var(--accent); color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Install</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Power-off confirmation (above lock screen too: z-600) -->
+    <div id="t0-quit-modal" style="position:absolute; inset:0; z-index:600; display:none; align-items:center; justify-content:center; background:rgba(12,8,24,0.48); backdrop-filter:blur(8px);">
+      <div style="width:calc(270 * var(--u)); padding:calc(16 * var(--u)); border-radius:calc(16 * var(--u)); background:var(--surface); color:var(--on-surface); box-shadow:0 16px 40px rgba(0,0,0,0.32); display:flex; flex-direction:column; gap:calc(10 * var(--u));" role="alertdialog" aria-label="Power off DeX One">
+        <div style="font-size:calc(11 * var(--u)); font-weight:600;">Power off DeX One?</div>
+        <div style="font-size:calc(8.6 * var(--u)); color:var(--on-surface-variant); line-height:1.4;">This closes all app windows and stops the DeX One server.</div>
+        <div style="display:flex; justify-content:flex-end; gap:calc(8 * var(--u)); margin-top:calc(4 * var(--u));">
+          <button id="t0-quit-cancel" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(12 * var(--u)); background:var(--surface-variant); color:var(--on-surface); font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Cancel</button>
+          <button id="t0-quit-confirm" type="button" style="border:none; border-radius:9999px; padding:calc(6 * var(--u)) calc(14 * var(--u)); background:#C62828; color:#FFFFFF; font-family:var(--font-sans); font-size:calc(8.4 * var(--u)); font-weight:600; cursor:inherit;">Power off</button>
         </div>
       </div>
     </div>
@@ -5352,11 +5630,13 @@
       let companionPromptedFor = null;
       let lastWpMtime = 0;
       let wifiEnabled = true;
+      let wifiSsid = null;
       let dataEnabled = true;
       let btEnabled = false;
       let hotspotEnabled = false;
       let darkTheme = false;
       let darkThemePreferenceSaved = false;
+      let themePushDone = false;
       try {
         const savedDark = localStorage.getItem('t0_dark_theme');
         if (savedDark !== null) { darkThemePreferenceSaved = true; darkTheme = savedDark === '1'; }
@@ -5757,6 +6037,267 @@
         }
       }
 
+      // Pixel-style lock screen: mirrors the active desktop wallpaper.
+      const lockEl = document.getElementById('t0-lock');
+      let lockClockTimer = null;
+      let lockSilkRaf = null;
+      let lockSwipeY = null;
+
+      function syncLockClock() {
+        const now = new Date();
+        const hh = document.getElementById('t0-lock-hh');
+        const mm = document.getElementById('t0-lock-mm');
+        const date = document.getElementById('t0-lock-date');
+        if (hh) hh.textContent = String(now.getHours() % 12 || 12).padStart(2, '0');
+        if (mm) mm.textContent = String(now.getMinutes()).padStart(2, '0');
+        if (date) date.textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+      }
+
+      // Pick clock colors from the wallpaper region behind the clock:
+      // luminance decides ink (dark on bright art, white on dark art) and
+      // the minutes take a vivid version of the art's dominant hue.
+      function updateLockColors() {
+        if (!lockEl || lockEl.hidden) return;
+        const lv = document.getElementById('t0-lock-video');
+        const im = document.getElementById('t0-lock-img');
+        const cv = document.getElementById('t0-lock-canvas');
+        let srcEl = null;
+        if (lv && lv.style.display !== 'none' && lv.readyState >= 2) srcEl = lv;
+        else if (im && im.style.display !== 'none' && im.complete && im.naturalWidth) srcEl = im;
+        else if (cv && cv.style.display !== 'none') srcEl = cv;
+        if (!srcEl) return;
+        try {
+          const c = document.createElement('canvas');
+          c.width = 48; c.height = 27;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(srcEl, 0, 0, 48, 27);
+          const data = ctx.getImageData(15, 5, 18, 17).data;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+          if (!n) return;
+          r /= n; g /= n; b /= n;
+          const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, d = max - min;
+          let h = 0.13;
+          if (d > 0.02) {
+            const rn = r / 255, gn = g / 255, bn = b / 255;
+            if (max === rn) h = (((gn - bn) / d) % 6 + 6) % 6 / 6;
+            else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+            else h = ((rn - gn) / d + 4) / 6;
+          }
+          const sat = d === 0 ? 0 : (max - min) / (1 - Math.abs(2 * ((max + min) / 2) - 1) || 1);
+          const lightBg = lum > 0.55;
+          const mm = lightBg
+            ? `hsl(${Math.round(h * 360)} ${Math.round(Math.max(sat, 0.6) * 100)}% 38%)`
+            : `hsl(${Math.round(h * 360)} ${Math.round(Math.max(sat, 0.75) * 100)}% 68%)`;
+          lockEl.style.setProperty('--lock-ink', lightBg ? '#20242B' : '#FFFFFF');
+          lockEl.style.setProperty('--lock-hh', lightBg ? '#20242B' : '#FFF8EE');
+          lockEl.style.setProperty('--lock-mm', mm);
+        } catch {}
+      }
+
+      function syncLockWallpaper() {
+        const liveEl = document.getElementById('t0-live-wallpaper');
+        const wpEl = document.getElementById('t0-custom-wallpaper');
+        const silkEl = document.getElementById('t0-wallpaper');
+        const lv = document.getElementById('t0-lock-video');
+        const im = document.getElementById('t0-lock-img');
+        const cv = document.getElementById('t0-lock-canvas');
+        if (!lv || !im || !cv) return;
+        lv.style.display = 'none';
+        im.style.display = 'none';
+        cv.style.display = 'none';
+        if (liveEl && liveEl.style.display !== 'none' && liveEl.getAttribute('src')) {
+          if (lv.getAttribute('src') !== liveEl.getAttribute('src')) lv.src = liveEl.getAttribute('src');
+          lv.style.display = 'block';
+          const p = lv.play();
+          if (p && p.catch) p.catch(() => {});
+        } else if (wpEl && wpEl.style.display !== 'none' && wpEl.getAttribute('src')) {
+          im.onload = () => { im.style.display = 'block'; };
+          im.onerror = () => { im.style.display = 'none'; };
+          im.src = wpEl.getAttribute('src');
+          if (im.complete && im.naturalWidth) im.style.display = 'block';
+        } else if (silkEl) {
+          cv.width = lockEl.clientWidth || silkEl.width;
+          cv.height = lockEl.clientHeight || silkEl.height;
+          cv.style.display = 'block';
+          const ctx = cv.getContext('2d');
+          const copySilk = () => {
+            if (!lockEl || lockEl.hidden) return;
+            try { ctx.drawImage(silkEl, 0, 0, cv.width, cv.height); } catch {}
+            lockSilkRaf = requestAnimationFrame(copySilk);
+          };
+          copySilk();
+        }
+      }
+
+      function lockScreen() {
+        if (!lockEl || !lockEl.hidden) return;
+        const dev = document.getElementById('t0-lock-device');
+        if (dev) dev.textContent = (activeDevice && activeDevice.model) || 'DeX One';
+        const bat = document.getElementById('t0-lock-battery');
+        if (bat) bat.textContent = batEl && batEl.textContent ? `${batEl.textContent}%` : '';
+        syncLockClock();
+        lockEl.hidden = false;
+        syncLockWallpaper();
+        updateLockColors();
+        setTimeout(updateLockColors, 400);
+        setTimeout(updateLockColors, 1200);
+        if (lockClockTimer) clearInterval(lockClockTimer);
+        lockClockTimer = setInterval(syncLockClock, 1000);
+      }
+
+      let lockPinRequired = false;
+      let lockPinEntry = '';
+      const isPinShown = () => {
+        const pinEl = document.getElementById('t0-lock-pin');
+        return Boolean(pinEl && !pinEl.hidden);
+      };
+      function renderPinDots() {
+        const dots = document.getElementById('t0-lock-pin-dots');
+        if (!dots) return;
+        dots.innerHTML = '';
+        for (let i = 0; i < lockPinEntry.length; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'dot filled';
+          dots.appendChild(dot);
+        }
+        if (!lockPinEntry.length) {
+          const dot = document.createElement('span');
+          dot.className = 'dot';
+          dots.appendChild(dot);
+        }
+      }
+      function setPinMessage(text) {
+        const msg = document.getElementById('t0-lock-pin-msg');
+        if (msg) msg.textContent = text || '';
+      }
+      function showPinPad() {
+        const pinEl = document.getElementById('t0-lock-pin');
+        if (!pinEl) return;
+        if (lockEl) lockEl.classList.add('pin-mode');
+        lockPinEntry = '';
+        renderPinDots();
+        setPinMessage('');
+        pinEl.hidden = false;
+      }
+      function hidePinPad() {
+        const pinEl = document.getElementById('t0-lock-pin');
+        if (pinEl) pinEl.hidden = true;
+        if (lockEl) lockEl.classList.remove('pin-mode');
+        lockPinEntry = '';
+      }
+      async function submitPin() {
+        const pinEl = document.getElementById('t0-lock-pin');
+        if (!pinEl || lockPinEntry.length < 4) return;
+        const pad = document.getElementById('t0-lock-pad');
+        if (pad) pad.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        let data = null;
+        try {
+          const res = await fetch('/api/lock_verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ serial: activeDevice && activeDevice.serial, pin: lockPinEntry }),
+          });
+          data = await res.json().catch(() => null);
+        } catch {}
+        if (pad) pad.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+        if (data && data.ok) {
+          hidePinPad();
+          unlockScreen();
+          return;
+        }
+        lockPinEntry = '';
+        renderPinDots();
+        pinEl.classList.remove('shake');
+        void pinEl.offsetWidth;
+        pinEl.classList.add('shake');
+        setPinMessage(data && data.throttled
+          ? `Too many attempts — try again in ${data.retry_after || 30}s`
+          : 'Incorrect PIN');
+      }
+      function requestUnlock() {
+        if (!isLocked()) return;
+        if (lockPinRequired && isHttpBackend && activeDevice) {
+          if (!isPinShown()) showPinPad();
+          return;
+        }
+        unlockScreen();
+      }
+
+      function unlockScreen() {
+        if (!lockEl || lockEl.hidden || lockEl.classList.contains('unlocking')) return;
+        hidePinPad();
+        lockEl.classList.add('unlocking');
+        setTimeout(() => {
+          lockEl.hidden = true;
+          lockEl.classList.remove('unlocking');
+          if (lockClockTimer) { clearInterval(lockClockTimer); lockClockTimer = null; }
+          if (lockSilkRaf) { cancelAnimationFrame(lockSilkRaf); lockSilkRaf = null; }
+          const lv = document.getElementById('t0-lock-video');
+          if (lv) { try { lv.pause(); } catch {} }
+        }, 480);
+      }
+
+      const isLocked = () => Boolean(lockEl && !lockEl.hidden);
+      document.getElementById('t0-qs-lock')?.addEventListener('click', () => {
+        setShadeOpen(false);
+        lockScreen();
+      });
+      document.getElementById('t0-lock-pill')?.addEventListener('click', () => requestUnlock());
+      document.getElementById('t0-lock-pad')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-key]');
+        if (!btn || btn.disabled) return;
+        const key = btn.dataset.key;
+        if (key === 'backspace') {
+          lockPinEntry = lockPinEntry.slice(0, -1);
+        } else if (key === 'submit') {
+          submitPin();
+          return;
+        } else if (/^\d$/.test(key) && lockPinEntry.length < 12) {
+          lockPinEntry += key;
+          setPinMessage('');
+        } else {
+          return;
+        }
+        renderPinDots();
+      });
+      document.getElementById('t0-lock-emergency')?.addEventListener('click', () => {
+        setPinMessage('Use your phone to make emergency calls');
+      });
+      document.getElementById('t0-lock-power')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        document.getElementById('t0-qs-quit')?.click();
+      });
+      if (lockEl) {
+        lockEl.addEventListener('pointerdown', (e) => { lockSwipeY = e.clientY; });
+        lockEl.addEventListener('pointerup', (e) => {
+          const dy = lockSwipeY === null ? 0 : lockSwipeY - e.clientY;
+          lockSwipeY = null;
+          if (dy > 50 || e.target.closest('.t0-lock-icon')) requestUnlock();
+        });
+        lockEl.addEventListener('pointercancel', () => { lockSwipeY = null; });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (isPinShown()) {
+          if (e.key === 'Escape') { hidePinPad(); return; }
+          if (e.key === 'Backspace') { lockPinEntry = lockPinEntry.slice(0, -1); renderPinDots(); }
+          else if (e.key === 'Enter') { submitPin(); }
+          else if (/^\d$/.test(e.key) && lockPinEntry.length < 12) {
+            lockPinEntry += e.key;
+            setPinMessage('');
+            renderPinDots();
+          }
+          return;
+        }
+        if (e.ctrlKey && e.altKey && (e.key === 'l' || e.key === 'L')) {
+          e.preventDefault();
+          if (isLocked()) requestUnlock(); else lockScreen();
+        } else if (isLocked() && (e.key === 'Escape' || e.key === 'Enter')) {
+          requestUnlock();
+        }
+      });
+
       if (notifBtn) {
         notifBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -5821,39 +6362,74 @@
       function toggleDarkTheme() {
         darkTheme = !darkTheme;
         darkThemePreferenceSaved = true;
+        themePushDone = false;
         setDarkUi(darkTheme);
         try { localStorage.setItem('t0_dark_theme', darkTheme ? '1' : '0'); } catch {}
         saveDesktopSettings({ dark: darkTheme });
         if (activeDevice && hasBackend) bridgeInvoke('adb_theme', { serial: activeDevice.serial, dark: darkTheme }).catch(() => {});
       }
 
+      let volDragging = false;
       function setVolumeFill(value) {
-        const pct = Math.max(0, Math.min(100, (Number(value) / 15) * 100));
+        const max = Number(qsVolSlider && qsVolSlider.max) || 15;
+        const pct = Math.max(0, Math.min(100, (Number(value) / max) * 100));
         if (qsVolTrack) qsVolTrack.style.setProperty('--pct', `${pct}%`);
       }
 
+      const renderWifiTile = () => {
+        if (qsWifiBtn) qsWifiBtn.setAttribute('aria-pressed', String(wifiEnabled));
+        if (qsWifiSub) qsWifiSub.textContent = wifiEnabled ? (wifiSsid || 'On') : 'Off';
+        const wifiIco = document.getElementById('t0-wifi-ico');
+        if (wifiIco) wifiIco.style.opacity = wifiEnabled ? '1' : '0.35';
+      };
+      // Toggles are optimistic, then confirmed by the server's readback and
+      // a fresh poll — the poll (not the click) is the source of truth.
       if (qsWifiBtn) {
-        qsWifiBtn.onclick = () => {
-          wifiEnabled = !wifiEnabled;
-          qsWifiBtn.setAttribute('aria-pressed', String(wifiEnabled));
-          if (qsWifiSub) qsWifiSub.textContent = wifiEnabled ? 'thurott' : 'Off';
-          const wifiIco = document.getElementById('t0-wifi-ico');
-          if (wifiIco) wifiIco.style.opacity = wifiEnabled ? '1' : '0.35';
-          if (activeDevice && hasBackend) bridgeInvoke('adb_wifi', { serial: activeDevice.serial, enabled: wifiEnabled }).catch(() => {});
+        qsWifiBtn.onclick = async () => {
+          if (!activeDevice || !hasBackend || qsWifiBtn.disabled) return;
+          const want = !wifiEnabled;
+          wifiEnabled = want;
+          renderWifiTile();
+          qsWifiBtn.disabled = true;
+          try {
+            const res = await bridgeInvoke('adb_wifi', { serial: activeDevice.serial, enabled: want });
+            if (res && typeof res.enabled === 'boolean') wifiEnabled = Boolean(res.enabled);
+          } catch {}
+          qsWifiBtn.disabled = false;
+          renderWifiTile();
+          pollAdbDevice();
         };
       }
       if (qsBtBtn) {
-        qsBtBtn.onclick = () => {
-          btEnabled = !btEnabled;
+        qsBtBtn.onclick = async () => {
+          if (!activeDevice || !hasBackend || qsBtBtn.disabled) return;
+          const want = !btEnabled;
+          btEnabled = want;
           qsBtBtn.setAttribute('aria-pressed', String(btEnabled));
-          if (activeDevice && hasBackend) bridgeInvoke('adb_bluetooth', { serial: activeDevice.serial, enabled: btEnabled }).catch(() => {});
+          qsBtBtn.disabled = true;
+          try {
+            const res = await bridgeInvoke('adb_bluetooth', { serial: activeDevice.serial, enabled: want });
+            if (res && typeof res.enabled === 'boolean') btEnabled = Boolean(res.enabled);
+          } catch {}
+          qsBtBtn.disabled = false;
+          qsBtBtn.setAttribute('aria-pressed', String(btEnabled));
+          pollAdbDevice();
         };
       }
       if (qsDataBtn) {
-        qsDataBtn.onclick = () => {
-          dataEnabled = !dataEnabled;
+        qsDataBtn.onclick = async () => {
+          if (!activeDevice || !hasBackend || qsDataBtn.disabled) return;
+          const want = !dataEnabled;
+          dataEnabled = want;
           renderDataTile(dataEnabled, dataLabel);
-          if (activeDevice && hasBackend) bridgeInvoke('adb_data', { serial: activeDevice.serial, enabled: dataEnabled }).catch(() => {});
+          qsDataBtn.disabled = true;
+          try {
+            const res = await bridgeInvoke('adb_data', { serial: activeDevice.serial, enabled: want });
+            if (res && typeof res.enabled === 'boolean') dataEnabled = Boolean(res.enabled);
+          } catch {}
+          qsDataBtn.disabled = false;
+          renderDataTile(dataEnabled, dataLabel);
+          pollAdbDevice();
         };
       }
       if (qsHotspotBtn) {
@@ -5883,19 +6459,35 @@
 
       if (qsVolSlider) {
         setVolumeFill(qsVolSlider.value);
+        let volSendTimer = null;
+        const sendVolume = (val) => {
+          if (activeDevice && hasBackend) {
+            bridgeInvoke('adb_volume', { serial: activeDevice.serial, level: Number(val) }).catch(() => {});
+          }
+        };
+        qsVolSlider.addEventListener('pointerdown', () => { volDragging = true; });
+        window.addEventListener('pointerup', () => { volDragging = false; });
         qsVolSlider.addEventListener('input', (e) => {
           const val = e.target.value;
           setVolumeFill(val);
           if (qsVolVal) qsVolVal.textContent = val;
-          if (activeDevice && hasBackend) bridgeInvoke('adb_volume', { serial: activeDevice.serial, level: Number(val) }).catch(() => {});
+          // Stepping keyevents per input event would flood ADB while
+          // dragging; debounce sends and flush on release (change).
+          if (volSendTimer) clearTimeout(volSendTimer);
+          volSendTimer = setTimeout(() => sendVolume(val), 150);
+        });
+        qsVolSlider.addEventListener('change', (e) => {
+          if (volSendTimer) { clearTimeout(volSendTimer); volSendTimer = null; }
+          sendVolume(e.target.value);
+          pollAdbDevice();
         });
       }
       document.getElementById('t0-qs-mute')?.addEventListener('click', () => {
-        if (activeDevice && hasBackend) bridgeInvoke('adb_volume', { serial: activeDevice.serial, action: 'mute' }).catch(() => {});
-      });
-
-      document.getElementById('t0-qs-collapse')?.addEventListener('click', () => {
-        setShadeOpen(false);
+        if (activeDevice && hasBackend) {
+          bridgeInvoke('adb_volume', { serial: activeDevice.serial, action: 'mute' })
+            .catch(() => {})
+            .finally(() => pollAdbDevice());
+        }
       });
 
       // The gear in Quick Settings opens the One Settings app (PC-only).
@@ -5978,7 +6570,20 @@
         }
       }
 
-      document.getElementById('t0-qs-quit').addEventListener('click', async () => {
+      const quitModal = document.getElementById('t0-quit-modal');
+      const showQuitConfirm = () => {
+        if (quitModal) quitModal.style.display = 'flex';
+      };
+      const hideQuitConfirm = () => {
+        if (quitModal) quitModal.style.display = 'none';
+      };
+      document.getElementById('t0-qs-quit').addEventListener('click', () => showQuitConfirm());
+      document.getElementById('t0-quit-cancel')?.addEventListener('click', () => hideQuitConfirm());
+      quitModal?.addEventListener('click', (e) => {
+        if (e.target === quitModal) hideQuitConfirm();
+      });
+      document.getElementById('t0-quit-confirm')?.addEventListener('click', async () => {
+        hideQuitConfirm();
         if (isHttpBackend) {
           try { await fetch('/api/quit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch {}
         }
@@ -7336,7 +7941,7 @@
       // locally only, so a choice saved on the server still wins on load.
       let savedWallpaperChoice = readWallpaperChoice();
       if (!savedWallpaperChoice || !savedWallpaperChoice.mode) {
-        savedWallpaperChoice = { mode: 'live', live: 'ghost-of-tsushima-live.mp4' };
+        savedWallpaperChoice = { mode: 'live', live: 'ghost-of-yotei-live.mp4' };
         saveWallpaperChoice(savedWallpaperChoice);
       }
       if (savedWallpaperChoice.mode && savedWallpaperChoice.mode !== 'companion') {
@@ -7550,7 +8155,7 @@
                       </span>
                     </div>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.1</span></span>
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.2</span></span>
                       <button class="t0-set-mini" type="button" data-ref="update-install" hidden>Update</button>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
@@ -8384,6 +8989,7 @@
             }
           });
           win._sendKey = (keycode) => sendWs({ type: 'key', keycode });
+          win._sendText = (text) => { for (const ch of String(text)) sendWs({ type: 'text', text: ch }); };
         }
 
         // ============================================================
@@ -8781,6 +9387,9 @@
         const wait = Math.max(0, 1000 - (Date.now() - splashStartAt));
         setTimeout(() => {
           el.classList.add('hide');
+          // Boot into the lock screen; the splash (z-1000) fades out above
+          // it (z-500), revealing the locked desktop underneath.
+          if (typeof lockScreen === 'function') lockScreen();
           setTimeout(() => el.remove(), 650);
         }, wait);
       }
@@ -8789,7 +9398,7 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.4.1'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.4.2'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
       let lastUpdateAvailable = false;
       let lastUpdateAssetUrl = null;
@@ -8920,7 +9529,21 @@
       setTimeout(() => checkForUpdates(false), 4000);
       setInterval(() => checkForUpdates(false), 6 * 3600 * 1000);
 
+      let pollInFlight = false;
       async function pollAdbDevice() {
+        // Status polls do several ADB round-trips and can outlast the 4s
+        // interval; overlapping polls race and stale results overwrite
+        // fresher toggle state. One poll at a time, always.
+        if (!hasBackend || pollInFlight) return;
+        pollInFlight = true;
+        try {
+          await pollAdbDeviceInner();
+        } finally {
+          pollInFlight = false;
+        }
+      }
+
+      async function pollAdbDeviceInner() {
         if (!hasBackend) return;
         try {
           const devices = await bridgeInvoke('adb_list_devices');
@@ -8946,14 +9569,15 @@
 
           if (bat && typeof bat.level === 'number') batEl.textContent = String(bat.level);
           if (th && typeof th.dark === 'boolean') {
-            if (darkThemePreferenceSaved) {
-              // A saved desktop preference wins over the phone's current
-              // uimode; push it to the phone instead of overwriting the
-              // desktop choice the user made in One Settings.
+            if (darkThemePreferenceSaved && !themePushDone) {
+              // Push the saved desktop choice to the phone once (e.g. on
+              // startup or right after a toggle), then let the phone be the
+              // source of truth instead of fighting on-phone changes forever.
+              themePushDone = true;
               if (th.dark !== darkTheme && hasBackend) {
                 bridgeInvoke('adb_theme', { serial: ready.serial, dark: darkTheme }).catch(() => {});
               }
-            } else {
+            } else if (th.dark !== darkTheme) {
               darkTheme = th.dark;
               setDarkUi(darkTheme);
             }
@@ -8967,13 +9591,22 @@
             renderDataTile(dataEnabled, dataLabel);
             renderHotspotTile(hotspotEnabled);
             renderCellular(st);
-            if (qsWifiBtn) {
-              qsWifiBtn.setAttribute('aria-pressed', String(wifiEnabled));
-              if (qsWifiSub) qsWifiSub.textContent = wifiEnabled ? 'thurott' : 'Off';
-            }
+            wifiSsid = st.wifi_ssid || null;
+            lockPinRequired = st.lock_type === 'PIN';
+            renderWifiTile();
             const wifiIco = document.getElementById('t0-wifi-ico');
             if (wifiIco) wifiIco.style.opacity = wifiEnabled ? '1' : '0.35';
             if (qsBtBtn) qsBtBtn.setAttribute('aria-pressed', String(btEnabled));
+            // Keep the volume slider glued to the phone's actual media volume
+            // (unless the user is dragging it right now).
+            if (qsVolSlider && typeof st.volume === 'number') {
+              if (typeof st.volume_max === 'number' && st.volume_max > 0) qsVolSlider.max = String(st.volume_max);
+              if (!volDragging) {
+                qsVolSlider.value = String(st.volume);
+                setVolumeFill(st.volume);
+                if (qsVolVal) qsVolVal.textContent = String(st.volume);
+              }
+            }
           }
 
           try {

@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.4.1"
+APP_VERSION = "1.4.2"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -425,7 +425,13 @@ def get_hotspot_state(serial):
     if idx == -1:
         return None
     block = text[idx:].split("Hardware offload")[0]
-    return "TetheredState" in block
+    # Only Wi-Fi AP interfaces count: USB (usb0/rndis) and Bluetooth tethering
+    # also report TetheredState and produced false "hotspot on" readings.
+    for line in block.splitlines():
+        m = re.match(r"\s*(\w+)\s*-\s*(\w+)", line)
+        if m and m.group(2) == "TetheredState" and re.match(r"(wlan\d+|ap\d+|swlan\d+|softap\w*)$", m.group(1)):
+            return True
+    return False
 
 
 def _tap_hotspot_qs_tile(serial):
@@ -567,6 +573,57 @@ def set_hotspot(serial, enabled):
     }
 
 
+_LOCK_TYPE_CACHE = {}
+_LOCK_VERIFY_FAILS = {}
+
+
+def phone_lock_type(serial):
+    """Credential type on the phone: PIN / PASSWORD / PATTERN / NONE / None."""
+    now = time.time()
+    cached = _LOCK_TYPE_CACHE.get(serial)
+    if cached and now - cached[0] < 15:
+        return cached[1]
+    kind = None
+    try:
+        out = run_adb(["-s", serial, "shell", "dumpsys", "lock_settings"], timeout=8).stdout or ""
+        m = re.search(r"CredentialType:\s*(\w+)", out)
+        if m:
+            kind = m.group(1).upper()
+            if kind in ("NONE", "NO_LOCK", "DISABLED"):
+                kind = "NONE"
+    except Exception:
+        pass
+    _LOCK_TYPE_CACHE[serial] = (now, kind)
+    return kind
+
+
+def verify_phone_pin(serial, pin):
+    """Verify a PIN against the phone without changing it: setting the same
+    PIN with --old <candidate> only succeeds when the candidate is correct.
+    Rate-limited server-side (the phone's Gatekeeper throttles too)."""
+    if not re.fullmatch(r"\d{4,12}", str(pin or "")):
+        return {"ok": False, "error": "invalid-pin-format"}
+    now = time.time()
+    fails, locked_until = _LOCK_VERIFY_FAILS.get(serial, (0, 0))
+    if now < locked_until:
+        return {"ok": False, "throttled": True, "retry_after": int(locked_until - now)}
+    try:
+        res = run_adb(["-s", serial, "shell", "cmd", "lock_settings", "set-pin",
+                       "--old", str(pin), str(pin)], timeout=15)
+        out = ((res.stdout or "") + (res.stderr or "")).lower()
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    if "didn't match" in out or "incorrect" in out or res.returncode != 0:
+        fails += 1
+        if fails >= 5:
+            _LOCK_VERIFY_FAILS[serial] = (0, now + 30)
+            return {"ok": False, "throttled": True, "retry_after": 30}
+        _LOCK_VERIFY_FAILS[serial] = (fails, 0)
+        return {"ok": False, "attempts_left": 5 - fails}
+    _LOCK_VERIFY_FAILS.pop(serial, None)
+    return {"ok": True}
+
+
 def notification_access_enabled(serial):
     try:
         res = run_adb(
@@ -597,6 +654,124 @@ def set_notification_access(serial, enabled):
     return False
 
 
+_VOLUME_CACHE = {}
+
+
+_SVC_SWITCHES = {
+    "wifi": (("svc", "wifi"), "wifi_on"),
+    "data": (("svc", "data"), "mobile_data"),
+    "bluetooth": (("svc", "bluetooth"), "bluetooth_on"),
+}
+
+
+def _switch_on(serial, key):
+    try:
+        res = run_adb(["-s", serial, "shell", "settings", "get", "global", key], timeout=5)
+        return (res.stdout or "").strip() not in ("0", "", "null")
+    except Exception:
+        return None
+
+
+def set_svc_switch(serial, kind, enabled):
+    """Toggle wifi/data/bluetooth, then read back what the phone actually
+    reached (svc can silently no-op on some builds — notably `svc data`,
+    which does nothing on many devices; the global setting is reliable)."""
+    argv, key = _SVC_SWITCHES[kind]
+    if kind == "data":
+        run_adb(["-s", serial, "shell", "settings", "put", "global", "mobile_data",
+                 "1" if enabled else "0"], timeout=10)
+    else:
+        run_adb(["-s", serial, "shell", *argv, "enable" if enabled else "disable"], timeout=10)
+    actual = None
+    for _ in range(6):
+        if kind == "wifi":
+            # wifi_on stays 1 while the hotspot AP owns the radio; the
+            # client state is what the tile must show.
+            actual = get_wifi_info(serial, force=True)[0]
+        else:
+            actual = _switch_on(serial, key)
+        if actual is not None and actual == enabled:
+            break
+        time.sleep(0.5)
+    return {"ok": actual == enabled, "enabled": bool(actual)}
+
+
+def set_media_volume(serial, level):
+    """Set STREAM_MUSIC volume by stepping volume keyevents to the target.
+    (`cmd media_session volume --set` reports success but does not move the
+    stream level on many builds; keyevents always take effect.)"""
+    limit = get_media_volume(serial, force=True)[1] or 15
+    target = max(0, min(limit, int(level)))
+    current = get_media_volume(serial, force=True)[0]
+    if current is None:
+        return {"ok": False, "enabled": False, "level": None, "max": limit}
+    diff = target - current
+    if diff:
+        code = "24" if diff > 0 else "25"
+        for _ in range(abs(diff)):
+            run_adb(["-s", serial, "shell", "input", "keyevent", code], timeout=5)
+            time.sleep(0.12)
+    actual = get_media_volume(serial, force=True)[0]
+    return {"ok": actual == target, "level": actual, "max": limit}
+
+
+def get_media_volume(serial, force=False):
+    """(level, max) for STREAM_MUSIC, short-cached like the cellular state."""
+    now = time.time()
+    cached = _VOLUME_CACHE.get(serial)
+    if cached and not force and now - cached[0] < 3:
+        return cached[1]
+    level, maximum = None, 15
+    try:
+        out = run_adb(["-s", serial, "shell", "cmd", "media_session", "volume", "--stream", "3", "--get"],
+                      timeout=6).stdout or ""
+        m = re.search(r"volume is (\d+) in range \[0\.\.(\d+)\]", out)
+        if m:
+            level, maximum = int(m.group(1)), int(m.group(2))
+    except Exception:
+        pass
+    result = (level, maximum)
+    _VOLUME_CACHE[serial] = (now, result)
+    return result
+
+
+_WIFI_INFO_CACHE = {}
+
+
+def get_wifi_info(serial, force=False):
+    """(client_enabled, ssid) from `cmd wifi status`.
+
+    The wifi_on setting stays 1 while the hotspot AP owns the radio, so it
+    cannot distinguish AP mode from a live client — the status command can
+    ("Wifi is disabled" while the AP runs)."""
+    now = time.time()
+    cached = _WIFI_INFO_CACHE.get(serial)
+    if cached and not force and now - cached[0] < 3:
+        return cached[1]
+    enabled, ssid = None, None
+    try:
+        out = run_adb(["-s", serial, "shell", "cmd", "wifi", "status"], timeout=6).stdout or ""
+        low = out.lower()
+        if "wifi is disabled" in low:
+            enabled = False
+        elif "wifi is enabled" in low:
+            enabled = True
+            if "not connected" not in low:
+                m = re.search(r'connected to\s+"([^"]+)"', out) or re.search(r'SSID:\s*"?([^"\n,]+)"?', out)
+                if m and m.group(1).strip() not in ("", "<unknown ssid>"):
+                    ssid = m.group(1).strip()
+    except Exception:
+        pass
+    result = (enabled, ssid)
+    _WIFI_INFO_CACHE[serial] = (now, result)
+    return result
+
+
+def get_wifi_ssid(serial):
+    """Connected Wi-Fi SSID (shell can read it), or None when not connected."""
+    return get_wifi_info(serial)[1]
+
+
 def get_device_status(serial):
     """Enabled/connected switches straight from ADB (works without the companion)."""
     cmd = (
@@ -610,13 +785,19 @@ def get_device_status(serial):
     data = "D=1" in out
     bt = "B=1" in out or "B=2" in out
     cell = get_cellular_state(serial)
+    vol_level, vol_max = get_media_volume(serial)
+    client_enabled, client_ssid = get_wifi_info(serial)
     return {
-        "wifi": wifi,
+        "wifi": wifi if client_enabled is None else client_enabled,
+        "wifi_ssid": client_ssid if client_enabled else None,
         "data": data,
         "bluetooth": bt,
         "hotspot": bool(get_hotspot_state(serial)),
         "signal": cell["signal"],
         "network": cell["network"],
+        "volume": vol_level,
+        "volume_max": vol_max,
+        "lock_type": phone_lock_type(serial),
         "source": "adb",
     }
 
@@ -644,8 +825,11 @@ def get_companion_state(serial):
         # service (via ADB) stays the source of truth for that one switch.
         adb_hotspot = get_hotspot_state(serial)
         cell = get_cellular_state(serial)
+        vol_level, vol_max = get_media_volume(serial)
+        client_enabled, client_ssid = get_wifi_info(serial)
         return {
-            "wifi": bool(comp.get("wifi")),
+            "wifi": bool(comp.get("wifi")) if client_enabled is None else client_enabled,
+            "wifi_ssid": client_ssid if client_enabled else None,
             "data": bool(comp.get("data")),
             "data_connected": bool(comp.get("data_connected")),
             "data_label": str(comp.get("data_label") or ""),
@@ -655,6 +839,9 @@ def get_companion_state(serial):
             "notifications": int(comp.get("notifications") or 0),
             "signal": cell["signal"],
             "network": cell["network"],
+            "volume": vol_level,
+            "volume_max": vol_max,
+            "lock_type": phone_lock_type(serial),
             "source": "companion",
         }
     state = get_device_status(serial)
@@ -2055,20 +2242,26 @@ class DexHandler(SimpleHTTPRequestHandler):
 
         if parsed.path == "/api/wifi" and serial:
             enabled = bool(payload.get("enabled", True))
-            run_adb(["-s", serial, "shell", "svc", "wifi", "enable" if enabled else "disable"])
-            self._send_json({"ok": True, "enabled": enabled})
+            try:
+                self._send_json(set_svc_switch(serial, "wifi", enabled))
+            except Exception as e:
+                self._send_json({"ok": False, "enabled": enabled, "error": str(e)}, 500)
             return
 
         if parsed.path == "/api/data" and serial:
             enabled = bool(payload.get("enabled", True))
-            run_adb(["-s", serial, "shell", "svc", "data", "enable" if enabled else "disable"])
-            self._send_json({"ok": True, "enabled": enabled})
+            try:
+                self._send_json(set_svc_switch(serial, "data", enabled))
+            except Exception as e:
+                self._send_json({"ok": False, "enabled": enabled, "error": str(e)}, 500)
             return
 
         if parsed.path == "/api/bluetooth" and serial:
             enabled = bool(payload.get("enabled", True))
-            run_adb(["-s", serial, "shell", "svc", "bluetooth", "enable" if enabled else "disable"])
-            self._send_json({"ok": True, "enabled": enabled})
+            try:
+                self._send_json(set_svc_switch(serial, "bluetooth", enabled))
+            except Exception as e:
+                self._send_json({"ok": False, "enabled": enabled, "error": str(e)}, 500)
             return
 
         if parsed.path == "/api/hotspot" and serial:
@@ -2077,6 +2270,13 @@ class DexHandler(SimpleHTTPRequestHandler):
                 self._send_json(set_hotspot(serial, enabled))
             except Exception as e:
                 self._send_json({"ok": False, "enabled": False, "error": str(e)}, 500)
+            return
+
+        if parsed.path == "/api/lock_verify" and serial:
+            try:
+                self._send_json(verify_phone_pin(serial, str(payload.get("pin") or "")))
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, 500)
             return
 
         if parsed.path == "/api/notification_access" and serial:
@@ -2097,11 +2297,10 @@ class DexHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/volume" and serial:
             action = payload.get("action", "up")
             if "level" in payload:
-                lvl = max(0, min(15, int(payload["level"])))
-                run_adb(["-s", serial, "shell", f"cmd media_session volume --stream 3 --set {lvl}"])
-            else:
-                code = {"up": 24, "down": 25, "mute": 164}.get(action, 24)
-                run_adb(["-s", serial, "shell", "input", "keyevent", str(code)])
+                self._send_json(set_media_volume(serial, int(payload["level"])))
+                return
+            code = {"up": 24, "down": 25, "mute": 164}.get(action, 24)
+            run_adb(["-s", serial, "shell", "input", "keyevent", str(code)])
             self._send_json({"ok": True})
             return
 
