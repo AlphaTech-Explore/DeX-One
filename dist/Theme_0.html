@@ -142,6 +142,46 @@
       outline: none !important;
     }
 
+    /* One Keys editor: dark neon gamer UI, responsive via container queries */
+    .ok-wrap { container-type: inline-size; display: flex; flex-direction: column; gap: calc(14 * var(--u)); color: #E8EAF2; }
+    .ok-hero { display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); border-radius: calc(20 * var(--u)); background: linear-gradient(100deg, #7C3AED 0%, #4F46E5 55%, #06B6D4 115%); box-shadow: 0 calc(6 * var(--u)) calc(20 * var(--u)) rgba(124, 58, 237, 0.35); }
+    .ok-hero-ico { width: calc(44 * var(--u)); height: calc(44 * var(--u)); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+    .ok-hero-ico svg { width: 100%; height: 100%; }
+    .ok-hero-txt { flex: 1; min-width: 0; }
+    .ok-hero-title { font-size: calc(19 * var(--u)); font-weight: 800; letter-spacing: 0.14em; color: #FFFFFF; line-height: 1.1; }
+    .ok-hero-sub { font-size: calc(11.5 * var(--u)); color: rgba(255, 255, 255, 0.78); margin-top: calc(2 * var(--u)); }
+    .ok-status-pill { flex: 0 0 auto; font-size: calc(10.5 * var(--u)); font-weight: 700; letter-spacing: 0.08em; padding: calc(5 * var(--u)) calc(11 * var(--u)); border-radius: 9999px; background: rgba(255, 255, 255, 0.18); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.35); }
+    .ok-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(calc(230 * var(--u)), 1fr); gap: calc(14 * var(--u)); align-items: start; }
+    @container (max-width: 640px) { .ok-grid { grid-template-columns: 1fr; } }
+    .ok-side { display: flex; flex-direction: column; gap: calc(14 * var(--u)); }
+    .ok-card { background: #171A22; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: calc(20 * var(--u)); padding: calc(14 * var(--u)); box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.25); }
+    .ok-sec { font-size: calc(11 * var(--u)); font-weight: 800; color: #8B9BB4; margin: calc(14 * var(--u)) 0 calc(6 * var(--u)); text-transform: uppercase; letter-spacing: 0.12em; }
+    .ok-card .ok-sec:first-child { margin-top: 0; }
+    .ok-row { display: flex; align-items: center; gap: calc(8 * var(--u)); margin: calc(8 * var(--u)) 0; flex-wrap: wrap; }
+    .ok-btn { border: 1px solid rgba(139, 92, 246, 0.45); border-radius: 9999px; background: rgba(139, 92, 246, 0.14); color: #D6C9FF; padding: calc(6 * var(--u)) calc(14 * var(--u)); font-family: var(--font-sans); font-size: calc(12 * var(--u)); font-weight: 700; cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer; }
+    .ok-btn:hover { background: rgba(139, 92, 246, 0.28); }
+    .ok-btn.armed { background: linear-gradient(100deg, #7C3AED, #06B6D4); color: #FFFFFF; border-color: transparent; }
+    .ok-btn.danger { background: rgba(198, 40, 40, 0.2); border-color: rgba(198, 40, 40, 0.5); color: #FF9A9A; }
+    .ok-keycap { min-width: calc(48 * var(--u)); text-align: center; border: 0; border-bottom: 3px solid #0B0D12; border-radius: calc(10 * var(--u)); background: linear-gradient(180deg, #3B4152, #22262F); color: #FFFFFF; padding: calc(7 * var(--u)) calc(10 * var(--u)); font-family: var(--font-sans); font-size: calc(12.5 * var(--u)); font-weight: 800; letter-spacing: 0.04em; cursor: var(--t0-cursor-pointer, var(--t0-cursor)), pointer; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgba(0, 0, 0, 0.4); }
+    .ok-keycap:active { transform: translateY(2px); border-bottom-width: 1px; }
+    .ok-keycap.armed { background: linear-gradient(180deg, #8B5CF6, #7C3AED); }
+    .ok-select, .ok-num { background: #0E1016; color: #E8EAF2; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: calc(10 * var(--u)); padding: calc(7 * var(--u)) calc(9 * var(--u)); font-family: var(--font-sans); font-size: calc(12 * var(--u)); }
+    .ok-select { width: 100%; }
+    .ok-num { width: calc(56 * var(--u)); }
+    .ok-bind { display: flex; align-items: center; gap: calc(7 * var(--u)); background: #12151C; border: 1px solid rgba(255, 255, 255, 0.07); border-left: 3px solid #8B5CF6; border-radius: calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(10 * var(--u)); margin: calc(7 * var(--u)) 0; flex-wrap: wrap; }
+    .ok-bind .ok-type { font-size: calc(10 * var(--u)); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 9999px; padding: calc(4 * var(--u)) calc(10 * var(--u)); flex: 0 0 auto; color: #0B0D12; }
+    .ok-bind .ok-type.t-tap { background: #22D3EE; }
+    .ok-bind .ok-type.t-hold { background: #A78BFA; }
+    .ok-bind .ok-type.t-swipe { background: #FB923C; }
+    .ok-hint { font-size: calc(11 * var(--u)); color: #9AA3B5; line-height: 1.5; }
+    .t0-onekeys-root input[type="range"] { accent-color: #8B5CF6; }
+    .t0-onekeys-root label { font-size: calc(12 * var(--u)); color: #C9D1E0; display: inline-flex; align-items: center; gap: calc(6 * var(--u)); }
+    .t0-onekeys-root input[type="checkbox"] { accent-color: #8B5CF6; width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+    .ok-joypad { position: relative; width: min(100%, calc(190 * var(--u))); aspect-ratio: 1; margin: calc(6 * var(--u)) auto; border-radius: 50%; border: 2px dashed rgba(139, 92, 246, 0.5); background: radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.12), transparent 70%); }
+    .ok-joy-anchor { position: absolute; width: calc(16 * var(--u)); height: calc(16 * var(--u)); border-radius: 50%; background: #22D3EE; box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25), 0 0 14px rgba(34, 211, 238, 0.7); transform: translate(-50%, -50%); pointer-events: none; }
+    .ok-joykey { position: absolute; transform: translate(-50%, -50%); }
+    .ok-joykey:active { transform: translate(-50%, -48%); }
+
     /* Pixel-style lock screen: full-bleed wallpaper, huge two-tone stacked
        clock (hours over minutes, overlapping), date line, gesture pill. */
     .t0-lock {
@@ -207,7 +247,7 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -58%);
-      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 2px 22px rgba(0, 0, 0, 0.45), 0 0 3px rgba(0, 0, 0, 0.35);
     }
 
     .t0-lock-date {
@@ -304,11 +344,28 @@
 
     .t0-lock-pin:not([hidden]) { display: flex; }
 
-    /* While the PIN pad is up, the clock face steps aside (like stock
-       Pixel); the power button stays available. */
+    /* While the PIN pad is up, the clock face fades/scales aside (like
+       stock Pixel); the power button stays available. */
     .t0-lock.pin-mode .t0-lock-clock-wrap,
     .t0-lock.pin-mode .t0-lock-bottom,
-    .t0-lock.pin-mode .t0-lock-top { display: none; }
+    .t0-lock.pin-mode .t0-lock-top {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .t0-lock-top,
+    .t0-lock-bottom { transition: opacity 0.25s ease; }
+
+    @keyframes t0PinIn {
+      from { opacity: 0; transform: translateY(calc(36 * var(--u))) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .t0-lock.pin-mode .t0-lock-pin { animation: t0PinIn 0.38s cubic-bezier(0.32, 0.72, 0.24, 1) both; }
+
+    .t0-lock-pin { transition: transform 0.45s cubic-bezier(0.32, 0.72, 0.24, 1), opacity 0.45s ease; }
+
+    .t0-lock.unlocking .t0-lock-pin { transform: scale(1.05); opacity: 0.6; }
 
     .t0-lock-pin-title {
       font-size: calc(16 * var(--u));
@@ -4506,6 +4563,22 @@
         dexsettings: `
           <img class="t0-one-logo" src="/dex-one-logo.png" alt="" />`,
 
+        'dexone-onekeys': `
+          <svg viewBox="0 0 36 36" fill="none">
+            <defs>
+              <linearGradient id="t0-ok-g" x1="6" y1="6" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B5CF6"/>
+                <stop offset="100%" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="7" width="28" height="22" rx="7" fill="url(#t0-ok-g)"/>
+            <path d="M11 15.5h6M14 12.5v6" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="23.5" cy="14.5" r="1.7" fill="#FFFFFF"/>
+            <circle cx="26.5" cy="18.5" r="1.7" fill="#FFFFFF" opacity="0.85"/>
+            <circle cx="20.5" cy="18.5" r="1.7" fill="#FFFFFF" opacity="0.7"/>
+            <circle cx="23.5" cy="22.5" r="1.7" fill="#FFFFFF" opacity="0.55"/>
+          </svg>`,
+
         settings: `
           <svg viewBox="0 0 36 36" fill="none">
             <defs>
@@ -4752,7 +4825,16 @@
         phoneOnly: false
       };
 
-      const DRAWER_APPS = [DEX_SETTINGS_APP];
+      // One Keys is also virtual (PC-only): per-app game keymaps.
+      const ONEKEYS_APP = {
+        id: 'dexone-onekeys',
+        name: 'One Keys',
+        virtual: 'onekeys',
+        system: true,
+        phoneOnly: false
+      };
+
+      const DRAWER_APPS = [DEX_SETTINGS_APP, ONEKEYS_APP];
       const PINNED_APPS = [];
       // Non-pinned opened apps live to the right of the taskbar divider
       const RECENT_APPS = [];
@@ -4819,7 +4901,10 @@
           customDesktopApps = savedDesk;
         } else if (rawDesk === null) {
           // A brand-new desktop starts with One Settings already on it.
-          customDesktopApps = [{ id: DEX_SETTINGS_APP.id, name: DEX_SETTINGS_APP.name, virtual: 'settings', system: true, phoneOnly: false }];
+          customDesktopApps = [
+            { id: DEX_SETTINGS_APP.id, name: DEX_SETTINGS_APP.name, virtual: 'settings', system: true, phoneOnly: false },
+            { id: ONEKEYS_APP.id, name: ONEKEYS_APP.name, virtual: 'onekeys', system: true, phoneOnly: false },
+          ];
           localStorage.setItem('t0_desktop_apps', JSON.stringify(customDesktopApps));
         }
       } catch {}
@@ -6073,10 +6158,16 @@
           ctx.drawImage(srcEl, 0, 0, 48, 27);
           const data = ctx.getImageData(15, 5, 18, 17).data;
           let r = 0, g = 0, b = 0, n = 0;
-          for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; b += data[i + 2]; n++; }
+          const lums = [];
+          for (let i = 0; i < data.length; i += 4) {
+            r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+            lums.push((0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255);
+          }
           if (!n) return;
           r /= n; g /= n; b /= n;
           const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          const variance = lums.reduce((acc, v) => acc + (v - lum) * (v - lum), 0) / n;
+          const mixed = Math.sqrt(variance) > 0.16;
           const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, d = max - min;
           let h = 0.13;
           if (d > 0.02) {
@@ -6086,10 +6177,12 @@
             else h = ((rn - gn) / d + 4) / 6;
           }
           const sat = d === 0 ? 0 : (max - min) / (1 - Math.abs(2 * ((max + min) / 2) - 1) || 1);
-          const lightBg = lum > 0.55;
-          const mm = lightBg
-            ? `hsl(${Math.round(h * 360)} ${Math.round(Math.max(sat, 0.6) * 100)}% 38%)`
-            : `hsl(${Math.round(h * 360)} ${Math.round(Math.max(sat, 0.75) * 100)}% 68%)`;
+          // Mixed bright+dark art (characters, sunsets) defeats a single
+          // average: fall back to light ink with a bright accent, which
+          // stays readable across both zones (plus the clock's shadow).
+          const lightBg = !mixed && lum > 0.58;
+          const mmL = lightBg ? 34 : (mixed ? 62 : 68);
+          const mm = `hsl(${Math.round(h * 360)} ${Math.round(Math.max(sat, lightBg ? 0.6 : 0.75) * 100)}% ${mmL}%)`;
           lockEl.style.setProperty('--lock-ink', lightBg ? '#20242B' : '#FFFFFF');
           lockEl.style.setProperty('--lock-hh', lightBg ? '#20242B' : '#FFF8EE');
           lockEl.style.setProperty('--lock-mm', mm);
@@ -6227,11 +6320,11 @@
 
       function unlockScreen() {
         if (!lockEl || lockEl.hidden || lockEl.classList.contains('unlocking')) return;
-        hidePinPad();
         lockEl.classList.add('unlocking');
         setTimeout(() => {
           lockEl.hidden = true;
           lockEl.classList.remove('unlocking');
+          hidePinPad();
           if (lockClockTimer) { clearInterval(lockClockTimer); lockClockTimer = null; }
           if (lockSilkRaf) { cancelAnimationFrame(lockSilkRaf); lockSilkRaf = null; }
           const lv = document.getElementById('t0-lock-video');
@@ -8155,7 +8248,7 @@
                       </span>
                     </div>
                     <div class="t0-set-row-pad">
-                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.2</span></span>
+                      <span class="t0-set-tile-text"><span>App updates</span><span class="sub" data-ref="update-status">Version 1.4.3</span></span>
                       <button class="t0-set-mini" type="button" data-ref="update-install" hidden>Update</button>
                       <button class="t0-set-mini" type="button" data-ref="update-check">Check now</button>
                     </div>
@@ -8615,7 +8708,8 @@
         // One Settings is recognised by id as well as its flag: entries restored
         // from an older saved desktop/taskbar layout only carry the id.
         const isDexSettings = app.virtual === 'settings' || app.id === DEX_SETTINGS_APP.id;
-        const useVirtual = Boolean(!isDexSettings && hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
+        const isOneKeys = app.virtual === 'onekeys' || app.id === ONEKEYS_APP.id;
+        const useVirtual = Boolean(!isDexSettings && !isOneKeys && hasBackend && activeDevice && pkg && isHttpBackend && typeof VideoDecoder !== 'undefined');
 
         const win = document.createElement('div');
         win.className = 't0-app-window';
@@ -8654,7 +8748,7 @@
           win.style.height = savedBounds.height;
           win.style.left = savedBounds.left || '20vw';
           win.style.top = savedBounds.top || '8vh';
-        } else if (isDexSettings) {
+        } else if (isDexSettings || isOneKeys) {
           win.style.width = '44vw';
           win.style.height = '72vh';
           win.style.left = '28vw';
@@ -8698,6 +8792,8 @@
         const iconHtml = getAppVisual(app);
         const bodyHtml = isDexSettings
           ? dexSettingsMarkup()
+          : isOneKeys
+          ? `<div class="t0-win-body t0-set-body"><div class="t0-onekeys-root" style="padding:calc(14 * var(--u));overflow-y:auto;height:100%"></div></div>`
           : useVirtual
           ? `<div class="t0-win-body" style="padding:0; background:#0D0B12;">
                <canvas class="vd-canvas" width="1920" height="1080" style="width:100%; height:100%; object-fit:fill; display:block; touch-action:none;"></canvas>
@@ -8746,6 +8842,7 @@
         `;
 
         if (isDexSettings) mountDexSettings(win);
+        if (isOneKeys) mountOneKeys(win);
 
         let ws = null;
         let decoder = null;
@@ -8990,6 +9087,12 @@
           });
           win._sendKey = (keycode) => sendWs({ type: 'key', keycode });
           win._sendText = (text) => { for (const ch of String(text)) sendWs({ type: 'text', text: ch }); };
+          // One Keys: normalized (0..1) touch with explicit pointer id.
+          win._sendTouchNorm = (nx, ny, action, pointerId) => {
+            const x = Math.round(Math.max(0, Math.min(1, nx)) * vdWidth);
+            const y = Math.round(Math.max(0, Math.min(1, ny)) * vdHeight);
+            sendWs({ type: 'touch', action, x, y, pointer_id: pointerId });
+          };
         }
 
         // ============================================================
@@ -9398,7 +9501,7 @@
 
       // GitHub Releases updater: ask the server for the latest release and
       // surface an update banner when a newer version exists.
-      const DEXONE_VERSION = '1.4.2'; // keep in sync with APP_VERSION in dex_server.py
+      const DEXONE_VERSION = '1.4.3'; // keep in sync with APP_VERSION in dex_server.py
       let lastUpdateLatest = null;
       let lastUpdateAvailable = false;
       let lastUpdateAssetUrl = null;
@@ -9529,6 +9632,352 @@
       setTimeout(() => checkForUpdates(false), 4000);
       setInterval(() => checkForUpdates(false), 6 * 3600 * 1000);
 
+      // One Keys: per-app game keymaps. Bindings send real multitouch to the
+      // focused phone-app window via win._sendTouchNorm (distinct pointer
+      // ids), so joystick + fire can be held at the same time.
+      const OK_KEY = 't0_onekeys';
+      let okProfiles = {};
+      try { okProfiles = JSON.parse(localStorage.getItem(OK_KEY) || '{}') || {}; } catch { okProfiles = {}; }
+      let okSaveTimer = null;
+      let okCapturing = null;
+      let okPicking = null;
+      let okNextPid = 2000;
+
+      function okSave() {
+        try { localStorage.setItem(OK_KEY, JSON.stringify(okProfiles)); } catch {}
+        if (okSaveTimer) clearTimeout(okSaveTimer);
+        okSaveTimer = setTimeout(() => saveDesktopSettings({ oneKeysProfiles: okProfiles }), 800);
+      }
+      function okProfile(appId) {
+        if (!okProfiles[appId]) {
+          okProfiles[appId] = {
+            enabled: true,
+            bindings: [],
+            joystick: { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 },
+            look: { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 },
+          };
+        }
+        const p = okProfiles[appId];
+        if (!Array.isArray(p.bindings)) p.bindings = [];
+        if (!p.joystick) p.joystick = { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 };
+        if (!p.look) p.look = { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 };
+        return p;
+      }
+      function okKeyLabel(code) {
+        if (!code) return '—';
+        const named = { Backquote: '`', Space: 'Space', ShiftLeft: 'L Shift', ShiftRight: 'R Shift', ControlLeft: 'L Ctrl', ControlRight: 'R Ctrl', AltLeft: 'L Alt', AltRight: 'R Alt', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\' };
+        if (named[code]) return named[code];
+        return code.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num');
+      }
+      function okActiveCtx() {
+        const win = document.querySelector('.t0-app-window.focused');
+        if (!win || typeof win._sendTouchNorm !== 'function') return null;
+        const appId = win.dataset.winApp;
+        if (!appId || appId === DEX_SETTINGS_APP.id || appId === ONEKEYS_APP.id) return null;
+        const profile = okProfiles[appId];
+        if (!profile || profile.enabled === false) return null;
+        return { win, appId, profile };
+      }
+      const okHeld = new Map();
+      const JOY_PID = 1000;
+      const LOOK_PID = 1001;
+      const joyDirs = new Set();
+      let joyActivePid = false;
+      let lookOn = false;
+      let lookOffset = { x: 0, y: 0 };
+      let lookTouchedDown = false;
+
+      function okJoyUpdate(ctx) {
+        const { win, profile } = ctx;
+        const joy = profile.joystick;
+        let dx = 0, dy = 0;
+        if (joyDirs.has(joy.up || 'KeyW')) dy -= 1;
+        if (joyDirs.has(joy.down || 'KeyS')) dy += 1;
+        if (joyDirs.has(joy.left || 'KeyA')) dx -= 1;
+        if (joyDirs.has(joy.right || 'KeyD')) dx += 1;
+        const mag = Math.hypot(dx, dy);
+        if (mag === 0) {
+          if (joyActivePid) { win._sendTouchNorm(joy.x, joy.y, 1, JOY_PID); joyActivePid = false; }
+          return;
+        }
+        dx /= mag; dy /= mag;
+        const r = Math.max(0.03, Math.min(0.3, joy.radius || 0.13));
+        if (!joyActivePid) {
+          win._sendTouchNorm(joy.x, joy.y, 0, JOY_PID);
+          joyActivePid = true;
+        }
+        win._sendTouchNorm(joy.x + dx * r, joy.y + dy * r, 2, JOY_PID);
+      }
+      function okLookEnd(ctx) {
+        if (ctx && lookTouchedDown) ctx.win._sendTouchNorm(ctx.profile.look.x, ctx.profile.look.y, 1, LOOK_PID);
+        lookTouchedDown = false;
+        lookOn = false;
+        lookOffset = { x: 0, y: 0 };
+        if (document.pointerLockElement) document.exitPointerLock();
+      }
+      function okLookToggle(ctx) {
+        const { win, profile } = ctx;
+        if (lookOn) { okLookEnd(ctx); return; }
+        const canvas = win.querySelector('.vd-canvas');
+        if (!canvas || !canvas.requestPointerLock) return;
+        lookOn = true;
+        lookOffset = { x: 0, y: 0 };
+        canvas.requestPointerLock();
+      }
+      document.addEventListener('pointerlockchange', () => {
+        if (!document.pointerLockElement && lookOn) {
+          const ctx = okActiveCtx();
+          if (ctx) okLookEnd(ctx);
+          else { lookOn = false; lookTouchedDown = false; }
+        }
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!lookOn || !document.pointerLockElement) return;
+        const ctx = okActiveCtx();
+        if (!ctx || !ctx.profile.look || !ctx.profile.look.enabled) return;
+        const { win, profile } = ctx;
+        const sens = Math.max(0.2, Math.min(3, profile.look.sensitivity || 1));
+        const rect = win.querySelector('.vd-canvas')?.getBoundingClientRect();
+        const wpx = rect ? rect.width : window.innerWidth;
+        lookOffset.x = Math.max(-0.28, Math.min(0.28, lookOffset.x + (e.movementX || 0) / wpx * sens));
+        lookOffset.y = Math.max(-0.28, Math.min(0.28, lookOffset.y + (e.movementY || 0) / wpx * sens));
+        const nx = profile.look.x + lookOffset.x;
+        const ny = profile.look.y + lookOffset.y;
+        if (!lookTouchedDown) {
+          win._sendTouchNorm(nx, ny, 0, LOOK_PID);
+          lookTouchedDown = true;
+        } else {
+          win._sendTouchNorm(nx, ny, 2, LOOK_PID);
+        }
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        if (!okPicking) return;
+        const canvas = e.target.closest && e.target.closest('.vd-canvas');
+        if (!canvas) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = canvas.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        const binding = okPicking.profile.bindings.find((b) => b.id === okPicking.bindingId);
+        if (binding) {
+          if (okPicking.phase === 'end') { binding.x2 = nx; binding.y2 = ny; okPicking = null; }
+          else if (binding.type === 'swipe') { binding.x = nx; binding.y = ny; okPicking.phase = 'end'; }
+          else { binding.x = nx; binding.y = ny; okPicking = null; }
+          okSave();
+        }
+        document.querySelectorAll('.t0-onekeys-root').forEach((r) => r.closest('.t0-app-window')?._okRender?.());
+      }, true);
+
+      document.addEventListener('keydown', (e) => {
+        if (okCapturing) {
+          e.preventDefault();
+          e.stopPropagation();
+          const cb = okCapturing;
+          okCapturing = null;
+          cb(e.code);
+          return;
+        }
+        const ctx = okActiveCtx();
+        if (!ctx) return;
+        if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+        const { win, profile } = ctx;
+        if (profile.look && profile.look.enabled && e.code === profile.look.toggleKey) {
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) okLookToggle(ctx);
+          return;
+        }
+        const joy = profile.joystick;
+        if (joy && joy.enabled) {
+          const dir = e.code === joy.up ? 'up' : e.code === joy.down ? 'down' : e.code === joy.left ? 'left' : e.code === joy.right ? 'right' : null;
+          if (dir) {
+            e.preventDefault(); e.stopPropagation();
+            if (!e.repeat) { joyDirs.add(e.code); okJoyUpdate(ctx); }
+            return;
+          }
+        }
+        const binding = (profile.bindings || []).find((b) => b.code === e.code);
+        if (!binding) return;
+        e.preventDefault(); e.stopPropagation();
+        if (e.repeat) return;
+        if (binding.type === 'tap') {
+          const pid = okNextPid++;
+          win._sendTouchNorm(binding.x, binding.y, 0, pid);
+          setTimeout(() => win._sendTouchNorm(binding.x, binding.y, 1, pid), 60);
+        } else if (binding.type === 'hold') {
+          const pid = okNextPid++;
+          okHeld.set(e.code, pid);
+          win._sendTouchNorm(binding.x, binding.y, 0, pid);
+        } else if (binding.type === 'swipe') {
+          const pid = okNextPid++;
+          const x1 = binding.x, y1 = binding.y, x2 = binding.x2 ?? binding.x, y2 = binding.y2 ?? binding.y;
+          win._sendTouchNorm(x1, y1, 0, pid);
+          const steps = 8;
+          let i = 0;
+          const iv = setInterval(() => {
+            i++;
+            win._sendTouchNorm(x1 + (x2 - x1) * (i / steps), y1 + (y2 - y1) * (i / steps), 2, pid);
+            if (i >= steps) {
+              clearInterval(iv);
+              win._sendTouchNorm(x2, y2, 1, pid);
+            }
+          }, 24);
+        }
+      }, true);
+
+      document.addEventListener('keyup', (e) => {
+        if (okCapturing) return;
+        const ctx = okActiveCtx();
+        if (!ctx) return;
+        const { win, profile } = ctx;
+        const joy = profile.joystick;
+        if (joy && joy.enabled && joyDirs.has(e.code)) {
+          e.preventDefault(); e.stopPropagation();
+          joyDirs.delete(e.code);
+          okJoyUpdate(ctx);
+          return;
+        }
+        const binding = (profile.bindings || []).find((b) => b.code === e.code);
+        if (binding && binding.type === 'hold') {
+          const pid = okHeld.get(e.code);
+          if (pid !== undefined) {
+            win._sendTouchNorm(binding.x, binding.y, 1, pid);
+            okHeld.delete(e.code);
+          }
+          e.preventDefault(); e.stopPropagation();
+        }
+      }, true);
+
+      function mountOneKeys(win) {
+        const root = win.querySelector('.t0-onekeys-root');
+        if (!root) return;
+        let selectedAppId = (focusedId && DRAWER_APPS.some((a) => a.id === focusedId && !a.virtual) ? focusedId : '');
+        if (!selectedAppId) {
+          const first = DRAWER_APPS.find((a) => !a.virtual);
+          selectedAppId = first ? first.id : '';
+        }
+        const render = () => {
+          const apps = DRAWER_APPS.filter((a) => !a.virtual);
+          const profile = selectedAppId ? okProfile(selectedAppId) : null;
+          const joy = profile ? profile.joystick : { enabled: true, up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', x: 0.18, y: 0.72, radius: 0.13 };
+          const look = profile ? profile.look : { enabled: false, toggleKey: 'Backquote', x: 0.72, y: 0.45, sensitivity: 1 };
+          const pct = (v) => Math.round((Number(v) || 0) * 100);
+          const bindRows = profile ? profile.bindings.map((b) => `
+            <div class="ok-bind" data-bid="${b.id}">
+              <span class="ok-type t-${b.type}">${b.type}</span>
+              <button type="button" class="ok-keycap ok-key" data-act="key" title="Click, then press a key">${okKeyLabel(b.code)}</button>
+              <label>X <input type="number" class="ok-num ok-bx" min="0" max="100" value="${pct(b.x)}" /></label>
+              <label>Y <input type="number" class="ok-num ok-by" min="0" max="100" value="${pct(b.y)}" /></label>
+              ${b.type === 'swipe' ? `<label>→X <input type="number" class="ok-num ok-bx2" min="0" max="100" value="${pct(b.x2)}" /></label><label>Y <input type="number" class="ok-num ok-by2" min="0" max="100" value="${pct(b.y2)}" /></label>` : ''}
+              <button type="button" class="ok-btn ok-pick" data-act="pick">◎ Set position</button>
+              <button type="button" class="ok-btn danger" data-act="del" aria-label="Delete binding">✕</button>
+            </div>`).join('') : '';
+          root.innerHTML = `
+            <div class="ok-wrap">
+              <div class="ok-hero">
+                <span class="ok-hero-ico">${SVG_ICONS['dexone-onekeys'] || ''}</span>
+                <span class="ok-hero-txt"><span class="ok-hero-title">ONE KEYS</span><span class="ok-hero-sub" style="display:block">Per-app game keymaps for DeX One Mobile</span></span>
+                <span class="ok-status-pill">${profile && profile.enabled !== false ? '● ACTIVE' : '○ OFF'}</span>
+              </div>
+              <div class="ok-grid">
+                <section class="ok-card">
+                  <div class="ok-sec">Target app</div>
+                  <select class="ok-select ok-app" ${apps.length ? '' : 'disabled'}>
+                    ${apps.length ? apps.map((a) => `<option value="${a.id}" ${a.id === selectedAppId ? 'selected' : ''}>${a.name}</option>`).join('') : '<option value="">Connect a phone to load apps…</option>'}
+                  </select>
+                  <div class="ok-row"><label><input type="checkbox" class="ok-enabled" ${profile && profile.enabled !== false ? 'checked' : ''} /> Mapping enabled for this app</label></div>
+                  ${profile ? `
+                  <div class="ok-sec">Bindings</div>
+                  <div class="ok-bindings">${bindRows || '<div class="ok-hint">No keys yet — add a Tap, Hold or Swipe below.</div>'}</div>
+                  <div class="ok-row">
+                    <button type="button" class="ok-btn ok-add" data-type="tap">+ Tap</button>
+                    <button type="button" class="ok-btn ok-add" data-type="hold">+ Hold</button>
+                    <button type="button" class="ok-btn ok-add" data-type="swipe">+ Swipe</button>
+                  </div>
+                  <div class="ok-hint">Tap = press button · Hold = charge/aim while held · Swipe = drag. “Set position” — then click that spot in the game window (swipe: click start, then end).</div>` : '<div class="ok-hint">No phone app selected yet.</div>'}
+                </section>
+                ${profile ? `
+                <aside class="ok-side">
+                  <section class="ok-card">
+                    <div class="ok-sec">Movement joystick</div>
+                    <div class="ok-joypad">
+                      <span class="ok-joy-anchor" style="left:${pct(joy.x)}%;top:${pct(joy.y)}%"></span>
+                      <button type="button" class="ok-keycap ok-joykey" data-dir="up" style="left:50%;top:8%">${okKeyLabel(joy.up)}</button>
+                      <button type="button" class="ok-keycap ok-joykey" data-dir="left" style="left:8%;top:50%">${okKeyLabel(joy.left)}</button>
+                      <button type="button" class="ok-keycap ok-joykey" data-dir="right" style="left:92%;top:50%">${okKeyLabel(joy.right)}</button>
+                      <button type="button" class="ok-keycap ok-joykey" data-dir="down" style="left:50%;top:92%">${okKeyLabel(joy.down)}</button>
+                    </div>
+                    <div class="ok-row"><label><input type="checkbox" class="ok-joy-enabled" ${joy.enabled ? 'checked' : ''} /> Enabled</label></div>
+                    <div class="ok-row"><label>Anchor X <input type="range" class="ok-joy-x" min="0" max="100" value="${pct(joy.x)}" /></label></div>
+                    <div class="ok-row"><label>Anchor Y <input type="range" class="ok-joy-y" min="0" max="100" value="${pct(joy.y)}" /></label></div>
+                    <div class="ok-row"><label>Radius <input type="range" class="ok-joy-r" min="4" max="30" value="${pct(joy.radius)}" /></label></div>
+                    <div class="ok-hint">Click a WASD keycap, then press the replacement key.</div>
+                  </section>
+                  <section class="ok-card">
+                    <div class="ok-sec">Mouse look · FPS camera</div>
+                    <div class="ok-row">
+                      <label><input type="checkbox" class="ok-look-enabled" ${look.enabled ? 'checked' : ''} /> Enabled</label>
+                      <button type="button" class="ok-keycap ok-lookkey">Toggle: ${okKeyLabel(look.toggleKey)}</button>
+                    </div>
+                    <div class="ok-row"><label>Sensitivity <input type="range" class="ok-look-sens" min="0.2" max="3" step="0.1" value="${look.sensitivity || 1}" /></label></div>
+                    <div class="ok-row"><label>Anchor X <input type="range" class="ok-look-x" min="0" max="100" value="${pct(look.x)}" /></label></div>
+                    <div class="ok-row"><label>Anchor Y <input type="range" class="ok-look-y" min="0" max="100" value="${pct(look.y)}" /></label></div>
+                    <div class="ok-hint">Focus the game, press the toggle key to capture the mouse, move to look. Press it again (or Esc) to release.</div>
+                  </section>
+                </aside>` : ''}
+              </div>
+              <div class="ok-hint">With One Keys active for an app, mapped keys drive the game instead of being typed into the phone. Profiles save separately for every app.</div>
+            </div>`;
+          if (!profile) return;
+          root.querySelector('.ok-app')?.addEventListener('change', (e) => { selectedAppId = e.target.value; render(); });
+          root.querySelector('.ok-enabled')?.addEventListener('change', (e) => { profile.enabled = e.target.checked; okSave(); });
+          root.querySelectorAll('.ok-add').forEach((btn) => btn.addEventListener('click', () => {
+            profile.bindings.push({ id: `b-${Date.now()}-${Math.floor(Math.random() * 1e4)}`, type: btn.dataset.type, code: 'KeyF', x: 0.5, y: 0.5, x2: 0.5, y2: 0.5 });
+            okSave(); render();
+          }));
+          root.querySelectorAll('.ok-bind').forEach((rowEl) => {
+            const binding = profile.bindings.find((b) => b.id === rowEl.dataset.bid);
+            if (!binding) return;
+            rowEl.querySelector('[data-act="key"]')?.addEventListener('click', (e) => {
+              e.currentTarget.textContent = 'press a key…';
+              okCapturing = (code) => { binding.code = code; okSave(); render(); };
+            });
+            rowEl.querySelector('[data-act="del"]')?.addEventListener('click', () => {
+              profile.bindings = profile.bindings.filter((b) => b.id !== binding.id);
+              okSave(); render();
+            });
+            rowEl.querySelector('[data-act="pick"]')?.addEventListener('click', (e) => {
+              okPicking = { profile, bindingId: binding.id, phase: 'start' };
+              e.currentTarget.textContent = binding.type === 'swipe' ? 'click START in game…' : 'click position in game…';
+              e.currentTarget.classList.add('armed');
+            });
+            const num = (sel, field) => rowEl.querySelector(sel)?.addEventListener('change', (e) => {
+              binding[field] = Math.max(0, Math.min(100, Number(e.target.value) || 0)) / 100;
+              okSave();
+            });
+            num('.ok-bx', 'x'); num('.ok-by', 'y'); num('.ok-bx2', 'x2'); num('.ok-by2', 'y2');
+          });
+          root.querySelector('.ok-joy-enabled')?.addEventListener('change', (e) => { joy.enabled = e.target.checked; okSave(); });
+          root.querySelectorAll('.ok-joykey').forEach((btn) => btn.addEventListener('click', (e) => {
+            e.currentTarget.textContent = 'press…';
+            okCapturing = (code) => { joy[btn.dataset.dir] = code; okSave(); render(); };
+          }));
+          const joyRange = (sel, field) => root.querySelector(sel)?.addEventListener('input', (e) => { joy[field] = Number(e.target.value) / 100; okSave(); });
+          joyRange('.ok-joy-x', 'x'); joyRange('.ok-joy-y', 'y'); joyRange('.ok-joy-r', 'radius');
+          root.querySelector('.ok-look-enabled')?.addEventListener('change', (e) => { look.enabled = e.target.checked; okSave(); });
+          root.querySelector('.ok-lookkey')?.addEventListener('click', (e) => {
+            e.currentTarget.textContent = 'press…';
+            okCapturing = (code) => { look.toggleKey = code; okSave(); render(); };
+          });
+          root.querySelector('.ok-look-sens')?.addEventListener('input', (e) => { look.sensitivity = Number(e.target.value); okSave(); });
+          const lookRange = (sel, field) => root.querySelector(sel)?.addEventListener('input', (e) => { look[field] = Number(e.target.value) / 100; okSave(); });
+          lookRange('.ok-look-x', 'x'); lookRange('.ok-look-y', 'y');
+        };
+        win._okRender = render;
+        render();
+      }
+
       let pollInFlight = false;
       async function pollAdbDevice() {
         // Status polls do several ADB round-trips and can outlast the 4s
@@ -9611,6 +10060,16 @@
 
           try {
             const cs = await (await fetch(`/api/companion_settings?serial=${encodeURIComponent(ready.serial)}`)).json();
+            if (cs.oneKeysProfiles && typeof cs.oneKeysProfiles === 'object') {
+              const serverJson = JSON.stringify(cs.oneKeysProfiles);
+              let localJson = '';
+              try { localJson = localStorage.getItem(OK_KEY) || ''; } catch {}
+              if (serverJson !== localJson && serverJson !== JSON.stringify(okProfiles)) {
+                okProfiles = cs.oneKeysProfiles;
+                try { localStorage.setItem(OK_KEY, serverJson); } catch {}
+                document.querySelectorAll('.t0-app-window').forEach((w) => w._okRender?.());
+              }
+            }
             if (cs.theme === 'Theme_1') {
               location.replace('/Theme_1.html');
               return;
@@ -9677,8 +10136,13 @@
                 });
               });
               DRAWER_APPS.sort((a, b) => a.name.localeCompare(b.name));
-              // Keep the PC-only Settings app at the top of the drawer.
+              // Keep the PC-only apps at the top of the drawer.
               if (!DRAWER_APPS.some((a) => a.id === DEX_SETTINGS_APP.id)) DRAWER_APPS.unshift(DEX_SETTINGS_APP);
+              if (!DRAWER_APPS.some((a) => a.id === ONEKEYS_APP.id)) DRAWER_APPS.splice(1, 0, ONEKEYS_APP);
+              if (!customDesktopApps.some((a) => a.id === ONEKEYS_APP.id)) {
+                customDesktopApps.push({ id: ONEKEYS_APP.id, name: ONEKEYS_APP.name, virtual: 'onekeys', system: true, phoneOnly: false });
+                saveDesktopApps();
+              }
               if (!PINNED_APPS.length && !customDesktopApps.some((a) => a.pkg)) {
                 const googleApps = DRAWER_APPS.filter((a) => a.pkg && (a.pkg.startsWith('com.google.') || a.pkg === 'com.android.vending')).slice(0, 6);
                 googleApps.forEach((a) => {

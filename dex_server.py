@@ -32,7 +32,7 @@ CURSOR_SETTINGS_FILE = os.path.join(ROOT_DIR, "cursor_settings.json")
 DESKTOP_SETTINGS_FILE = os.path.join(ROOT_DIR, "desktop_settings.json")
 # App version for the GitHub Releases updater. Bump together with the
 # release tag (vX.Y.Z) when publishing a new version.
-APP_VERSION = "1.4.2"
+APP_VERSION = "1.4.3"
 GITHUB_REPO = "AlphaTech-Explore/DeX-One"
 ICON_CACHE_DIR = os.path.join(DIST_DIR, "icon_cache")
 os.makedirs(ICON_CACHE_DIR, exist_ok=True)
@@ -1729,7 +1729,13 @@ class DexHandler(SimpleHTTPRequestHandler):
                     y = max(0, min(h - 1, int(msg.get("y", 0))))
                     pressure = 0 if action == 1 else 0xFFFF
                     buttons = 0 if action == 1 else 1
-                    pkt = struct.pack(">BBqiiHHHII", 2, action, -1, x, y, w, h, pressure, 1, buttons)
+                    # Distinct pointer ids give real multitouch (game keys);
+                    # the mouse path sends none and keeps the legacy -1.
+                    try:
+                        pointer_id = int(msg.get("pointer_id", -1))
+                    except (TypeError, ValueError):
+                        pointer_id = -1
+                    pkt = struct.pack(">BBqiiHHHII", 2, action, pointer_id, x, y, w, h, pressure, 1, buttons)
                     with ctrl_lock:
                         s_ctrl.sendall(pkt)
                 elif mtype == "scroll":
