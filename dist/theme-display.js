@@ -14,7 +14,7 @@
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
 
   function clampDpi(value) {
-    const n = Math.round(Number(value) || 210);
+    const n = Math.round(Number(value) || 240);
     return Math.max(MIN_DPI, Math.min(MAX_DPI, n));
   }
 
@@ -30,7 +30,7 @@
     if (!info || info.error) return null;
     state.info = info;
     state.ready = true;
-    document.documentElement.dataset.displayDpi = String(info.effective_dpi || info.default_dpi || 210);
+    document.documentElement.dataset.displayDpi = String(info.effective_dpi || info.default_dpi || 240);
     notify();
     return info;
   }
@@ -61,7 +61,7 @@
   function effectiveDpi(fallback) {
     return state.info && state.info.effective_dpi
       ? clampDpi(state.info.effective_dpi)
-      : clampDpi(fallback || 210);
+      : clampDpi(fallback || 240);
   }
 
   /**
@@ -74,7 +74,7 @@
    */
   function calcDpi(rw, rh, options) {
     const opts = options || {};
-    return effectiveDpi(opts.fallback || 210);
+    return effectiveDpi(opts.fallback || 240);
   }
 
   function describe(info) {

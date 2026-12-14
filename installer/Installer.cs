@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -10,8 +10,8 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyVersion("1.4.4.0")]
-[assembly: AssemblyFileVersion("1.4.4.0")]
+[assembly: AssemblyVersion("1.4.5.0")]
+[assembly: AssemblyFileVersion("1.4.5.0")]
 [assembly: AssemblyProduct("DeX One")]
 [assembly: AssemblyTitle("DeX One Installer")]
 
@@ -20,7 +20,7 @@ namespace DeXOneInstaller
     internal static class Program
     {
         public const string AppName = "DeX One";
-        public const string AppVersion = "1.4.4";
+        public const string AppVersion = "1.4.5";
         public const string Publisher = "AlphaTech Explore";
 
         [STAThread]

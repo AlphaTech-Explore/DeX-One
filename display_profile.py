@@ -1,9 +1,8 @@
 """Dynamic display density for DeX One.
 
-Inspired by Pixel Desktop Mode: the default density (DPI) of an external
-display is derived from the monitor's physical dimensions, which the host
-receives through EDID over HDMI/DisplayPort, instead of using one hardcoded
-value for every 1920x1080 panel.
+The default density (DPI) is 240 for every display.  Monitor physical
+dimensions are still read through EDID over HDMI/DisplayPort and reported in
+the profile, and a manual per-monitor override can be saved in One Settings.
 
 The module is intentionally Windows-only in its detection path (the DeX One
 host is a Windows desktop app).  If EDID/WMI is unavailable it falls back to a
@@ -29,10 +28,10 @@ DENSITY_BUCKETS = (120, 160, 190, 210, 240, 280, 320, 360, 400, 480, 640)
 
 MIN_DPI = 120
 MAX_DPI = 320
-BASE_DPI = 210
+BASE_DPI = 240
 
-# PPI of a typical 24" 1080p desktop monitor.  A monitor at this physical
-# density gets the 210 dpi baseline used by Pixel Desktop Mode.
+# Default density for every display (the "Auto" value).  Manual per-monitor
+# overrides chosen in One Settings still take precedence.
 REFERENCE_PPI = 92.0
 
 DETECT_TTL_SECONDS = 30.0
@@ -316,27 +315,10 @@ def _default_dpi_for(width, height, monitor):
             ppi = math.hypot(width, height) / diagonal_in
             source = "edid"
 
-    if source == "edid":
-        # 210 dpi is the baseline for a ~24" 1080p monitor.  Density
-        # follows physical PPI, which keeps UI elements roughly the same
-        # physical size on small portable panels and AR glasses.
-        raw = BASE_DPI * (ppi / REFERENCE_PPI)
-
-        if diagonal_in >= 30.0:
-            # Large TVs are viewed from further away; don't over-scale them.
-            raw = min(raw, BASE_DPI)
-        elif diagonal_in >= 20.0 and ppi <= 120.0:
-            # Standard 21"-27" desktop monitors use the mdpi baseline.
-            raw = BASE_DPI
-        elif diagonal_in <= 17.0:
-            # Never downscale a genuinely small panel.
-            raw = max(raw, BASE_DPI)
-
-        dpi = clamp_dpi(snap_dpi(raw))
-    else:
-        # No EDID: assume a desktop monitor and scale from the short edge.
-        short_edge = max(1, min(width, height))
-        dpi = clamp_dpi(snap_dpi(BASE_DPI * short_edge / 1080.0))
+    # The default density is 240 dpi for every display.  The EDID figures
+    # above are still reported for the Display size description, but they no
+    # longer shift the default; a manual override in One Settings can.
+    dpi = BASE_DPI
 
     return dpi, {
         "source": source,
